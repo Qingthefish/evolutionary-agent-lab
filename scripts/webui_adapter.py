@@ -38,6 +38,20 @@ from agent_lab.tui.controller import ControlCenter  # noqa: E402
 MODEL_ID = "agent-lab-classroom"
 INLINE_TEXT_LIMIT = 6000
 INLINE_HTML_LIMIT = 200_000
+INLINE_MARKDOWN_LIMIT = 20_000
+MARKDOWN_SUFFIXES = (".md", ".markdown")
+
+
+def markdown_block(content, limit=INLINE_MARKDOWN_LIMIT):
+    """Agent-written Markdown shown rendered (tables, lists), set off by rules and blank lines.
+
+    Proposed 2026-11-29: fenced or list-nested Markdown made agents' tables appear as raw
+    '| a | b |' lines. Blank lines around the block keep a table from merging with our text.
+    """
+    text = content.strip("\n")
+    if len(text) > limit:
+        text = text[:limit].rsplit("\n", 1)[0] + "\n\n…（已截断，发送 `查看 路径` 看完整内容）"
+    return "\n\n---\n\n" + text + "\n\n---\n\n"
 POLL_SECONDS = 4.0
 
 
@@ -390,8 +404,11 @@ class Platform:
             center.close()
         lines = [f"**群聊最近 {len(items)} 条**（对应 Conversations）", ""]
         for item in items:
-            body = item["body"] if len(item["body"]) <= 500 else item["body"][:500] + "…"
-            lines.append(f"- **{item['sender']}**：{body}")
+            body = item["body"].strip()
+            if "\n" in body:  # Multi-line agent text keeps its Markdown (tables, lists) as its own block.
+                lines.append(f"**{item['sender']}**：" + markdown_block(body, limit=4000))
+            else:
+                lines.append(f"**{item['sender']}**：{body if len(body) <= 500 else body[:500] + '…'}\n")
         return "\n".join(lines) + "\n"
 
     # ---- running and reporting ------------------------------------------------------------
@@ -468,6 +485,8 @@ class Platform:
                 out.append(f"- `{path}`（{size} 字节）")
                 if path.lower().endswith((".html", ".htm")) and size <= INLINE_HTML_LIMIT:
                     out.append("\n```html\n" + center.read_file(task, path)["content"] + "\n```\n")
+                elif path.lower().endswith(MARKDOWN_SUFFIXES) and not path.startswith("inputs/"):
+                    out.append(markdown_block(center.read_file(task, path)["content"]))
             return out or ["（没有文件）"]
         finally:
             center.close()
@@ -482,6 +501,8 @@ class Platform:
                     content = center.read_file(task["id"], path)["content"]
                 except WorkflowError:
                     continue
+                if path.lower().endswith(MARKDOWN_SUFFIXES):
+                    return f"`{task['assignee']}` 的 `{path}`：" + markdown_block(content, limit=200_000)
                 fence = "html" if path.lower().endswith((".html", ".htm")) else (path.rsplit(".", 1)[-1] if "." in path else "")
                 limit = INLINE_HTML_LIMIT if fence == "html" else INLINE_TEXT_LIMIT
                 clipped = content if len(content) <= limit else content[:limit] + "\n…（已截断）"

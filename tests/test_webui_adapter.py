@@ -196,6 +196,21 @@ class AdapterTests(unittest.TestCase):
     def platform_config(self):
         return self.config
 
+    def test_agent_markdown_tables_are_rendered_not_fenced_or_nested(self):
+        table = "| File | Purpose |\n|------|---------|\n| `a.py` | Core |"
+        self.replies += [tool_reply(("post_message", {"body": "Summary:\n\n" + table})),
+                         tool_reply(("create_text", {"path": "README.md", "content": "# Guide\n\n" + table + "\n"})),
+                         tool_reply(("submit_for_verification", {"summary": "Wrote README.md with the file table."}))]
+        review = self.chat("Write README.md.", chat_id="md")
+        self.assertIn("\n\n---\n\n# Guide\n\n" + table, review)  # Shown rendered for the review.
+        shown = self.chat("Write README.md.", "查看 README.md", chat_id="md")
+        self.assertIn(table, shown)
+        self.assertNotIn("```md", shown)
+        feed = self.chat("Write README.md.", "对话", chat_id="md")
+        self.assertIn("\n\n---\n\nSummary:\n\n" + table, feed)
+        self.assertNotIn("- **", feed)  # Not nested in a list item, where tables do not render.
+        self.assertEqual(self.replies, [])
+
 
 if __name__ == "__main__":
     unittest.main()

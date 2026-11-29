@@ -3,7 +3,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Input, RichLog, Static, Tree
 
-from ..models import clock, short
+from ..models import agent_text, clock, short
 from .base import Pane
 
 
@@ -61,7 +61,11 @@ class ConversationsPane(Pane):
         for item in feed:
             when = clock(item["timestamp"])
             if item["type"] == "message":
-                log.write(f"[dim]{when}[/] [b]{escape(item['sender'])}[/]: {escape(item['body'])}")
+                if "\n" in item["body"].strip():  # Multi-line agent text: render its Markdown (tables, lists).
+                    log.write(f"[dim]{when}[/] [b]{escape(item['sender'])}[/]:")
+                    log.write(agent_text(item["body"]))
+                else:
+                    log.write(f"[dim]{when}[/] [b]{escape(item['sender'])}[/]: {escape(item['body'])}")
             else:
                 detail = item["detail"]
                 extra = ""

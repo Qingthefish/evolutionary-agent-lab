@@ -71,6 +71,17 @@ def duration(seconds):
     return f"{seconds // 3600}h{(seconds % 3600) // 60:02d}m"
 
 
+def agent_text(body):
+    """Agent-written text for display: multi-line text is rendered as Markdown (tables, lists,
+    emphasis), single-line text stays plain. Proposed 2026-11-29: agents' Markdown tables
+    appeared as raw '| a | b |' lines in the conversation feed and question dialogs.
+    Markdown is not Rich markup, so agent text still cannot inject console styling."""
+    from rich.markdown import Markdown
+    from rich.text import Text
+    text = body if isinstance(body, str) else str(body)
+    return Markdown(text) if "\n" in text.strip() else Text(text)
+
+
 def pretty(value):
     return json.dumps(value, indent=2, sort_keys=True, ensure_ascii=False)
 
