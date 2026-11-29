@@ -370,7 +370,10 @@ class ToolGateway:
                 raise ToolRequestError(f"Tool argument '{label}' must not be empty" if minimum <= 1 else
                                        f"Tool argument '{label}' needs at least {minimum} characters")
             if "pattern" in spec and re.fullmatch(spec["pattern"], value) is None:
-                raise ToolRequestError(f"Tool argument '{label}' does not match its required format")
+                # Proposed 2026-11-29: 31 retained live calls sent a shortened or invented digest here.
+                hint = (" A SHA-256 is the file's full 64-character lowercase hex digest; copy it exactly from "
+                        "list_files or the receipt" if spec["pattern"] == _HASH["pattern"] else "")
+                raise ToolRequestError(f"Tool argument '{label}' does not match its required format.{hint}")
             try:
                 value.encode("utf-8")
             except UnicodeError:
@@ -450,8 +453,32 @@ class ToolGateway:
 
     def dispatch(self, call):
         name, arguments = self._reserve(call)
-        output, status = self._outcome(lambda: self._execute(name, arguments))
+        output, status = self._outcome(lambda: self._execute(name, arguments), name=name)
         return self._record(call, name, output, status)
+
+    _MISSING_FILE = ("No such file or directory", "does not exist in your task", "Outputs must be distinct new paths")
+    _UNKNOWN_OFFER = ("Unknown artifacts identifier", "not offered to this task")
+
+    def _recovery_hint(self, name, diagnostic):
+        """Valid choices after a wrong identifier or path (proposed 2026-11-29; read-only, this task only).
+
+        Retained live runs: 43 accept_artifact calls named an unknown or unavailable offer and 50 file
+        calls named a missing path, each costing a request. The result now lists what does exist.
+        """
+        try:
+            if name == "accept_artifact" and any(text in diagnostic for text in self._UNKNOWN_OFFER):
+                rows = self.workflow.db.execute(
+                    "SELECT a.id, l.path, a.sha256 FROM artifacts a LEFT JOIN artifact_labels l ON l.artifact=a.id "
+                    "WHERE a.target_task=? AND a.consumed=0 ORDER BY a.rowid DESC LIMIT 20", (self.task,)).fetchall()
+                return {"open_offers_to_this_task": [{"artifact_id": r[0], "source_path": r[1], "sha256": r[2]}
+                                                     for r in rows] or "none; ask the sender to offer the file"}
+            if any(text in diagnostic for text in self._MISSING_FILE):
+                listed = self.files.list_files(self.task, self.actor)
+                return {"existing_task_files": [f["path"] for f in listed["files"][:40]] or "none",
+                        **({"more_files": listed["count"] - 40} if listed["count"] > 40 else {})}
+        except Exception:  # A hint must never change the tool outcome.
+            return None
+        return None
 
     def overlap_length(self, calls, start):
         """How many consecutive web calls from `start` may overlap their fetches (1 = dispatch alone).
@@ -541,7 +568,7 @@ class ToolGateway:
             })
         return name, arguments
 
-    def _outcome(self, execute):
+    def _outcome(self, execute, name=None):
         try:
             result = execute()
             state = self.workflow.task(self.task, self.actor)["state"]
@@ -549,8 +576,10 @@ class ToolGateway:
         except (WorkflowError, OSError, UnicodeError) as error:
             # Known workflow errors carry program-authored diagnostics; don't echo OS paths.
             diagnostic = str(error) if isinstance(error, WorkflowError) else "Backend IO failed"
+            hint = self._recovery_hint(name, diagnostic) if isinstance(error, WorkflowError) else None
             return {"ok": False, "error": diagnostic,
-                    "recovery": "Inspect task events and reconcile before retry"}, "failed"
+                    "recovery": "Inspect task events and reconcile before retry",
+                    **({"hint": hint} if hint else {})}, "failed"
 
     def _record(self, call, name, output, status):
         with self.workflow._transaction():

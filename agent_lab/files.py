@@ -406,6 +406,9 @@ class FileTools:
         if path is None:
             label = self.workflow.db.execute("SELECT path FROM artifact_labels WHERE artifact=?", (artifact_id,)).fetchone()
             if label is None:
+                # 2026-11-29: an invented ID reported "no source path", which sent models looking for a path.
+                if self.workflow.db.execute("SELECT 1 FROM artifacts WHERE id=?", (artifact_id,)).fetchone() is None:
+                    raise FileToolError("Unknown artifacts identifier")
                 raise FileToolError("This offer records no source path; pass an explicit path")
             path = label[0]
         with self._access(task, actor) as directory:

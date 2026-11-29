@@ -243,6 +243,9 @@ def _review_boundaries(scheduler):
                     proposal = workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
                                                    "ORDER BY sequence DESC LIMIT 1", (task["id"],)).fetchone()
                     failed = json.loads(proposal["detail"]).get("unreplaced_failed_subtasks") if proposal else None
+                    missing = json.loads(proposal["detail"]).get("mentioned_files_missing") if proposal else None
+                    if missing:  # Disclosed for the review (2026-11-29); never decides it.
+                        need["mentioned_files_missing"] = missing
                     if failed:
                         need["unreplaced_failed_subtasks"] = failed
                         need["required_failed_subtask_waivers"] = [child["id"] for child in failed]
@@ -386,7 +389,9 @@ RECONCILE = {"release-claim": {"ready", "paused", "awaiting_verification", "budg
              "recover-tools": {"processing"},
              # Proposed 2026-11-18: after a transport failure, release one new counted
              # attempt. This command itself sends nothing; the next advance does.
-             "resend": {"provider_uncertain"}}
+             # 2026-11-29: also after the controlling process stopped while awaiting the provider
+             # ('calling'; no tool of that reply was released). Requires --confirm-stopped.
+             "resend": {"provider_uncertain", "calling"}}
 
 
 def reconcile(scheduler, task_id, action, reason, *, human):
@@ -420,6 +425,8 @@ def reconcile(scheduler, task_id, action, reason, *, human):
     elif action == "recover-tools":
         scheduler.runner(task_id).recover_tools()
     elif action == "resend":
+        if before == "calling":
+            scheduler.runner(task_id).reconcile_interrupted_call(reason)
         scheduler.runner(task_id).resend_after_transport_failure(reason)
     elif action == 'resume-progress':
         scheduler.runner(task_id).resume_progress(reason)
