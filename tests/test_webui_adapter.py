@@ -71,12 +71,15 @@ class AdapterTests(unittest.TestCase):
                            chat_id=chat_id)
         if not stream:
             return json.loads(raw)["choices"][0]["message"]["content"]
-        out = []
+        out, self.thought = [], []
         for line in raw.splitlines():
             if line.startswith("data: ") and line != "data: [DONE]":
-                out.append(json.loads(line[6:])["choices"][0]["delta"].get("content", ""))
+                delta = json.loads(line[6:])["choices"][0]["delta"]
+                out.append(delta.get("content", ""))
+                self.thought.append(delta.get("reasoning_content", ""))
         self.assertTrue(raw.rstrip().endswith("data: [DONE]"))
-        return "".join(out)
+        # Progress streams in the reasoning panel; tests read it before the visible card.
+        return "".join(self.thought) + "".join(out)
 
     def test_models_require_the_token(self):
         with self.assertRaises(urllib.error.HTTPError) as caught:
@@ -202,7 +205,8 @@ class AdapterTests(unittest.TestCase):
                          tool_reply(("create_text", {"path": "README.md", "content": "# Guide\n\n" + table + "\n"})),
                          tool_reply(("submit_for_verification", {"summary": "Wrote README.md with the file table."}))]
         review = self.chat("Write README.md.", chat_id="md")
-        self.assertIn("\n\n---\n\n# Guide\n\n" + table, review)  # Shown rendered for the review.
+        self.assertIn("<details open>\n<summary>📄 README.md", review)  # Shown rendered for the review.
+        self.assertIn("# Guide\n\n" + table, review)
         shown = self.chat("Write README.md.", "查看 README.md", chat_id="md")
         self.assertIn(table, shown)
         self.assertNotIn("```md", shown)
@@ -210,6 +214,22 @@ class AdapterTests(unittest.TestCase):
         self.assertIn("\n\n---\n\nSummary:\n\n" + table, feed)
         self.assertNotIn("- **", feed)  # Not nested in a list item, where tables do not render.
         self.assertEqual(self.replies, [])
+
+    def test_progress_uses_the_reasoning_panel_and_cards_offer_safe_buttons(self):
+        self.replies += [tool_reply(("create_text", {"path": "a.md", "content": "x"})),
+                         tool_reply(("submit_for_verification", {"summary": "Wrote a.md as requested."}))]
+        visible = self.chat("Write a.md.", chat_id="p")
+        self.assertIn("已导入原题", "".join(self.thought))
+        self.assertNotIn("已导入原题", visible.split("".join(self.thought), 1)[1])  # Not in the visible card.
+        self.assertIn("### 🔍 等你检查", visible)
+        self.assertIn("| 任务 | 角色 | 状态 |", visible)
+        history = "### Task:\nPredict follow ups\n<chat_history>\nASSISTANT: " + visible + "\n</chat_history>"
+        buttons = json.loads(self.chat(history, stream=False))["follow_ups"]
+        self.assertEqual(buttons[0], "状态")  # The pre-filled first suggestion is never a decision.
+        self.assertIn("通过", buttons)
+        self.assertEqual(w.follow_ups_for("### ✅ 任务完成 ..."), ["导出", "文件", "日志"])
+        self.assertEqual(w.follow_ups_for("### 🔍 等你检查 ... later ### ⚠️ 网络或服务中断"), ["状态", "重发"])
+        self.assertIn("Agent Lab 课堂平台", self.request("/models"))
 
 
 if __name__ == "__main__":
