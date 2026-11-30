@@ -6,6 +6,7 @@
 Scripted transports and a loopback-free workflow only; no model calls.
 """
 import hashlib
+import itertools
 import json
 from pathlib import Path
 import tempfile
@@ -19,6 +20,9 @@ from agent_lab.files import FileTools
 from agent_lab.gateway import ToolGateway, ToolRequestError
 from agent_lab.runner import TaskRunner, mentioned_missing_files
 from agent_lab.scheduler import MultiAgentScheduler, Role
+
+
+_CALL_IDS = itertools.count()
 
 
 class WindowClosed(BaseException):
@@ -109,7 +113,8 @@ class HintTests(Base):
         return ToolGateway(self.workflow, self.files, task, actor, human="user", allowed=allowed, max_calls=16)
 
     def call(self, gateway, name, **arguments):
-        return json.loads(gateway.dispatch({"id": f"h-{name}-{len(arguments)}-{id(arguments)}", "type": "function",
+        # A counter, not id(): CPython 3.14 reuses freed object ids, which made two calls share an ID.
+        return json.loads(gateway.dispatch({"id": f"h-{name}-{next(_CALL_IDS)}", "type": "function",
                                             "function": {"name": name, "arguments": json.dumps(arguments)}})["content"])
 
     def test_unknown_offer_and_missing_path_list_what_exists(self):
