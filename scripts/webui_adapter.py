@@ -56,6 +56,13 @@ POLL_SECONDS = 4.0
 MODEL_NAME = "Agent Lab 课堂平台"
 ROLE_NAMES = {"coordinator": "协调者", "coder": "程序员", "writer": "写作者", "editor": "编辑",
               "researcher": "资料员", "integrator": "集成者"}
+ROLE_ICONS = {"coordinator": "🧭", "coder": "💻", "writer": "✍️", "editor": "🧐", "researcher": "📚",
+              "integrator": "🔗", "operator": "🙋", "user": "🙋"}
+FILE_ICONS = {".py": "🐍", ".md": "📄", ".markdown": "📄", ".html": "🌐", ".htm": "🌐", ".csv": "📊", ".tsv": "📊",
+              ".json": "🧾", ".txt": "📝", ".log": "📝", ".js": "📜", ".ts": "📜", ".css": "🎨", ".sql": "🗄️",
+              ".yaml": "⚙️", ".yml": "⚙️", ".toml": "⚙️", ".ini": "⚙️", ".sh": "⌨️"}
+# Icons that our next-step buttons and home cards put before a command; stripped before matching.
+BUTTON_ICONS = ("📊", "📂", "✅", "🔁", "📦", "🧾", "▶️", "🩺", "🔗", "🧭", "💬")
 # One visible label per state (proposed 2026-11-30): the chat shows states, not raw runner codes.
 STATE_BADGES = {"awaiting_verification": "🔍 待你检查", "provider_uncertain": "⚠️ 网络中断",
                 "calling": "⚠️ 运行中断", "paused": "⏸️ 已暂停", "budget_paused": "⏸️ 额度检查点",
@@ -65,7 +72,26 @@ STATE_BADGES = {"awaiting_verification": "🔍 待你检查", "provider_uncertai
 
 
 def role_name(agent):
-    return f"{ROLE_NAMES[agent]} · {agent}" if agent in ROLE_NAMES else agent
+    icon = ROLE_ICONS.get(agent, "🤖")
+    return f"{icon} {ROLE_NAMES[agent]} · {agent}" if agent in ROLE_NAMES else f"{icon} {agent}"
+
+
+def role_short(agent):
+    return f"{ROLE_ICONS.get(agent, '🤖')} {ROLE_NAMES.get(agent, agent)}"
+
+
+def file_icon(path):
+    suffix = "." + path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
+    return FILE_ICONS.get(suffix, "📎")
+
+
+def strip_button_icon(text):
+    """'📊 状态' from a button is the command '状态'; typed text is left unchanged."""
+    stripped = text.strip()
+    for icon in BUTTON_ICONS:
+        if stripped.startswith(icon + " "):
+            return stripped[len(icon) + 1:].strip()
+    return stripped
 
 
 def badge(task):
@@ -89,11 +115,13 @@ def thinking(emit):
     return getattr(emit, "think", None) or (lambda text: None)
 
 
-EVENT_NAMES = {"started": "开始", "delegated": "分派子任务", "completion_proposed": "提交结果", "human_review_recorded": "人工检查",
-               "human_requested": "提问", "human_responded": "已回答", "provider_request_failed": "模型请求失败",
-               "output_limit_reached": "回复被截断", "provider_resend_released": "放行重发", "succeeded": "完成",
-               "failed": "失败", "child_replaced": "替换子任务", "finish_window_exhausted": "收尾次数用完",
-               "execution_budget_paused": "额度检查点", "execution_paused": "暂停", "failed_subtask_waived": "豁免失败子任务"}
+EVENT_NAMES = {"started": "🚀 开始", "delegated": "📤 分派子任务", "completion_proposed": "📬 提交结果",
+               "human_review_recorded": "🧑‍⚖️ 人工检查", "human_requested": "❓ 提问", "human_responded": "💬 已回答",
+               "provider_request_failed": "⚠️ 模型请求失败", "output_limit_reached": "✂️ 回复被截断",
+               "provider_resend_released": "🔁 放行重发", "succeeded": "🏁 完成", "failed": "❌ 失败",
+               "child_replaced": "♻️ 替换子任务", "finish_window_exhausted": "⌛ 收尾次数用完",
+               "execution_budget_paused": "⏸️ 额度检查点", "execution_paused": "⏸️ 暂停",
+               "failed_subtask_waived": "🧾 豁免失败子任务"}
 
 
 def callout(text):
@@ -141,15 +169,15 @@ def is_ui_background_task(text):
 
 # Next-step buttons from the latest card shown in the chat (proposed 2026-11-30). The first entry is
 # pre-filled into the composer, so it is always a read-only action; decisions are never first.
-FOLLOW_UPS = [("### 🔍", ["状态", "文件", "通过"]), ("### ❓", ["状态"]), ("### ⚠️", ["状态", "重发"]),
-              ("### ✅", ["导出", "文件", "日志"]), ("### ❌", ["日志", "文件", "导出"]),
-              ("### ⏸️", ["状态", "日志"]), ("### 🔐", ["状态"]), ("### 🔄", ["继续", "状态", "日志"]),
-              ("### 🧭", ["环境检查", "继续上次"]), ("### 🩺", ["继续上次", "帮助"])]
+FOLLOW_UPS = [("### 🔍", ["📊 状态", "📂 文件", "✅ 通过"]), ("### ❓", ["📊 状态"]), ("### ⚠️", ["📊 状态", "🔁 重发"]),
+              ("### ✅", ["📦 导出", "📂 文件", "🧾 日志"]), ("### ❌", ["🧾 日志", "📂 文件", "📦 导出"]),
+              ("### ⏸️", ["📊 状态", "🧾 日志"]), ("### 🔐", ["📊 状态"]), ("### 🔄", ["▶️ 继续", "📊 状态", "🧾 日志"]),
+              ("### 🧭", ["🩺 环境检查", "🔗 继续上次"]), ("### 🩺", ["🔗 继续上次", "🧭 帮助"])]
 
 
 def follow_ups_for(history):
     """Buttons for the card that appears last in Open WebUI's follow-up prompt history."""
-    best, choice = -1, ["状态", "帮助"]
+    best, choice = -1, ["📊 状态", "🧭 帮助"]
     for marker, buttons in FOLLOW_UPS:
         position = history.rfind(marker)
         if position > best:
@@ -174,18 +202,18 @@ HELP_TEXT = """### 🧭 网页界面怎么用
 
 | 想做的事 | 在对话中发送 | SOP 对应 |
 | --- | --- | --- |
-| 检查环境（不发模型请求） | `环境检查` | 菜单 5 |
-| 开始新题 | 在**新对话**里直接粘贴老师原题 | 菜单 1 |
-| 接着上次 Terminal 导入的题（含附件） | 在新对话里发 `继续上次` | 菜单 3 |
-| 推进运行 | `继续` | Advance |
-| 看当前状态 | `状态` | Tasks |
-| 看所有文件 / 某个文件 | `文件` / `查看 路径` | Artifacts |
-| 检查后通过 / 退回 | `通过` / 直接写修改意见 | Tasks → Review… |
-| 回答澄清问题 | 直接写答案 | Approvals → Answer… |
-| 网络或 HTTP 5xx 中断后重发 | `重发` | Tasks → Resend… |
-| 看群聊 / 运行日志 | `对话` / `日志` | Conversations / Logs |
-| 同组发下一题 | `下一题：题目原文` | Ctrl+T 选原群 |
-| 导出结果 | `导出` | 菜单 4 |
+| 🩺 检查环境（不发模型请求） | `环境检查` | 菜单 5 |
+| 🆕 开始新题 | 在**新对话**里直接粘贴老师原题 | 菜单 1 |
+| 🔗 接着上次 Terminal 导入的题（含附件） | 在新对话里发 `继续上次` | 菜单 3 |
+| ▶️ 推进运行 | `继续` | Advance |
+| 📊 看当前状态 | `状态` | Tasks |
+| 📂 看所有文件 / 某个文件 | `文件` / `查看 路径` | Artifacts |
+| ✅ 检查后通过 / 退回 | `通过` / 直接写修改意见 | Tasks → Review… |
+| 💬 回答澄清问题 | 直接写答案 | Approvals → Answer… |
+| 🔁 网络或 HTTP 5xx 中断后重发 | `重发` | Tasks → Resend… |
+| 🧾 看群聊 / 运行日志 | `对话` / `日志` | Conversations / Logs |
+| ⏭️ 同组发下一题 | `下一题：题目原文` | Ctrl+T 选原群 |
+| 📦 导出结果 | `导出` | 菜单 4 |
 
 > 老师给**角色 ZIP** 时仍按 SOP 用 Terminal 菜单 **2**；网页原型只处理普通文字题。
 > 每个决定都要基于你看过的实际内容；网页不会自动通过、代答、代批或重发。
@@ -305,7 +333,7 @@ class Platform:
 
     # ---- one chat turn ----------------------------------------------------------------
     def handle(self, messages, emit, chat_id=None):
-        text = _content(messages[-1]).strip() if messages and messages[-1].get("role") == "user" else ""
+        text = strip_button_icon(_content(messages[-1])) if messages and messages[-1].get("role") == "user" else ""
         command = _normalized(text)
         if command in HELP:
             return emit(HELP_TEXT)
@@ -452,7 +480,8 @@ class Platform:
             for task in snap["tasks"]:
                 files = [f for f in center.files(task["id"]) if f.get("current") and not f.get("error")]
                 label = f"{role_name(task['assignee'])} {badge(task)}"
-                lines += [f"| {label} | `{f['path']}` | {size_text(f['current']['bytes'])} |" for f in files] or \
+                lines += [f"| {label} | {file_icon(f['path'])} `{f['path']}` | {size_text(f['current']['bytes'])} |"
+                          for f in files] or \
                          [f"| {label} | （没有文件） | |"]
         finally:
             center.close()
@@ -470,7 +499,7 @@ class Platform:
             stamp = time.strftime("%H:%M:%S", time.localtime(event["timestamp"]))
             detail = event["detail"] if isinstance(event["detail"], dict) else {}
             extra = detail.get("diagnostics", {}).get("kind") or detail.get("decision") or detail.get("assignee") or ""
-            lines.append(f"| {stamp} | {ROLE_NAMES.get(event['actor'], event['actor'])} | "
+            lines.append(f"| {stamp} | {role_short(event['actor'])} | "
                          f"{EVENT_NAMES.get(event['kind'], event['kind'])} `{event['kind']}` | {extra} |")
         return "\n".join(lines) + "\n"
 
@@ -510,7 +539,7 @@ class Platform:
         while worker.is_alive():
             worker.join(POLL_SECONDS)
             snap = self.snapshot(directory, root)
-            line = " · ".join(f"{ROLE_NAMES.get(t['assignee'], t['assignee'])} {badge(t)}" for t in snap["tasks"])
+            line = " · ".join(f"{role_short(t['assignee'])} {badge(t)}" for t in snap["tasks"])
             if line != last:
                 think(f"{duration(time.monotonic() - started)} · 请求 {snap['attempts']} · {line}\n")
                 last = line
@@ -551,8 +580,8 @@ class Platform:
         else:
             title, note, body = "### 🔄 运行中", "没有等你处理的事项。发送 `继续` 推进运行，或 `状态` 刷新。", None
         elapsed = (root["ended"] or time.time()) - root["created"] if root.get("created") else 0
-        lines = [title, "", f"**目标状态：{root['state']}** · 请求 {snap['attempts']} · 用时 {duration(elapsed)}"
-                 f" · 任务 {len(snap['tasks'])} 个", "", "| 任务 | 角色 | 状态 |", "| --- | --- | --- |"]
+        lines = [title, "", f"**目标状态：{root['state']}** · 📨 请求 {snap['attempts']} · ⏱️ 用时 {duration(elapsed)}"
+                 f" · 🧩 任务 {len(snap['tasks'])} 个", "", "| 任务 | 角色 | 状态 |", "| --- | --- | --- |"]
         lines += [f"| `{t['id'][:8]}` | {role_name(t['assignee'])} | {badge(t)} |" for t in snap["tasks"]]
         if questions:
             lines += ["", "**问题**：", "", questions[0]["prompt"].strip()]
@@ -569,14 +598,14 @@ class Platform:
             if not records:
                 return ["", "（没有文件）"]
             out = ["", "| 文件 | 大小 |", "| --- | --- |"]
-            out += [f"| `{r['path']}` | {size_text(r['current'].get('bytes', 0))} |" for r in records]
+            out += [f"| {file_icon(r['path'])} `{r['path']}` | {size_text(r['current'].get('bytes', 0))} |" for r in records]
             for record in records:
                 path, size = record["path"], record["current"].get("bytes", 0)
                 if path.lower().endswith((".html", ".htm")) and size <= INLINE_HTML_LIMIT:
                     # A fenced html block is what Open WebUI previews in its side panel.
                     out.append(f"\n**🌐 {path}**（右侧可预览）\n\n```html\n" + center.read_file(task, path)["content"] + "\n```\n")
                 elif path.lower().endswith(MARKDOWN_SUFFIXES) and not path.startswith("inputs/"):
-                    out.append(collapsible(f"📄 {path} · {size_text(size)}",
+                    out.append(collapsible(f"{file_icon(path)} {path} · {size_text(size)}",
                                            markdown_block(center.read_file(task, path)["content"]), open_=True))
             return out
         finally:

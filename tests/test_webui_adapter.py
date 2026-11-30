@@ -225,10 +225,14 @@ class AdapterTests(unittest.TestCase):
         self.assertIn("| 任务 | 角色 | 状态 |", visible)
         history = "### Task:\nPredict follow ups\n<chat_history>\nASSISTANT: " + visible + "\n</chat_history>"
         buttons = json.loads(self.chat(history, stream=False))["follow_ups"]
-        self.assertEqual(buttons[0], "状态")  # The pre-filled first suggestion is never a decision.
-        self.assertIn("通过", buttons)
-        self.assertEqual(w.follow_ups_for("### ✅ 任务完成 ..."), ["导出", "文件", "日志"])
-        self.assertEqual(w.follow_ups_for("### 🔍 等你检查 ... later ### ⚠️ 网络或服务中断"), ["状态", "重发"])
+        self.assertEqual(buttons[0], "📊 状态")  # The pre-filled first suggestion is never a decision.
+        self.assertIn("✅ 通过", buttons)
+        self.assertEqual(w.follow_ups_for("### ✅ 任务完成 ..."), ["📦 导出", "📂 文件", "🧾 日志"])
+        self.assertEqual(w.follow_ups_for("### 🔍 等你检查 ... later ### ⚠️ 网络或服务中断"), ["📊 状态", "🔁 重发"])
+        # A tapped button sends its icon too; it is the same command.
+        self.assertIn("### 🔍 等你检查", self.chat("Write a.md.", "📊 状态", chat_id="p"))
+        self.assertIn("已通过", self.chat("Write a.md.", "📊 状态", "✅ 通过", chat_id="p"))
+        self.assertEqual(w.strip_button_icon("😀 typed answer"), "😀 typed answer")  # Only our icons are stripped.
         self.assertIn("Agent Lab 课堂平台", self.request("/models"))
 
 
