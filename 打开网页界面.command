@@ -73,6 +73,7 @@ export USER_PERMISSIONS_CHAT_DELETE=True
   # Open WebUI refreshes its static copy at start-up; add our stylesheet afterwards.
   cp "$project_dir/ui/openwebui-custom.css" "$static/custom.css"
   cp "$project_dir/ui/openwebui-loader.js" "$static/loader.js"
+  mkdir -p "$static/agentlab/icons" && cp "$project_dir"/ui/icons/*.svg "$static/agentlab/icons/"
   open "http://127.0.0.1:8080" ) &
 
 caffeinate -i "$webui" serve --host 127.0.0.1 --port 8080

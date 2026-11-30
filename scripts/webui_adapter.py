@@ -19,6 +19,7 @@ Listens on 127.0.0.1 only and requires the bearer token stored in the local sett
 import argparse
 import hashlib
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -56,48 +57,52 @@ POLL_SECONDS = 4.0
 MODEL_NAME = "Agent Lab 课堂平台"
 ROLE_NAMES = {"coordinator": "协调者", "coder": "程序员", "writer": "写作者", "editor": "编辑",
               "researcher": "资料员", "integrator": "集成者"}
-ROLE_ICONS = {"coordinator": "🧭", "coder": "💻", "writer": "✍️", "editor": "🧐", "researcher": "📚",
-              "integrator": "🔗", "operator": "🙋", "user": "🙋"}
-FILE_ICONS = {".py": "🐍", ".md": "📄", ".markdown": "📄", ".html": "🌐", ".htm": "🌐", ".csv": "📊", ".tsv": "📊",
-              ".json": "🧾", ".txt": "📝", ".log": "📝", ".js": "📜", ".ts": "📜", ".css": "🎨", ".sql": "🗄️",
-              ".yaml": "⚙️", ".yml": "⚙️", ".toml": "⚙️", ".ini": "⚙️", ".sh": "⌨️"}
-# Icons that our next-step buttons and home cards put before a command; stripped before matching.
-BUTTON_ICONS = ("📊", "📂", "✅", "🔁", "📦", "🧾", "▶️", "🩺", "🔗", "🧭", "💬")
-# One visible label per state (proposed 2026-11-30): the chat shows states, not raw runner codes.
-STATE_BADGES = {"awaiting_verification": "🔍 待你检查", "provider_uncertain": "⚠️ 网络中断",
-                "calling": "⚠️ 运行中断", "paused": "⏸️ 已暂停", "budget_paused": "⏸️ 额度检查点",
-                "progress_paused": "⏸️ 重复检查点", "succeeded": "✅ 完成", "failed": "❌ 失败",
-                "cancelled": "🚫 已取消", "pending": "⏳ 排队", "waiting_input": "❓ 等你回答",
-                "running": "🔄 运行中"}
+ICON_BASE = "/static/agentlab/icons/"
+# Designed SVG icons in ui/icons (one tile-and-line style, proposed 2026-12-01); no emoji.
+ROLE_ICONS = {"coordinator": "coordinator", "coder": "coder", "writer": "writer", "editor": "editor",
+              "researcher": "researcher", "integrator": "integrator", "operator": "human", "user": "human",
+              "requester": "human"}
+FILE_ICONS = {".py": "file-code", ".js": "file-code", ".ts": "file-code", ".sh": "file-code", ".css": "file-code",
+              ".sql": "file-code", ".md": "file-text", ".markdown": "file-text", ".txt": "file-text", ".log": "file-text",
+              ".html": "file-web", ".htm": "file-web", ".csv": "file-table", ".tsv": "file-table", ".json": "file-data",
+              ".yaml": "file-config", ".yml": "file-config", ".toml": "file-config", ".ini": "file-config"}
+# One visible label per state: (icon, text). The chat shows states, not raw runner codes.
+STATE_BADGES = {"awaiting_verification": ("review", "待你检查"), "provider_uncertain": ("network", "网络中断"),
+                "calling": ("network", "运行中断"), "paused": ("paused", "已暂停"), "budget_paused": ("paused", "额度检查点"),
+                "progress_paused": ("paused", "重复检查点"), "succeeded": ("done", "完成"), "failed": ("failed", "失败"),
+                "cancelled": ("cancelled", "已取消"), "pending": ("pending", "排队"), "waiting_input": ("question", "等你回答"),
+                "running": ("running", "运行中")}
+
+
+def icon(name):
+    """A small inline icon; the launcher's stylesheet sizes every image under ICON_BASE to the text."""
+    return f"![]({ICON_BASE}{name}.svg)"
+
+
+def card_icon(name, card=None):
+    """A card heading's icon (the heading text, not the image, identifies the card for the buttons)."""
+    return icon(name)
 
 
 def role_name(agent):
-    icon = ROLE_ICONS.get(agent, "🤖")
-    return f"{icon} {ROLE_NAMES[agent]} · {agent}" if agent in ROLE_NAMES else f"{icon} {agent}"
+    label = f"{ROLE_NAMES[agent]} · {agent}" if agent in ROLE_NAMES else agent
+    return f"{icon(ROLE_ICONS.get(agent, 'agent'))} {label}"
 
 
-def role_short(agent):
-    return f"{ROLE_ICONS.get(agent, '🤖')} {ROLE_NAMES.get(agent, agent)}"
+def role_short(agent, *, with_icon=True):
+    label = ROLE_NAMES.get(agent, agent)
+    return f"{icon(ROLE_ICONS.get(agent, 'agent'))} {label}" if with_icon else label
 
 
 def file_icon(path):
     suffix = "." + path.rsplit(".", 1)[-1].lower() if "." in path.rsplit("/", 1)[-1] else ""
-    return FILE_ICONS.get(suffix, "📎")
+    return icon(FILE_ICONS.get(suffix, "file"))
 
 
-def strip_button_icon(text):
-    """'📊 状态' from a button is the command '状态'; typed text is left unchanged."""
-    stripped = text.strip()
-    for icon in BUTTON_ICONS:
-        if stripped.startswith(icon + " "):
-            return stripped[len(icon) + 1:].strip()
-    return stripped
-
-
-def badge(task):
-    if task["state"] == "running" and task.get("runner") in STATE_BADGES:
-        return STATE_BADGES[task["runner"]]
-    return STATE_BADGES.get(task["state"], task["state"])
+def badge(task, *, with_icon=True):
+    key = task["runner"] if task["state"] == "running" and task.get("runner") in STATE_BADGES else task["state"]
+    name, text = STATE_BADGES.get(key, ("pending", key))
+    return f"{icon(name)} {text}" if with_icon else text
 
 
 def duration(seconds):
@@ -115,17 +120,18 @@ def thinking(emit):
     return getattr(emit, "think", None) or (lambda text: None)
 
 
-EVENT_NAMES = {"started": "🚀 开始", "delegated": "📤 分派子任务", "completion_proposed": "📬 提交结果",
-               "human_review_recorded": "🧑‍⚖️ 人工检查", "human_requested": "❓ 提问", "human_responded": "💬 已回答",
-               "provider_request_failed": "⚠️ 模型请求失败", "output_limit_reached": "✂️ 回复被截断",
-               "provider_resend_released": "🔁 放行重发", "succeeded": "🏁 完成", "failed": "❌ 失败",
-               "child_replaced": "♻️ 替换子任务", "finish_window_exhausted": "⌛ 收尾次数用完",
-               "execution_budget_paused": "⏸️ 额度检查点", "execution_paused": "⏸️ 暂停",
-               "failed_subtask_waived": "🧾 豁免失败子任务"}
+EVENT_NAMES = {"started": ("start", "开始"), "delegated": ("delegate", "分派子任务"),
+               "completion_proposed": ("submit", "提交结果"), "human_review_recorded": ("verdict", "人工检查"),
+               "human_requested": ("question", "提问"), "human_responded": ("answer", "已回答"),
+               "provider_request_failed": ("alert", "模型请求失败"), "output_limit_reached": ("cut", "回复被截断"),
+               "provider_resend_released": ("resend", "放行重发"), "succeeded": ("finish", "完成"),
+               "failed": ("failed", "失败"), "child_replaced": ("swap", "替换子任务"),
+               "finish_window_exhausted": ("hourglass", "收尾次数用完"), "execution_budget_paused": ("paused", "额度检查点"),
+               "execution_paused": ("paused", "暂停"), "failed_subtask_waived": ("waive", "豁免失败子任务")}
 
 
 def callout(text):
-    return f"\n> 💡 **下一步**：{text}\n"
+    return f"\n> {icon('tip')} **下一步**：{text}\n"
 
 
 def collapsible(summary, body, *, open_=False):
@@ -169,20 +175,26 @@ def is_ui_background_task(text):
 
 # Next-step buttons from the latest card shown in the chat (proposed 2026-11-30). The first entry is
 # pre-filled into the composer, so it is always a read-only action; decisions are never first.
-FOLLOW_UPS = [("### 🔍", ["📊 状态", "📂 文件", "✅ 通过"]), ("### ❓", ["📊 状态"]), ("### ⚠️", ["📊 状态", "🔁 重发"]),
-              ("### ✅", ["📦 导出", "📂 文件", "🧾 日志"]), ("### ❌", ["🧾 日志", "📂 文件", "📦 导出"]),
-              ("### ⏸️", ["📊 状态", "🧾 日志"]), ("### 🔐", ["📊 状态"]), ("### 🔄", ["▶️ 继续", "📊 状态", "🧾 日志"]),
-              ("### 🧭", ["🩺 环境检查", "🔗 继续上次"]), ("### 🩺", ["🔗 继续上次", "🧭 帮助"])]
+# Next-step buttons from the latest card heading (proposed 2026-11-30). Open WebUI removes images from the
+# follow-up history, so a card is recognised by its heading text. The first entry is pre-filled into the
+# composer, so it is always a read-only action; decisions are never first.
+FOLLOW_UPS = [("等你检查", ["状态", "文件", "通过"]), ("等你回答", ["状态"]), ("网络或服务中断", ["状态", "重发"]),
+              ("任务未完成", ["日志", "文件", "导出"]), ("任务完成", ["导出", "文件", "日志"]),
+              ("到达检查点", ["状态", "日志"]), ("有一条授权请求", ["状态"]), ("运行中", ["继续", "状态", "日志"]),
+              ("网页界面怎么用", ["环境检查", "继续上次"]), ("环境检查", ["继续上次", "帮助"])]
+# Open WebUI writes each message as "ROLE: content", so a reply's first heading follows "ASSISTANT: ".
+_HEADING = re.compile(r"^(?:[A-Z]+:[ \t]*)?###[ \t]+(?:!\[[^\]]*\]\([^)]*\)[ \t]*)?(.+)$", re.MULTILINE)
 
 
 def follow_ups_for(history):
-    """Buttons for the card that appears last in Open WebUI's follow-up prompt history."""
-    best, choice = -1, ["📊 状态", "🧭 帮助"]
-    for marker, buttons in FOLLOW_UPS:
-        position = history.rfind(marker)
-        if position > best:
-            best, choice = position, buttons
-    return choice
+    """Buttons for the last card heading in Open WebUI's follow-up prompt history."""
+    headings = _HEADING.findall(history)
+    if headings:
+        title = headings[-1].strip()
+        for words, buttons in FOLLOW_UPS:
+            if title.startswith(words):
+                return buttons
+    return ["状态", "帮助"]
 
 
 def background_reply(text):
@@ -196,24 +208,24 @@ def background_reply(text):
     return ""
 
 
-HELP_TEXT = """### 🧭 网页界面怎么用
+HELP_TEXT = f"""### {card_icon("compass", "help")} 网页界面怎么用
 
 对应《周三现场操作 SOP》的六步。每次回复下方也会出现可点的下一步按钮。
 
 | 想做的事 | 在对话中发送 | SOP 对应 |
 | --- | --- | --- |
-| 🩺 检查环境（不发模型请求） | `环境检查` | 菜单 5 |
-| 🆕 开始新题 | 在**新对话**里直接粘贴老师原题 | 菜单 1 |
-| 🔗 接着上次 Terminal 导入的题（含附件） | 在新对话里发 `继续上次` | 菜单 3 |
-| ▶️ 推进运行 | `继续` | Advance |
-| 📊 看当前状态 | `状态` | Tasks |
-| 📂 看所有文件 / 某个文件 | `文件` / `查看 路径` | Artifacts |
-| ✅ 检查后通过 / 退回 | `通过` / 直接写修改意见 | Tasks → Review… |
-| 💬 回答澄清问题 | 直接写答案 | Approvals → Answer… |
-| 🔁 网络或 HTTP 5xx 中断后重发 | `重发` | Tasks → Resend… |
-| 🧾 看群聊 / 运行日志 | `对话` / `日志` | Conversations / Logs |
-| ⏭️ 同组发下一题 | `下一题：题目原文` | Ctrl+T 选原群 |
-| 📦 导出结果 | `导出` | 菜单 4 |
+| {icon('pulse')} 检查环境（不发模型请求） | `环境检查` | 菜单 5 |
+| {icon('submit')} 开始新题 | 在**新对话**里直接粘贴老师原题 | 菜单 1 |
+| {icon('link')} 接着上次 Terminal 导入的题（含附件） | 在新对话里发 `继续上次` | 菜单 3 |
+| {icon('start')} 推进运行 | `继续` | Advance |
+| {icon('tasks')} 看当前状态 | `状态` | Tasks |
+| {icon('folder')} 看所有文件 / 某个文件 | `文件` / `查看 路径` | Artifacts |
+| {icon('verdict')} 检查后通过 / 退回 | `通过` / 直接写修改意见 | Tasks → Review… |
+| {icon('answer')} 回答澄清问题 | 直接写答案 | Approvals → Answer… |
+| {icon('resend')} 网络或 HTTP 5xx 中断后重发 | `重发` | Tasks → Resend… |
+| {icon('log')} 看群聊 / 运行日志 | `对话` / `日志` | Conversations / Logs |
+| {icon('swap')} 同组发下一题 | `下一题：题目原文` | Ctrl+T 选原群 |
+| {icon('export')} 导出结果 | `导出` | 菜单 4 |
 
 > 老师给**角色 ZIP** 时仍按 SOP 用 Terminal 菜单 **2**；网页原型只处理普通文字题。
 > 每个决定都要基于你看过的实际内容；网页不会自动通过、代答、代批或重发。
@@ -333,7 +345,7 @@ class Platform:
 
     # ---- one chat turn ----------------------------------------------------------------
     def handle(self, messages, emit, chat_id=None):
-        text = strip_button_icon(_content(messages[-1])) if messages and messages[-1].get("role") == "user" else ""
+        text = _content(messages[-1]).strip() if messages and messages[-1].get("role") == "user" else ""
         command = _normalized(text)
         if command in HELP:
             return emit(HELP_TEXT)
@@ -416,10 +428,11 @@ class Platform:
         rows = [("界面依赖", value["interface_installed"]), ("课程凭证", value["course_key_available"]),
                 ("Docker socket", value["docker_socket_present"])]
         reach = value.get("hkgai_reachable")
-        lines = ["### 🩺 环境检查", "", "零模型调用，对应菜单 5。", "", "| 项目 | 结果 |", "| --- | --- |"]
-        lines += [f"| {name} | {'✅ 正常' if ok else '❌ 缺少'} |" for name, ok in rows]
+        lines = [f"### {card_icon('pulse', 'doctor')} 环境检查", "", "零模型调用，对应菜单 5。", "", "| 项目 | 结果 |",
+                 "| --- | --- |"]
+        lines += [f"| {name} | {icon('done') + ' 正常' if ok else icon('failed') + ' 缺少'} |" for name, ok in rows]
         if isinstance(reach, dict):
-            lines.append(f"| 连接 HKGAI | {'✅ 可连接' if reach.get('ok') else '❌ ' + str(reach.get('detail', '不可用'))} |")
+            lines.append(f"| 连接 HKGAI | {icon('done') + ' 可连接' if reach.get('ok') else icon('failed') + ' ' + str(reach.get('detail', '不可用'))} |")
         lines += [f"| 模型 | `{value['model']}` |", "",
                   "> 未检查：长时间生成能否成功、课堂题格式与用时、未知题正确性。"]
         return "\n".join(lines) + "\n"
@@ -437,7 +450,7 @@ class Platform:
                 return emit("上次的现场已经连在另一个网页对话里，请回到那个对话继续。\n")
         root = json.loads((directory / "session.json").read_text())["task"]
         self.bind(key, directory, root)
-        emit(f"### 🔗 已接上 Terminal 导入的现场\n\n`{directory.name}` · 任务 `{root[:8]}` · 不清空文件、不重置次数\n\n---\n\n")
+        emit(f"### {icon('link')} 已接上 Terminal 导入的现场\n\n`{directory.name}` · 任务 `{root[:8]}` · 不清空文件、不重置次数\n\n---\n\n")
         with self._lock(directory):
             return emit(self.describe(directory, self.snapshot(directory, root)))
 
@@ -467,14 +480,14 @@ class Platform:
         count = sum(1 for path in (output / "files").rglob("*") if path.is_file())
         state = self.snapshot(directory, root)["root"]["state"]
         warning = "" if state in classroom.TERMINAL else (
-            "\n> ⚠️ 题目尚未结束：这是当前产物，展示时请标“进行中/待核查”。\n")
-        return ("### 📦 已导出\n\n零模型调用，对应菜单 4。\n\n| 内容 | 位置 |\n| --- | --- |\n"
+            f"\n> {icon('alert')} 题目尚未结束：这是当前产物，展示时请标“进行中/待核查”。\n")
+        return (f"### {icon('export')} 已导出\n\n零模型调用，对应菜单 4。\n\n| 内容 | 位置 |\n| --- | --- |\n"
                 f"| 导出目录 | `{output}` |\n| 各任务当前文件（{count} 个） | `files/任务ID/` |\n"
                 "| 状态与指标 | `results.json` |\n| 对话记录 | `conversations.json` |\n" + warning)
 
     def all_files(self, directory, root):
         snap = self.snapshot(directory, root)
-        lines = ["### 📂 全部文件", "", "发送 `查看 路径` 看内容。", "", "| 任务 | 文件 | 大小 |", "| --- | --- | --- |"]
+        lines = [f"### {icon('folder')} 全部文件", "", "发送 `查看 路径` 看内容。", "", "| 任务 | 文件 | 大小 |", "| --- | --- | --- |"]
         center = self.center(directory)
         try:
             for task in snap["tasks"]:
@@ -494,13 +507,14 @@ class Platform:
             events = [e for e in center.recent_events(400) if e["task"] in ids and e["kind"] in LOG_KINDS][-limit:]
         finally:
             center.close()
-        lines = [f"### 🧾 最近 {len(events)} 条运行记录", "", "| 时间 | 角色 | 事件 | 说明 |", "| --- | --- | --- | --- |"]
+        lines = [f"### {icon('log')} 最近 {len(events)} 条运行记录", "", "| 时间 | 角色 | 事件 | 说明 |", "| --- | --- | --- | --- |"]
         for event in events:
             stamp = time.strftime("%H:%M:%S", time.localtime(event["timestamp"]))
             detail = event["detail"] if isinstance(event["detail"], dict) else {}
             extra = detail.get("diagnostics", {}).get("kind") or detail.get("decision") or detail.get("assignee") or ""
             lines.append(f"| {stamp} | {role_short(event['actor'])} | "
-                         f"{EVENT_NAMES.get(event['kind'], event['kind'])} `{event['kind']}` | {extra} |")
+                         f"{icon(EVENT_NAMES.get(event['kind'], ('log',))[0])} {EVENT_NAMES.get(event['kind'], (None, event['kind']))[1]} "
+                         f"`{event['kind']}` | {extra} |")
         return "\n".join(lines) + "\n"
 
     def conversation(self, directory, root, limit=12):
@@ -510,7 +524,7 @@ class Platform:
             items = [i for i in center.feed(chat) if i["type"] == "message"][-limit:]
         finally:
             center.close()
-        lines = [f"### 💬 群聊最近 {len(items)} 条", ""]
+        lines = [f"### {icon('chat')} 群聊最近 {len(items)} 条", ""]
         for item in items:
             body = item["body"].strip()
             if "\n" in body:  # Multi-line agent text keeps its Markdown (tables, lists) as its own block.
@@ -539,14 +553,14 @@ class Platform:
         while worker.is_alive():
             worker.join(POLL_SECONDS)
             snap = self.snapshot(directory, root)
-            line = " · ".join(f"{role_short(t['assignee'])} {badge(t)}" for t in snap["tasks"])
+            line = " · ".join(f"{role_short(t['assignee'], with_icon=False)} {badge(t, with_icon=False)}" for t in snap["tasks"])
             if line != last:
                 think(f"{duration(time.monotonic() - started)} · 请求 {snap['attempts']} · {line}\n")
                 last = line
             else:
                 think("")  # Keep the stream alive without repeating the line.
         if failure:
-            emit(f"> ⚠️ 运行停止：{failure[0]}\n\n")
+            emit(f"> {icon('alert')} 运行停止：{failure[0]}\n\n")
         emit(self.describe(directory, self.snapshot(directory, root)))
 
     def describe(self, directory, snap):
@@ -557,37 +571,37 @@ class Platform:
         approvals = [q for q in snap["requests"] if q["kind"] == "approval" and (not q["answered"] or (
             q["approved"] and not q["consumed"]))]
         if root["state"] == "succeeded":
-            title, note, body = "### ✅ 任务完成", "发送 `导出` 保存结果，或 `下一题：原文` 在同组继续。", "协调者的最终文件"
+            title, note, body = f"### {card_icon('done', 'done')} 任务完成", "发送 `导出` 保存结果，或 `下一题：原文` 在同组继续。", "协调者的最终文件"
         elif root["state"] in classroom.TERMINAL:
-            title, note, body = "### ❌ 任务未完成", "发送 `日志` 查看原因，`导出` 保存现有产物。", "协调者的现有文件"
+            title, note, body = f"### {card_icon('failed', 'failed')} 任务未完成", "发送 `日志` 查看原因，`导出` 保存现有产物。", "协调者的现有文件"
         elif stuck:
-            title, note, body = "### ⚠️ 网络或服务中断", (
+            title, note, body = f"### {card_icon('network', 'network')} 网络或服务中断", (
                 f"{role_name(stuck[0]['assignee'])} 停在 provider_uncertain。核对网络后发送 `重发` 放行一次计数重发；"
                 "不会自动重试。"), None
         elif approvals:
-            title, note, body = "### 🔐 有一条授权请求", (
+            title, note, body = f"### {card_icon('lock', 'approval')} 有一条授权请求", (
                 f"`{approvals[0]['id'][:8]}`：普通文字题默认不配置需要授权的动作，网页原型不处理授权；"
                 "请按 SOP 在 Terminal 界面的 Approvals 核对并决定。"), None
         elif pending:
-            title = f"### 🔍 等你检查：{role_name(pending[0]['assignee'])}"
+            title = f"### {card_icon('review', 'review')} 等你检查：{role_name(pending[0]['assignee'])}"
             note, body = "看完下面的文件后点 **通过**，或直接写修改意见退回。可用 `查看 路径` 看完整文件。", "提交的文件"
         elif questions:
-            title, note, body = "### ❓ 等你回答", "直接在下方输入你的回答。", None
+            title, note, body = f"### {card_icon('question', 'question')} 等你回答", "直接在下方输入你的回答。", None
         elif paused:
-            title, note, body = "### ⏸️ 到达检查点", (
+            title, note, body = f"### {card_icon('paused', 'paused')} 到达检查点", (
                 f"{role_name(paused[0]['assignee'])}：{PAUSED[paused[0]['runner']]}。这不是老师的扣分规则；网页不会续额或"
                 "重置计数，请在 Terminal 界面核对进展后按 SOP 处理。"), None
         else:
-            title, note, body = "### 🔄 运行中", "没有等你处理的事项。发送 `继续` 推进运行，或 `状态` 刷新。", None
+            title, note, body = f"### {card_icon('running', 'running')} 运行中", "没有等你处理的事项。发送 `继续` 推进运行，或 `状态` 刷新。", None
         elapsed = (root["ended"] or time.time()) - root["created"] if root.get("created") else 0
-        lines = [title, "", f"**目标状态：{root['state']}** · 📨 请求 {snap['attempts']} · ⏱️ 用时 {duration(elapsed)}"
-                 f" · 🧩 任务 {len(snap['tasks'])} 个", "", "| 任务 | 角色 | 状态 |", "| --- | --- | --- |"]
+        lines = [title, "", f"**目标状态：{root['state']}** · {icon('requests')} 请求 {snap['attempts']} · "
+                 f"{icon('time')} 用时 {duration(elapsed)} · {icon('tasks')} 任务 {len(snap['tasks'])} 个", "", "| 任务 | 角色 | 状态 |", "| --- | --- | --- |"]
         lines += [f"| `{t['id'][:8]}` | {role_name(t['assignee'])} | {badge(t)} |" for t in snap["tasks"]]
         if questions:
             lines += ["", "**问题**：", "", questions[0]["prompt"].strip()]
         if body:
             owner = pending[0]["id"] if pending and root["state"] not in classroom.TERMINAL else root["id"]
-            lines += ["", f"#### 📂 {body}", *self.files_block(directory, owner)]
+            lines += ["", f"#### {icon('folder')} {body}", *self.files_block(directory, owner)]
         lines.append(callout(note))
         return "\n".join(lines) + "\n"
 
@@ -603,9 +617,9 @@ class Platform:
                 path, size = record["path"], record["current"].get("bytes", 0)
                 if path.lower().endswith((".html", ".htm")) and size <= INLINE_HTML_LIMIT:
                     # A fenced html block is what Open WebUI previews in its side panel.
-                    out.append(f"\n**🌐 {path}**（右侧可预览）\n\n```html\n" + center.read_file(task, path)["content"] + "\n```\n")
+                    out.append(f"\n{icon('file-web')} **{path}**（右侧可预览）\n\n```html\n" + center.read_file(task, path)["content"] + "\n```\n")
                 elif path.lower().endswith(MARKDOWN_SUFFIXES) and not path.startswith("inputs/"):
-                    out.append(collapsible(f"{file_icon(path)} {path} · {size_text(size)}",
+                    out.append(collapsible(f"{path} · {size_text(size)}",
                                            markdown_block(center.read_file(task, path)["content"]), open_=True))
             return out
         finally:

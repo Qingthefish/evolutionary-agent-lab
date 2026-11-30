@@ -205,7 +205,7 @@ class AdapterTests(unittest.TestCase):
                          tool_reply(("create_text", {"path": "README.md", "content": "# Guide\n\n" + table + "\n"})),
                          tool_reply(("submit_for_verification", {"summary": "Wrote README.md with the file table."}))]
         review = self.chat("Write README.md.", chat_id="md")
-        self.assertIn("<details open>\n<summary>📄 README.md", review)  # Shown rendered for the review.
+        self.assertIn("<details open>\n<summary>README.md", review)  # Shown rendered for the review.
         self.assertIn("# Guide\n\n" + table, review)
         shown = self.chat("Write README.md.", "查看 README.md", chat_id="md")
         self.assertIn(table, shown)
@@ -221,18 +221,26 @@ class AdapterTests(unittest.TestCase):
         visible = self.chat("Write a.md.", chat_id="p")
         self.assertIn("已导入原题", "".join(self.thought))
         self.assertNotIn("已导入原题", visible.split("".join(self.thought), 1)[1])  # Not in the visible card.
-        self.assertIn("### 🔍 等你检查", visible)
+        self.assertIn("等你检查：", visible)
+        self.assertIn("![](/static/agentlab/icons/coordinator.svg)", visible)  # Designed icons, not emoji.
+        emoji = __import__("re").compile("[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]")
+        self.assertIsNone(emoji.search(visible + "".join(self.thought)))
         self.assertIn("| 任务 | 角色 | 状态 |", visible)
         history = "### Task:\nPredict follow ups\n<chat_history>\nASSISTANT: " + visible + "\n</chat_history>"
         buttons = json.loads(self.chat(history, stream=False))["follow_ups"]
-        self.assertEqual(buttons[0], "📊 状态")  # The pre-filled first suggestion is never a decision.
-        self.assertIn("✅ 通过", buttons)
-        self.assertEqual(w.follow_ups_for("### ✅ 任务完成 ..."), ["📦 导出", "📂 文件", "🧾 日志"])
-        self.assertEqual(w.follow_ups_for("### 🔍 等你检查 ... later ### ⚠️ 网络或服务中断"), ["📊 状态", "🔁 重发"])
+        self.assertEqual(buttons[0], "状态")  # The pre-filled first suggestion is never a decision.
+        self.assertIn("通过", buttons)
+        self.assertEqual(w.follow_ups_for("ASSISTANT: ###  任务完成\n\nok"), ["导出", "文件", "日志"])
+        self.assertEqual(w.follow_ups_for("###  等你检查：x\n...\n### ![](a.svg) 网络或服务中断\n"), ["状态", "重发"])
         # A tapped button sends its icon too; it is the same command.
-        self.assertIn("### 🔍 等你检查", self.chat("Write a.md.", "📊 状态", chat_id="p"))
-        self.assertIn("已通过", self.chat("Write a.md.", "📊 状态", "✅ 通过", chat_id="p"))
-        self.assertEqual(w.strip_button_icon("😀 typed answer"), "😀 typed answer")  # Only our icons are stripped.
+        self.assertIn("等你检查：", self.chat("Write a.md.", "状态", chat_id="p"))
+        self.assertIn("已通过", self.chat("Write a.md.", "状态", "通过", chat_id="p"))
+        icons = {p.stem for p in (Path(w.PROJECT) / "ui" / "icons").glob("*.svg")}
+        used = set(__import__("re").findall(r"""(?:card_)?icon\(['"]([a-z-]+)['"]""", Path(w.__file__).read_text()))
+        self.assertGreater(len(used), 15)
+        used |= set(w.ROLE_ICONS.values()) | set(w.FILE_ICONS.values()) | {n for n, _ in w.STATE_BADGES.values()}
+        used |= {n for n, _ in w.EVENT_NAMES.values()} | {"agent", "file", "log"}
+        self.assertLessEqual(used, icons)  # Every referenced icon exists.
         self.assertIn("Agent Lab 课堂平台", self.request("/models"))
 
 
