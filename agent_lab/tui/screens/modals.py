@@ -7,7 +7,7 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Checkbox, Input, Label, Select, Static
 
-from ..models import pretty
+from ..models import agent_text, pretty
 
 
 class _Modal(ModalScreen):
@@ -52,7 +52,7 @@ class TextPromptScreen(_Modal):
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Label(self.title_text, classes="dialog-title")
-            yield Static(escape(self.prompt), classes="dialog-body")
+            yield Static(agent_text(self.prompt), classes="dialog-body")
             yield Input(placeholder=self.placeholder, id="prompt-input")
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Submit", id="submit", variant="primary")

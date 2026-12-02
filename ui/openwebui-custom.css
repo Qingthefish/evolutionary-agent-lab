@@ -1,0 +1,28 @@
+/* Agent Lab prototype (2026-11-27): hide Open WebUI controls the classroom platform cannot serve.
+   Open WebUI 0.13.5 selectors; the matching features are also switched off in the launcher. */
+#input-menu-button,                     /* "+": upload file, screenshot, attachments */
+button[aria-label="用户菜单"], button[aria-label="User menu"],   /* settings / log out (no login) */
+button[aria-label="Notifications"],     /* inbox notifications */
+button[aria-label="Split screen"],      /* multi-pane chat */
+button[aria-label="New tab"],           /* chat tabs */
+button[aria-label="Tabs"], [role="tablist"][aria-label="Tabs"],
+.save-code-button,
+div.sticky.bottom-0.sidebar,            /* expanded sidebar's user entry: same settings / log out menu */                      /* edits code inside a chat message; not a platform file */
+button[aria-label="状态"], button[aria-label="Status"] {   /* Open WebUI's own token estimate, not platform usage */
+  display: none !important;
+}
+
+/* Agent Lab icon set (ui/icons, proposed 2026-12-01): sized to the surrounding text and kept inline.
+   Open WebUI 0.13.5 wraps each Markdown image as div.flex > button.w-full > img with hover actions. */
+div:has(> button > img[src*="/static/agentlab/icons/"]) {
+  display: inline-flex !important; width: auto !important; margin: 0 !important; vertical-align: -0.22em;
+}
+div:has(> button > img[src*="/static/agentlab/icons/"]) > :not(button) { display: none !important; }
+button:has(> img[src*="/static/agentlab/icons/"]) {
+  display: inline-flex !important; width: auto !important; padding: 0 !important; margin: 0 !important;
+  cursor: default !important; pointer-events: none;
+}
+img[src*="/static/agentlab/icons/"] {
+  display: inline-block !important; width: 1.2em !important; height: 1.2em !important; max-width: none !important;
+  margin: 0 0.3em 0 0 !important; border-radius: 0 !important; box-shadow: none !important;
+}
