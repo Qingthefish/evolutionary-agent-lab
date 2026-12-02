@@ -26,6 +26,8 @@ class TasksPane(Pane):
                 with Horizontal(classes="button-row"):
                     yield Button("Advance", id="task-advance", tooltip="Run this task's scheduler until it pauses")
                     yield Button("Review…", id="task-review", tooltip="Accept/reject a proposal awaiting review")
+                    yield Button("Export", id="task-export", tooltip="Export current files, state and conversations")
+                with Horizontal(classes="button-row"):
                     yield Button("Resend…", id="task-resend", variant="warning",
                                  tooltip="After a network/HTTP 5xx failure: release one counted resend")
                     yield Button("Recover claim", id="task-recover", variant="warning")
@@ -213,20 +215,35 @@ class TasksPane(Pane):
             return
         if event.button.id == "task-advance":
             self.app.run_backend(lambda: self.controller.advance(task), success="Scheduler advanced",
-                                 describe=lambda result: f"Scheduler state: {result.get('state')} (root {result.get('task_state')})")
+                                 describe=lambda result: f"Scheduler state: {result.get('state')} (root {result.get('task_state')})",
+                                 then=self.app.follow_execution)
+        elif event.button.id == 'task-export':
+            if self.app.export_callback is None:
+                self.app.notify('Export is available when opened through the platform launcher.',severity='warning')
+            else:
+                self.app.run_backend(self.app.export_callback,
+                    describe=lambda path:f'Exported current state and files to {path}')
         elif event.button.id == "task-review":
             def decided(feedback):
                 if feedback is None:
                     return
                 accept = feedback.strip().lower() == "accept"
                 self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback),
-                                     success="Review recorded")
+                                     success="Review recorded",advance=task if self.controller.mode=='live' else None)
             try:
                 missing = self.controller.proposal_warnings(task)["mentioned_files_missing"]
             except Exception:
                 missing = []
             warning = ("\n\nNote: the proposal summary mentions files this task does not hold: "
                        + ", ".join(missing) + ". Check them in Artifacts before accepting." if missing else "")
+            checks=self.controller.document_checks(task)
+            counted=[r for r in checks if 'all_whitespace_fields' in r]
+            if counted:
+                warning+='\n\nFile counts (whitespace fields):\n\n| File | Prose | All fields |\n|---|---:|---:|\n'
+                warning+='\n'.join(f"| {r['path'].replace('|','/')} | {r['prose_whitespace_fields']} | {r['all_whitespace_fields']} |" for r in counted)
+                warning+='\n\nProse excludes headings, pipe tables and fenced code. Check the requested counting scope and the content itself.'
+            bad=[r['path'] for r in checks if r.get('error')]
+            if bad:warning+='\n\nInspect missing or changed files: '+', '.join(bad)
             self.app.push_screen(TextPromptScreen(
                 "Trusted human review",
                 "Type 'accept' to record a passing human review check, or describe what is wrong to return "

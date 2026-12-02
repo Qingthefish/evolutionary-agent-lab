@@ -248,5 +248,14 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
             self.assertIn("rejected", str(history.get_row(request["id"])[3]))
 
 
+def load_tests(loader, standard_tests, pattern):
+    # Existing CI selects this file. Include the delivery/display interactions
+    # there, while normal full discovery finds their own files exactly once.
+    if pattern == 'test_tui_app.py':
+        standard_tests.addTests(loader.loadTestsFromName('tests.test_delivery_ui'))
+        standard_tests.addTests(loader.loadTestsFromName('tests.test_markdown_display'))
+    return standard_tests
+
+
 if __name__ == "__main__":
     unittest.main()

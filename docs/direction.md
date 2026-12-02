@@ -4,6 +4,12 @@ Status: implementation recommendation, not an instructor-issued rubric or an app
 
 ## Primary authority
 
+**December 2 interface choice:** finish the existing native text interface as the
+complete delivery path. The optional OpenWebUI proposal is evaluated separately;
+its chat-only prototype does not yet replace role intake, attachments and exact
+critical-action approval. Selected Markdown display improvements are integrated
+with attribution, without making the optional browser stack a course dependency.
+
 The instructor's final-project announcement defines the objective and mandatory boundaries. Personal experience and other courses are optional context. They must not replace required capabilities, change the model-provider restriction, or add unnecessary scope. Work is claimed per card through WeChat and the [Roadmap](team-roadmap.md); technical areas do not assign people.
 
 Build a general multi-agent collaboration platform. Do not require selection of an industry vertical before starting. The unknown standardized test set makes general search, files, code, execution, and Git capabilities important.

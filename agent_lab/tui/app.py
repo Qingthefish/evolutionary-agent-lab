@@ -53,13 +53,14 @@ class ControlCenterApp(App):
         Binding("ctrl+q", "quit", "Quit", priority=True),
     ]
 
-    def __init__(self, controller, *, refresh_seconds=5.0):
+    def __init__(self, controller, *, refresh_seconds=5.0, export_callback=None):
         super().__init__()
         self.controller = controller
         self.human = controller.human
         self.selected_chat = None
         self.selected_task = None
         self.refresh_seconds = refresh_seconds
+        self.export_callback = export_callback
 
     def compose(self) -> ComposeResult:
         # Keep direct references: queries on `self` target the active screen,
@@ -135,6 +136,7 @@ class ControlCenterApp(App):
                 try:
                     state = self.controller.advance(advance)
                     note = f"Scheduler: {state.get('state')} (goal {state.get('task_state')})"
+                    self._from_thread(self.follow_execution, state)
                 except WorkflowError as error:
                     note = f"Not advanced: {error}"
         except WorkflowError as error:
@@ -157,11 +159,32 @@ class ControlCenterApp(App):
         self.selected_chat = chat
         self.panes["conversations"].refresh_data()
 
+    def follow_execution(self, result):
+        """Guide a live operator to the actual pause; never answer or review for them."""
+        if self.controller.mode!='live' or not isinstance(result,dict):
+            return
+        needs=result.get('needs') or []
+        for need in needs:
+            if need.get('kind') in {'independent_verification','awaiting_verification'}:
+                self.selected_task=need['task']
+                self.action_show_tab('artifacts')
+                self.panes['artifacts'].refresh_data()
+                self.panes['artifacts'].query_one('#artifact-task').focus()
+                self.notify('Result ready: inspect the files, then use Tasks → Review to accept or request changes.')
+                return
+            if need.get('kind') in {'waiting_input','waiting_approval'}:
+                self.selected_task=need['task']
+                self.action_show_tab('approvals')
+                self.panes['approvals'].refresh_data()
+                self.panes['approvals'].query_one('#approvals-pending').focus()
+                return
+
     def set_agent(self, agent):
         self.header.selected_agent = agent or "—"
 
     # ---- actions -----------------------------------------------------------
     def action_show_tab(self, tab):
+        self.set_focus(None)  # A focused control in the old pane must not switch the tab back.
         self.tabs.active = tab
 
     def action_help(self):

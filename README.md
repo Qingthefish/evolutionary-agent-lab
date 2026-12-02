@@ -54,6 +54,22 @@ The cumulative record is **nine actual requests, 21,701 known reported tokens pl
 
 ## Status
 
+**December 2 delivery work.** The platform launcher now accepts the three-file
+single-task role format issued in class, independently of the older six-task
+ZIP adapter. It preserves source prompts, creates only the supplied team and
+opens the normal interface. Pending proposals lead to file inspection; pending
+questions/permissions lead to the response controls. Review shows system-counted
+document lengths, and the Tasks tab exports the current state. Genuine review
+and critical-action authorization remain with the operator. No Codex session is
+needed to use these controls. See the [single-task operating guide](docs/official-mid-test.md#single-task-role-files).
+
+The preceding stability integration also addresses stopped-window requests,
+private proposal warnings and redirect-safe connectivity checks. The configured
+December 2 engineering run passed **972/972 checks with zero skips**, including
+actual Docker and headless Textual interactions; synthetic model transports in
+those checks establish engineering behavior, not model accuracy. Live development
+results and remaining delivery gates are reported separately.
+
 **Additional no-search practice (November 24 night).** On the tested runtime,
 the actual classroom command menu completed a fresh author-created interval
 analysis task and its same-group usage-summary follow-up in **75 HKGAI requests**.
@@ -283,12 +299,12 @@ in the classroom**. The same Zoom/screen-sharing arrangements remain in place.
 The [input-to-output walkthrough](docs/presentation-sop.md#从收到题到看到结果按你实际操作的顺序)
 explains the current TXT/ZIP inputs, clickable Terminal interface and exported results.
 
-**Remaining gates.** Complete repaired-runtime Software Task 2 and Securities
-Task 2 deliveries under a separately recorded development plan,
-check the actual final-link mapping, freeze and rehearse
-on the presentation machine, retain final task results and finish submission.
-Original four-role CLI setup/preflight/read-only export has been rehearsed with
-zero calls, which does not verify an unknown final input. R09's actual Agent-
+**Remaining gates.** Finish final-dataset mapping and evaluation under its issued
+protocol, matched learning/collaboration comparisons, release reproduction and
+submission materials. The owner reports delivering the November 25 presentation;
+the actual classroom root remains pending final review and is preserved as such.
+Earlier source/role-package rehearsals and the new general intake do not establish
+success on unknown final tasks. R09's actual agent-
 runtime GitHub push still needs its designated test branch, scoped credential
 and genuine action-bound approval; coordinator pushes/local-remote fixtures do
 not establish it. The owner relays permission for reasonable HKGAI coursework

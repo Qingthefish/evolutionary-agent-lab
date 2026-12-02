@@ -3,7 +3,10 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, DataTable, Label, Static
 
-from ..models import pretty, request_label, short, state_label
+from rich.console import Group
+from rich.text import Text
+
+from ..models import agent_text, pretty, request_label, short, state_label
 from ..screens.modals import ConfirmScreen, TextPromptScreen
 from .base import Pane, banner
 
@@ -60,13 +63,16 @@ class ApprovalsPane(Pane):
         outcome = ""
         if request["outcome"]:
             outcome = f"\n[b]Execution result:[/] {escape(request['outcome']['kind'])}\n{escape(pretty(request['outcome']['detail']))}"
-        self.query_one("#approval-detail", Static).update(
+        head = Text.from_markup(
             f"[b]Request[/] {request['id']}  [b]{escape(request['kind'])}[/]\n"
             f"[b]Status:[/] {escape(request_label(request))}\n"
             f"[b]Task:[/] {request['task']} ({escape(state_label(request['task_state']))})  [b]Agent:[/] {escape(request['assignee'])}\n"
             f"[b]Task title:[/] {escape(request['title'])}\n[b]Addressed to:[/] {escape(request['responder'])}\n\n"
-            f"[b]Prompt:[/] {escape(request['prompt'])}{action}"
-            f"{chr(10) + '[b]Response:[/] ' + escape(str(request['response'])) if request['response'] else ''}{outcome}")
+            f"[b]Prompt:[/]")
+        tail = Text.from_markup(
+            f"{action}{chr(10) + '[b]Response:[/] ' + escape(str(request['response'])) if request['response'] else ''}{outcome}")
+        # The agent's question keeps its Markdown (tables, lists); request metadata stays plain markup.
+        self.query_one("#approval-detail", Static).update(Group(head, agent_text(request["prompt"]), tail))
 
     def on_data_table_row_highlighted(self, event):
         if event.row_key is not None and event.row_key.value in self.records:

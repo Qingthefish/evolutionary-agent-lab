@@ -274,6 +274,18 @@ The evaluator uses the configured runtime Git backend for live cases. A remote-b
 
 ## Shared runtime setup
 
+The December 2 single-task adapter validates the issued three-file Markdown
+contract without executing its contents or extracting a ZIP. `LiveConfig.role_prompts`
+binds explicit source IDs/prompts; `live_members`/`live_roles` expose exactly that
+team instead of adding the default specialties. The first supplied role owns
+the root. Tool grants remain trusted configuration, separate from role text.
+This launcher disables web and cross-task memory, preserves source bytes/hashes
+and the original request, and uses the same scheduler, file broker, isolated
+executor and genuine human-review routes. Resume rejects changed bound roles.
+The older canonical six-task ZIP adapter remains distinct. UI checkpoint routing
+and counts change inspection, not acceptance. See the
+[input and operating contract](official-mid-test.md#single-task-role-files).
+
 Child `received_from` criteria also define input prerequisites in the shared runtime. Before any child/replacement is created, the gateway requires `delegate_with_inputs` (or retry input files) with current, owned SHA-256 versions from the unique active source. A relay must already have consumed the source snapshot and be explicitly permitted; independently copied matching bytes are insufficient. Preflight reads only the caller's workspace and recorded receipts, writes no read/approval/tool events and reserves no calls. The same checks run again after reservation, before child creation. Prepare/accept inputs in an earlier turn; a batch cannot rely on its own not-yet-executed file writes or accepts. Actual snapshot offers remain explicit, partial-offer failures remain recorded, and the child must still accept/read and satisfy its independent criteria. Strict schemas omit input-dependent contracts from `delegate_task`; backend checks apply even if a proposal ignores the schema. Scheduler settings, plan inspection and manifests retain these prerequisites. Policies without such criteria keep prior settings; older runs with incompatible settings are refused, not upgraded in place. This addresses missing-input scheduling, not general dependency planning or live-performance proof.
 
 Trusted policies may opt into `declared_subtasks_only` (policy version 4). This exposes the independently supplied child titles in delegation schemas and rejects an unknown assignee/title pair before any batch effect or child/input offer. The scheduler persists the pair allowlist; CLI, console/TUI and evaluator restore the same immutable policy. With no eligible declared child, delegation tools are omitted rather than emitting an empty enum. A corrected model request can proceed within existing budgets; the actual child/root artifact checks still decide completion. Versions 1–3 keep their prior records, and the default open-ended policy still routes unknown/ambiguous proposals to actual trusted review. This optional bounded-example mode neither supplies a task plan nor proves open-ended decomposition or negotiation.

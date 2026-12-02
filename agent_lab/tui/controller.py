@@ -187,7 +187,8 @@ class ControlCenter:
                        else ("disabled for live tasks; " if self.live else "") + f"{1 + len(self._repositories)} local fixture repo(s)"}
 
     def actors(self):
-        return self.call(lambda b: b.queries.actors())
+        return self.call(lambda b: [a for a in b.queries.actors() if b.live is None
+            or a['id']==b.human or a['id'] in live_members(b.live)])
 
     def conversations(self):
         return self.call(lambda b: b.queries.conversations(b.human))
@@ -216,6 +217,27 @@ class ControlCenter:
                                         "ORDER BY sequence DESC LIMIT 1", (task,)).fetchone()
             detail = json.loads(row["detail"]) if row else {}
             return {"mentioned_files_missing": detail.get("mentioned_files_missing") or []}
+        return self.call(collect)
+
+    def document_checks(self, task):
+        """Trusted file/word-count evidence for review; no automatic acceptance."""
+        from ..document_checks import document_counts
+        def collect(b):
+            require_human(b.queries, b.human)
+            b.workflow.task(task, b.human)
+            results=[]
+            for f in b.inspector.list_files(task,b.human)[:40]:
+                row={'path':f['path'],'matches_receipt':f['matches_receipt']}
+                if f['error'] or not f['current'] or not f['matches_receipt']:
+                    row['error']='Missing, unreadable or changed outside the file broker'
+                elif f['path'].lower().endswith(('.md','.markdown','.txt')) and f['current']['bytes']<=65536:
+                    value=b.inspector.read_file(task,b.human,f['path'])
+                    if value['sha256']!=f['current']['sha256']:
+                        row['error']='File changed during inspection'
+                    else:
+                        row.update(document_counts(value['content']),sha256=value['sha256'])
+                results.append(row)
+            return results
         return self.call(collect)
 
     def task_detail(self, task):
