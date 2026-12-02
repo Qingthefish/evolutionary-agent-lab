@@ -1,0 +1,1242 @@
+{
+  "date": "2026-12-02",
+  "evidence_class": "author-created development, not official or held-out",
+  "runtime_python_source_sha256": "d6cbaa7fc2bb8c0567686ccf0ba57d2aeedd6f9133289079bd7a4563baf2d8d0",
+  "tested_local_revision": "d78af62ad9356ab698679713737d5640cb9f7241",
+  "published_runtime_equivalent_revision": "c4c1607626173bc695c39e3ec0ee1cd31db876c0",
+  "fresh_role_tasks": [
+    {
+      "id": "allocation",
+      "outcome": "succeeded",
+      "model_requests": 26,
+      "reported_tokens": 262648,
+      "unknown_usage_attempts": 0,
+      "wall_seconds_including_checking_and_recovery": 732.1721410751343,
+      "independent_root_cases": 61,
+      "root_cases_passed": 61,
+      "source_sha256": "f5c5cae63e62efeffbafe84fa5b1e16cd5756ac6f59a6169b411e7c794903a67",
+      "accepted_file_transfers": 3,
+      "technical_release_events": 3,
+      "human_review_events": 0,
+      "source_prompt_sha256": {
+        "README.md": "5ea89398032237d7454980dcd421f90e4298efec4a932b1df7d0009b9d975a4c",
+        "01_role_initialization.md": "25ea5ac8c493308359f8105d7753324299550b03610d34e9f608ee180aa00af3",
+        "02_task.md": "3924365b72de93f8c6274392c1a08365eb9b04f6dfd3194b581ecaf69584050f"
+      },
+      "requested_model": "t2_hkgai-v3_fp8_1m_e7",
+      "observed_models": [
+        "t2_hkgai-v3_fp8_1m_e10"
+      ],
+      "external_model_repair_feedback": 0,
+      "export_generation_calls": 0,
+      "private_result_sha256": "aee2f14f2412a89949122167d0b7c138ebee26ba5494bef0606c36a11394452d",
+      "source": {
+        "README.md": "# Author-created development package\nNot an instructor task, official test or held-out benchmark. First role leads.\n",
+        "01_role_initialization.md": "# Source roles\n\n## dispatch_lead (dispatch_lead)\n\n```text\nCoordinate the supplied task, delegate specialist work and deliver checked exact file snapshots. You retain responsibility for final correctness.\n```\n\n## implementation_specialist (implementation_specialist)\n\n```text\nImplement reusable source code for your assigned task. Test in isolated Python, offer exact source snapshots, and submit when ready.\n```\n\n## numerical_auditor (numerical_auditor)\n\n```text\nIndependently review numerical logic and boundary cases, test actual source and pass checked exact snapshots onward.\n```\n\n## delivery_editor (delivery_editor)\n\n```text\nCheck interface, documentation and packaging. For a code assignment preserve the checked source snapshot and avoid unsupported claims.\n```\n",
+        "02_task.md": "# New development task\n\n```text\nCreate a reusable workshop-kit allocation library solution.py with solve(payload).\npayload is exactly {\"total\": nonnegative integer, \"weights\": nonempty dict of nonempty string labels to nonnegative integer weights with positive sum}. Boolean is not an integer. Invalid input raises ValueError. Return exactly {\"allocations\": {each original label: integer count}}.\nUse largest-remainder proportional allocation: multiply total by each weight divided by their sum, floor each quota, then give remaining units to descending fractional remainders, ties by ascending Python string order of labels. No floating-point rounding loss; conserve total exactly, including zero total or zero individual weights. The function must not mutate its input and support very large integers. Do not hardcode sample answers.\nExample: total 7, weights {\"art\":1,\"code\":1,\"music\":1} gives counts art 3, code 2, music 2.\nDelegate implementation or numerical review to at least one specialist. The team chooses the actual task decomposition and task titles. Every specialist submitting a task must hold solution.py (their own or an accepted exact snapshot), test it and offer it to the parent; do not create editorial-only child tasks. Final root must accept the checked source snapshot and deliver solution.py plus README.md explaining the API, validation and exact rounding. Run your checks using the isolated Python tool. Only supplied data and standard library are needed; no web or outside contact. Do not ask the human for internal task IDs; use the task tools.\n```\n"
+      }
+    },
+    {
+      "id": "intervals",
+      "outcome": "succeeded",
+      "model_requests": 32,
+      "reported_tokens": 410604,
+      "unknown_usage_attempts": 0,
+      "wall_seconds_including_checking_and_recovery": 95.58021974563599,
+      "independent_root_cases": 58,
+      "root_cases_passed": 58,
+      "source_sha256": "da1949421cf740369b26ae13ac22d27a99bff41d84de8e35a5a0ea2a4afd523a",
+      "accepted_file_transfers": 6,
+      "technical_release_events": 3,
+      "human_review_events": 0,
+      "source_prompt_sha256": {
+        "01_role_initialization.md": "25ea5ac8c493308359f8105d7753324299550b03610d34e9f608ee180aa00af3",
+        "02_task.md": "acf4fb00ce1045e82688c8b5357e9e2ef2772b93235fa30274a4a7f67a7b6b66",
+        "README.md": "5ea89398032237d7454980dcd421f90e4298efec4a932b1df7d0009b9d975a4c"
+      },
+      "requested_model": "t2_hkgai-v3_fp8_1m_e7",
+      "observed_models": [
+        "t2_hkgai-v3_fp8_1m_e10"
+      ],
+      "external_model_repair_feedback": 0,
+      "export_generation_calls": 0,
+      "private_result_sha256": "2a4c24e2b238b86dd76e8acee9a58ff1f919fafc73aa9d829ffbf837e7db9ab0",
+      "source": {
+        "README.md": "# Author-created development package\nNot an instructor task, official test or held-out benchmark. First role leads.\n",
+        "01_role_initialization.md": "# Source roles\n\n## dispatch_lead (dispatch_lead)\n\n```text\nCoordinate the supplied task, delegate specialist work and deliver checked exact file snapshots. You retain responsibility for final correctness.\n```\n\n## implementation_specialist (implementation_specialist)\n\n```text\nImplement reusable source code for your assigned task. Test in isolated Python, offer exact source snapshots, and submit when ready.\n```\n\n## numerical_auditor (numerical_auditor)\n\n```text\nIndependently review numerical logic and boundary cases, test actual source and pass checked exact snapshots onward.\n```\n\n## delivery_editor (delivery_editor)\n\n```text\nCheck interface, documentation and packaging. For a code assignment preserve the checked source snapshot and avoid unsupported claims.\n```\n",
+        "02_task.md": "# New development task\n\n```text\nCreate a reusable workshop scheduling library solution.py with solve(payload).\npayload is exactly {\"jobs\": list of at most 14 objects, each exactly {\"id\": nonempty string, \"start\": integer, \"end\": integer, \"value\": nonnegative integer}}. IDs must be unique, start < end, and bool is not an integer. Invalid input raises ValueError. Times may be negative. Intervals are half-open [start,end); touching endpoints are compatible.\nReturn exactly {\"selected\": ascending Python-string-order list of job IDs, \"value\": integer sum}. Choose a compatible subset maximizing total value, then minimizing the number of selected jobs, then choosing the lexicographically smallest sorted list of IDs. The empty subset is allowed. Avoid dependence on input ordering, preserve input unchanged and do not hardcode sample answers.\nExample: a=[0,2) value 5, b=[2,4) value 5, c=[0,4) value 10 selects only c because the value ties and c uses fewer jobs.\nDelegate implementation or numerical review to at least one specialist. The team chooses actual decomposition and titles. Each specialist submitting a task must hold solution.py (own or accepted exact snapshot), test it and offer it to the parent; do not create editorial-only child tasks. The final root must accept the checked source snapshot and deliver solution.py plus README.md explaining API, validation, tie-breaking and complexity. Run checks using the isolated Python tool. Use only supplied data and standard library, no web or outside contact. Use task tools for internal IDs.\n```\n"
+      }
+    }
+  ],
+  "frozen_oracle_sha256": "02b0d9314aaf4cadaa0c7bbd434d177d2a8721ce1882e0a580a40054b9eaa06a",
+  "checker_limitations": [
+    "Independent technical release is not a genuine human review or teacher grade.",
+    "Allocation paused for four checker instrumentation errors; original logs and invalid classification are retained. Candidate code, oracle and request budget did not change.",
+    "First transaction-order prepare failed before generation; its files are retained.",
+    "Final README check is presence/length, not full semantic validation.",
+    "Two small tasks do not measure general unseen accuracy."
+  ],
+  "topology_trials": [
+    {
+      "id": "topology",
+      "run_id": "20261202-165530-f71496",
+      "raw_report_sha256": "65af7a58e0ddfe825f1da704627f62216b2f354507b860ee47db36f60fd1c42a",
+      "plan_sha256": "423922ad4fdf3f8f1559a12994516355f35c5a2d6562a65e5fcfa1451ccb79f1",
+      "comparison": {
+        "arms": {
+          "multi_agent": {
+            "classifications": {
+              "completed": 4
+            },
+            "collaboration": {
+              "configured_agents": 4,
+              "participating_agents_min_max": [
+                2,
+                3
+              ],
+              "runs_with_delegation": 4,
+              "runs_with_evidence": 4
+            },
+            "coordination": {
+              "coordination_tool_calls": 25,
+              "delegated_tasks": 5,
+              "failed_tool_calls": 0,
+              "handoffs_accepted": 11,
+              "handoffs_offered": 11,
+              "messages_posted": 3,
+              "runs_with_evidence": 4,
+              "status": "complete",
+              "tasks": 9
+            },
+            "executed": 4,
+            "failure_categories": {
+              "none": 4
+            },
+            "goal_completion_rate_executed": 1.0,
+            "goal_completion_rate_planned": 1.0,
+            "goals_finalized": 4,
+            "goals_verified_completed": 4,
+            "human_interventions": {
+              "known": 0,
+              "status": "complete"
+            },
+            "interrupted": 0,
+            "mean_goal_final_seconds": 23.658723056316376,
+            "mean_observed_run_seconds": 23.681610926993017,
+            "not_run": 0,
+            "planned": 4,
+            "runs_missing_workflow": 0,
+            "subtasks": {
+              "observed": 5,
+              "released_by_human_review": 0,
+              "released_by_other_trusted_checks": 0,
+              "released_by_structural_handoff": 5,
+              "succeeded": 5
+            },
+            "usage": {
+              "reported_tokens_known": 192459,
+              "reported_tokens_status": "complete",
+              "reserved_model_attempts": 49,
+              "runs_with_usage_evidence": 4,
+              "runs_without_usage_evidence": 0,
+              "tool_calls": 54,
+              "unknown_usage_attempts": 0
+            }
+          },
+          "single_agent": {
+            "classifications": {
+              "completed": 4
+            },
+            "collaboration": {
+              "configured_agents": 1,
+              "participating_agents_min_max": [
+                1,
+                1
+              ],
+              "runs_with_delegation": 0,
+              "runs_with_evidence": 4
+            },
+            "coordination": {
+              "coordination_tool_calls": 0,
+              "delegated_tasks": 0,
+              "failed_tool_calls": 0,
+              "handoffs_accepted": 0,
+              "handoffs_offered": 0,
+              "messages_posted": 1,
+              "runs_with_evidence": 4,
+              "status": "complete",
+              "tasks": 4
+            },
+            "executed": 4,
+            "failure_categories": {
+              "none": 4
+            },
+            "goal_completion_rate_executed": 1.0,
+            "goal_completion_rate_planned": 1.0,
+            "goals_finalized": 4,
+            "goals_verified_completed": 4,
+            "human_interventions": {
+              "known": 0,
+              "status": "complete"
+            },
+            "interrupted": 0,
+            "mean_goal_final_seconds": 2.8880072832107544,
+            "mean_observed_run_seconds": 2.9087092497429694,
+            "not_run": 0,
+            "planned": 4,
+            "runs_missing_workflow": 0,
+            "subtasks": {
+              "observed": 0,
+              "released_by_human_review": 0,
+              "released_by_other_trusted_checks": 0,
+              "released_by_structural_handoff": 0,
+              "succeeded": 0
+            },
+            "usage": {
+              "reported_tokens_known": 23854,
+              "reported_tokens_status": "complete",
+              "reserved_model_attempts": 12,
+              "runs_with_usage_evidence": 4,
+              "runs_without_usage_evidence": 0,
+              "tool_calls": 15,
+              "unknown_usage_attempts": 0
+            }
+          }
+        },
+        "cost": {
+          "reason": "No verified price model is configured; reported usage is shown separately and is not billing.",
+          "status": "unavailable"
+        },
+        "evidence": {
+          "attempts_reserved": 61,
+          "attempts_with_unknown_usage": 0,
+          "provider_responses_received": 61,
+          "runs_executed": 8,
+          "runs_planned": 8,
+          "runs_with_workflow": 8,
+          "runs_without_observed_model": 0,
+          "runs_without_usage_evidence": 0
+        },
+        "evidence_class": "pilot_model_evidence",
+        "note": "Small development pilot; not the instructor's official evaluation. No causal or superiority claim.",
+        "paired": {
+          "complete_pairs": 4,
+          "goal_outcome_concordance": {
+            "both": 4,
+            "multi_only": 0,
+            "neither": 0,
+            "single_only": 0
+          },
+          "incomplete_pairs": [],
+          "mean_multi_minus_single": {
+            "model_attempts": 9.25,
+            "reported_tokens": 42151.25,
+            "run_seconds": 20.772901677250047,
+            "tool_calls": 9.75
+          },
+          "note": "Descriptive paired differences over complete pairs only; no significance test or causal claim.",
+          "pairs_with_complete_usage": 4,
+          "planned_pairs": 4
+        },
+        "reasons": [
+          "slot 0: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 1: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 2: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 3: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 4: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 5: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 6: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'",
+          "slot 7: observed model ['t2_hkgai-v3_fp8_1m_e10'] differs from declared 't2_hkgai-v3_fp8_1m_e7'"
+        ],
+        "status": "not_comparable",
+        "superiority_established": false
+      },
+      "frozen_fairness": {
+        "checked": [
+          "structure",
+          "topology",
+          "model",
+          "tasks",
+          "budget",
+          "tools",
+          "memory",
+          "human",
+          "constraints"
+        ],
+        "confounds": [
+          {
+            "code": "role_prompts",
+            "description": "Role instructions differ by topology; prompt digests are recorded, not equalized.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "coordinator": "604aa7a4d7631db0fc57e9998c7bd3f07033464b20f207c32eb844c3a6170061",
+              "editor": "fe715350bdefc05666733a48103a57c7a34d65d55ccef7634cc01f31cd736915",
+              "researcher": "3aad5698ab7542a40be00d75ed624f231ce083caf74c8317cf98c185b89fb335",
+              "writer": "f527cb209931dd3851d97686a4a2d0077243f533e4c7e15e2b327dc0de58cbd6"
+            },
+            "single_agent": {
+              "solo": "fc763fc1e3c491b2900c1860ad0d1b2834038d2402a37abf1610ef3374a4916c"
+            }
+          },
+          {
+            "code": "shared_runner_prompt",
+            "description": "Both conditions receive the identical runner system prompt, whose wording describes a multi-agent platform and delegation; it is not changed for either topology.",
+            "kind": "intentional_architecture",
+            "multi_agent": "2d2a9be8907ca428a0f7882ee89b40f70334f0db4152fa9f4303135f8cc87805",
+            "single_agent": "2d2a9be8907ca428a0f7882ee89b40f70334f0db4152fa9f4303135f8cc87805"
+          },
+          {
+            "code": "coordination_tools",
+            "description": "Only the team has delegation and snapshot hand-off tools; their calls and the model attempts spent on them come out of the same aggregate budget.",
+            "kind": "necessary_coordination_cost",
+            "multi_agent": [
+              "accept_artifact",
+              "delegate_task",
+              "delegate_with_inputs",
+              "offer_artifact"
+            ],
+            "single_agent": []
+          },
+          {
+            "code": "task_tree",
+            "description": "The single agent works in exactly one task and transcript; each team member keeps a separate transcript.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "depth": 4,
+              "max_tasks": 16
+            },
+            "single_agent": {
+              "tasks": 1
+            }
+          },
+          {
+            "code": "file_ownership",
+            "description": "Files are task-local in both conditions. The single agent owns every file it creates; team members cannot read each other's files and exchange data only through explicitly offered snapshots.",
+            "kind": "intentional_architecture",
+            "multi_agent": "per-task files, snapshot hand-off",
+            "single_agent": "one task owns all files"
+          },
+          {
+            "code": "per_task_limits",
+            "description": "Equal aggregate ceilings; the team additionally divides them under per-task caps.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "coordinator": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "editor": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "researcher": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "writer": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              }
+            },
+            "single_agent": {
+              "solo": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              }
+            }
+          },
+          {
+            "code": "root_identity",
+            "description": "The root agent identity differs by construction.",
+            "kind": "intentional_architecture",
+            "multi_agent": "coordinator",
+            "single_agent": "solo"
+          },
+          {
+            "code": "child_release",
+            "description": "Delegated child proposals are released by this policy; the single agent has no intermediate releases. A structural hand-off check proves a snapshot was offered, not that its content is correct, and a child that has not offered one receives trusted feedback naming the missing hand-off.",
+            "kind": "necessary_coordination_cost",
+            "multi_agent": "c07-structural-handoff-v1",
+            "single_agent": null
+          },
+          {
+            "code": "root_repair_capability",
+            "description": "The team root lacks task tools that exist elsewhere in the team, so it cannot itself repair a root file after accepting it. This favours the single agent on post-hand-off repairs. It comes from the runtime role definitions and is recorded, not equalized.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "root_lacks": [
+                "update_text"
+              ]
+            },
+            "single_agent": [
+              "ask_human",
+              "create_text",
+              "post_message",
+              "read_messages",
+              "read_text",
+              "update_text"
+            ]
+          }
+        ],
+        "errors": [],
+        "protocol": "c07-matched-topology-v1",
+        "status": "valid"
+      },
+      "requested_model": {
+        "endpoint": "https://api1.hkgai.net/v1/chat/completions",
+        "max_output_tokens": 8192,
+        "model": "t2_hkgai-v3_fp8_1m_e7",
+        "provider": "hkgai",
+        "socket_timeout": 180,
+        "thinking": "not_requested"
+      }
+    },
+    {
+      "id": "topology-current-model",
+      "run_id": "20261202-204519-b16a6b",
+      "raw_report_sha256": "79a17223bf7079f16c382204540cfeec75d61198415b8caf513e9a87ba5f38e9",
+      "plan_sha256": "d80358c9664fb9745f34a84166bcbfd1afc3a5ca3c2fb22cfd801709abbfe71b",
+      "comparison": {
+        "arms": {
+          "multi_agent": {
+            "classifications": {
+              "completed": 4
+            },
+            "collaboration": {
+              "configured_agents": 4,
+              "participating_agents_min_max": [
+                2,
+                2
+              ],
+              "runs_with_delegation": 4,
+              "runs_with_evidence": 4
+            },
+            "coordination": {
+              "coordination_tool_calls": 20,
+              "delegated_tasks": 4,
+              "failed_tool_calls": 0,
+              "handoffs_accepted": 9,
+              "handoffs_offered": 9,
+              "messages_posted": 2,
+              "runs_with_evidence": 4,
+              "status": "complete",
+              "tasks": 8
+            },
+            "executed": 4,
+            "failure_categories": {
+              "none": 4
+            },
+            "goal_completion_rate_executed": 1.0,
+            "goal_completion_rate_planned": 1.0,
+            "goals_finalized": 4,
+            "goals_verified_completed": 4,
+            "human_interventions": {
+              "known": 0,
+              "status": "complete"
+            },
+            "interrupted": 0,
+            "mean_goal_final_seconds": 13.684234976768494,
+            "mean_observed_run_seconds": 13.706991322746035,
+            "not_run": 0,
+            "planned": 4,
+            "runs_missing_workflow": 0,
+            "subtasks": {
+              "observed": 4,
+              "released_by_human_review": 0,
+              "released_by_other_trusted_checks": 0,
+              "released_by_structural_handoff": 4,
+              "succeeded": 4
+            },
+            "usage": {
+              "reported_tokens_known": 120318,
+              "reported_tokens_status": "complete",
+              "reserved_model_attempts": 35,
+              "runs_with_usage_evidence": 4,
+              "runs_without_usage_evidence": 0,
+              "tool_calls": 45,
+              "unknown_usage_attempts": 0
+            }
+          },
+          "single_agent": {
+            "classifications": {
+              "completed": 4
+            },
+            "collaboration": {
+              "configured_agents": 1,
+              "participating_agents_min_max": [
+                1,
+                1
+              ],
+              "runs_with_delegation": 0,
+              "runs_with_evidence": 4
+            },
+            "coordination": {
+              "coordination_tool_calls": 0,
+              "delegated_tasks": 0,
+              "failed_tool_calls": 0,
+              "handoffs_accepted": 0,
+              "handoffs_offered": 0,
+              "messages_posted": 0,
+              "runs_with_evidence": 4,
+              "status": "complete",
+              "tasks": 4
+            },
+            "executed": 4,
+            "failure_categories": {
+              "none": 4
+            },
+            "goal_completion_rate_executed": 1.0,
+            "goal_completion_rate_planned": 1.0,
+            "goals_finalized": 4,
+            "goals_verified_completed": 4,
+            "human_interventions": {
+              "known": 0,
+              "status": "complete"
+            },
+            "interrupted": 0,
+            "mean_goal_final_seconds": 2.638336956501007,
+            "mean_observed_run_seconds": 2.658132010503323,
+            "not_run": 0,
+            "planned": 4,
+            "runs_missing_workflow": 0,
+            "subtasks": {
+              "observed": 0,
+              "released_by_human_review": 0,
+              "released_by_other_trusted_checks": 0,
+              "released_by_structural_handoff": 0,
+              "succeeded": 0
+            },
+            "usage": {
+              "reported_tokens_known": 24031,
+              "reported_tokens_status": "complete",
+              "reserved_model_attempts": 12,
+              "runs_with_usage_evidence": 4,
+              "runs_without_usage_evidence": 0,
+              "tool_calls": 16,
+              "unknown_usage_attempts": 0
+            }
+          }
+        },
+        "cost": {
+          "reason": "No verified price model is configured; reported usage is shown separately and is not billing.",
+          "status": "unavailable"
+        },
+        "evidence": {
+          "attempts_reserved": 47,
+          "attempts_with_unknown_usage": 0,
+          "provider_responses_received": 47,
+          "runs_executed": 8,
+          "runs_planned": 8,
+          "runs_with_workflow": 8,
+          "runs_without_observed_model": 0,
+          "runs_without_usage_evidence": 0
+        },
+        "evidence_class": "pilot_model_evidence",
+        "note": "Small development pilot; not the instructor's official evaluation. No causal or superiority claim.",
+        "paired": {
+          "complete_pairs": 4,
+          "goal_outcome_concordance": {
+            "both": 4,
+            "multi_only": 0,
+            "neither": 0,
+            "single_only": 0
+          },
+          "incomplete_pairs": [],
+          "mean_multi_minus_single": {
+            "model_attempts": 5.75,
+            "reported_tokens": 24071.75,
+            "run_seconds": 11.048859312242712,
+            "tool_calls": 7.25
+          },
+          "note": "Descriptive paired differences over complete pairs only; no significance test or causal claim.",
+          "pairs_with_complete_usage": 4,
+          "planned_pairs": 4
+        },
+        "reasons": [],
+        "status": "pilot_compared",
+        "superiority_established": false
+      },
+      "frozen_fairness": {
+        "checked": [
+          "structure",
+          "topology",
+          "model",
+          "tasks",
+          "budget",
+          "tools",
+          "memory",
+          "human",
+          "constraints"
+        ],
+        "confounds": [
+          {
+            "code": "role_prompts",
+            "description": "Role instructions differ by topology; prompt digests are recorded, not equalized.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "coordinator": "604aa7a4d7631db0fc57e9998c7bd3f07033464b20f207c32eb844c3a6170061",
+              "editor": "fe715350bdefc05666733a48103a57c7a34d65d55ccef7634cc01f31cd736915",
+              "researcher": "3aad5698ab7542a40be00d75ed624f231ce083caf74c8317cf98c185b89fb335",
+              "writer": "f527cb209931dd3851d97686a4a2d0077243f533e4c7e15e2b327dc0de58cbd6"
+            },
+            "single_agent": {
+              "solo": "fc763fc1e3c491b2900c1860ad0d1b2834038d2402a37abf1610ef3374a4916c"
+            }
+          },
+          {
+            "code": "shared_runner_prompt",
+            "description": "Both conditions receive the identical runner system prompt, whose wording describes a multi-agent platform and delegation; it is not changed for either topology.",
+            "kind": "intentional_architecture",
+            "multi_agent": "2d2a9be8907ca428a0f7882ee89b40f70334f0db4152fa9f4303135f8cc87805",
+            "single_agent": "2d2a9be8907ca428a0f7882ee89b40f70334f0db4152fa9f4303135f8cc87805"
+          },
+          {
+            "code": "coordination_tools",
+            "description": "Only the team has delegation and snapshot hand-off tools; their calls and the model attempts spent on them come out of the same aggregate budget.",
+            "kind": "necessary_coordination_cost",
+            "multi_agent": [
+              "accept_artifact",
+              "delegate_task",
+              "delegate_with_inputs",
+              "offer_artifact"
+            ],
+            "single_agent": []
+          },
+          {
+            "code": "task_tree",
+            "description": "The single agent works in exactly one task and transcript; each team member keeps a separate transcript.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "depth": 4,
+              "max_tasks": 16
+            },
+            "single_agent": {
+              "tasks": 1
+            }
+          },
+          {
+            "code": "file_ownership",
+            "description": "Files are task-local in both conditions. The single agent owns every file it creates; team members cannot read each other's files and exchange data only through explicitly offered snapshots.",
+            "kind": "intentional_architecture",
+            "multi_agent": "per-task files, snapshot hand-off",
+            "single_agent": "one task owns all files"
+          },
+          {
+            "code": "per_task_limits",
+            "description": "Equal aggregate ceilings; the team additionally divides them under per-task caps.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "coordinator": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "editor": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "researcher": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              },
+              "writer": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              }
+            },
+            "single_agent": {
+              "solo": {
+                "limits": {
+                  "duration_seconds": 600,
+                  "model_attempts": 32,
+                  "repeated_outcomes": 3,
+                  "reported_tokens": 4000000
+                },
+                "tool_calls": 128
+              }
+            }
+          },
+          {
+            "code": "root_identity",
+            "description": "The root agent identity differs by construction.",
+            "kind": "intentional_architecture",
+            "multi_agent": "coordinator",
+            "single_agent": "solo"
+          },
+          {
+            "code": "child_release",
+            "description": "Delegated child proposals are released by this policy; the single agent has no intermediate releases. A structural hand-off check proves a snapshot was offered, not that its content is correct, and a child that has not offered one receives trusted feedback naming the missing hand-off.",
+            "kind": "necessary_coordination_cost",
+            "multi_agent": "c07-structural-handoff-v1",
+            "single_agent": null
+          },
+          {
+            "code": "root_repair_capability",
+            "description": "The team root lacks task tools that exist elsewhere in the team, so it cannot itself repair a root file after accepting it. This favours the single agent on post-hand-off repairs. It comes from the runtime role definitions and is recorded, not equalized.",
+            "kind": "intentional_architecture",
+            "multi_agent": {
+              "root_lacks": [
+                "update_text"
+              ]
+            },
+            "single_agent": [
+              "ask_human",
+              "create_text",
+              "post_message",
+              "read_messages",
+              "read_text",
+              "update_text"
+            ]
+          }
+        ],
+        "errors": [],
+        "protocol": "c07-matched-topology-v1",
+        "status": "valid"
+      },
+      "requested_model": {
+        "endpoint": "https://api1.hkgai.net/v1/chat/completions",
+        "max_output_tokens": 8192,
+        "model": "t2_hkgai-v3_fp8_1m_e10",
+        "provider": "hkgai",
+        "socket_timeout": 180,
+        "thinking": "not_requested"
+      }
+    }
+  ],
+  "memory_trials": [
+    {
+      "id": "memory",
+      "run_id": "20261202-204724-966e34",
+      "raw_report_sha256": "a9edefec4987d23f68725799de4f9e26dec5b4f0aca22baf5d6a00d60c048342",
+      "conditions_sha256": "73695fbe1db8242fcfa2d78e1c2bbab3aa4f66d4bcd576a4f2d6bc0214fdaf77",
+      "comparison": {
+        "learning_improvement_established": false,
+        "memory_exercised": false,
+        "note": "Development paired trials only; no causal claim. Training cost is separate, failures and unrun trials stay in denominators. Known token usage is not exact billing. Fingerprints do not authenticate experimental evidence.",
+        "probes": {
+          "off": {
+            "executed": 0,
+            "finalized": 0,
+            "goal_completion_rate": 0.0,
+            "goals_completed": 0,
+            "human_wait_seconds": 0,
+            "mean_assignment_to_final_seconds": null,
+            "missing_workflow": 4,
+            "not_run": 4,
+            "observed_driver_seconds": 0,
+            "planned": 4,
+            "reported_tokens": 0,
+            "reserved_model_attempts": 0,
+            "subtask_completion_rate": null,
+            "subtasks_observed": 0,
+            "subtasks_verified_completed": 0,
+            "tool_calls": 0,
+            "unknown_usage_attempts": 0
+          },
+          "on": {
+            "executed": 0,
+            "finalized": 0,
+            "goal_completion_rate": 0.0,
+            "goals_completed": 0,
+            "human_wait_seconds": 0,
+            "mean_assignment_to_final_seconds": null,
+            "missing_workflow": 4,
+            "not_run": 4,
+            "observed_driver_seconds": 0,
+            "planned": 4,
+            "reported_tokens": 0,
+            "reserved_model_attempts": 0,
+            "subtask_completion_rate": null,
+            "subtasks_observed": 0,
+            "subtasks_verified_completed": 0,
+            "tool_calls": 0,
+            "unknown_usage_attempts": 0
+          }
+        },
+        "reasons": [
+          "replicate 0: training seed unavailable",
+          "replicate 1: training seed unavailable",
+          "slot 10: planned trial not completed",
+          "slot 11: planned trial not completed",
+          "slot 1: planned trial not completed",
+          "slot 2: planned trial not completed",
+          "slot 3: planned trial not completed",
+          "slot 4: planned trial not completed",
+          "slot 5: planned trial not completed",
+          "slot 6: planned trial not completed",
+          "slot 7: planned trial not completed",
+          "slot 8: planned trial not completed",
+          "slot 9: planned trial not completed"
+        ],
+        "status": "not_comparable",
+        "training": {
+          "executed": 1,
+          "finalized": 0,
+          "goal_completion_rate": 0.0,
+          "goals_completed": 0,
+          "human_wait_seconds": 0.0,
+          "mean_assignment_to_final_seconds": null,
+          "missing_workflow": 3,
+          "not_run": 3,
+          "observed_driver_seconds": 13.32789708400378,
+          "planned": 4,
+          "reported_tokens": 34207,
+          "reserved_model_attempts": 9,
+          "subtask_completion_rate": 0.0,
+          "subtasks_observed": 1,
+          "subtasks_verified_completed": 0,
+          "tool_calls": 11,
+          "unknown_usage_attempts": 0
+        }
+      },
+      "stop": {
+        "reason": "human_or_unfinished_boundary",
+        "slot": 0
+      },
+      "training_seed_hashes": {},
+      "memory_use": [
+        {
+          "slot": 0,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 1,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": null
+        },
+        {
+          "slot": 2,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": null
+        },
+        {
+          "slot": 3,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": null
+        },
+        {
+          "slot": 4,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": null
+        },
+        {
+          "slot": 5,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": null
+        },
+        {
+          "slot": 6,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": null
+        },
+        {
+          "slot": 7,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": null
+        },
+        {
+          "slot": 8,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": null
+        },
+        {
+          "slot": 9,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": null
+        },
+        {
+          "slot": 10,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": null
+        },
+        {
+          "slot": 11,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": null
+        }
+      ],
+      "requested_model": "t2_hkgai-v3_fp8_1m_e10",
+      "observed_models": [
+        "t2_hkgai-v3_fp8_1m_e10"
+      ]
+    },
+    {
+      "id": "memory-direct",
+      "run_id": "20261202-205037-d335cc",
+      "raw_report_sha256": "5a0a7d869c82fa3d1beac81084911488e76899af727298918a03ea679229348d",
+      "conditions_sha256": "86f921a85bc7942415438aab352dec6a7038f174279631d5f50fcf6edd87405c",
+      "comparison": {
+        "learning_improvement_established": false,
+        "memory_exercised": true,
+        "note": "Development paired trials only; no causal claim. Training cost is separate, failures and unrun trials stay in denominators. Known token usage is not exact billing. Fingerprints do not authenticate experimental evidence.",
+        "probes": {
+          "off": {
+            "executed": 4,
+            "finalized": 4,
+            "goal_completion_rate": 1.0,
+            "goals_completed": 4,
+            "human_wait_seconds": 0.0,
+            "mean_assignment_to_final_seconds": 2.2943224906921387,
+            "missing_workflow": 0,
+            "not_run": 0,
+            "observed_driver_seconds": 9.211300165974535,
+            "planned": 4,
+            "reported_tokens": 36659,
+            "reserved_model_attempts": 12,
+            "subtask_completion_rate": null,
+            "subtasks_observed": 0,
+            "subtasks_verified_completed": 0,
+            "tool_calls": 8,
+            "unknown_usage_attempts": 0
+          },
+          "on": {
+            "executed": 4,
+            "finalized": 4,
+            "goal_completion_rate": 1.0,
+            "goals_completed": 4,
+            "human_wait_seconds": 0.0,
+            "mean_assignment_to_final_seconds": 3.5025117993354797,
+            "missing_workflow": 0,
+            "not_run": 0,
+            "observed_driver_seconds": 14.049395624984754,
+            "planned": 4,
+            "reported_tokens": 86342,
+            "reserved_model_attempts": 18,
+            "subtask_completion_rate": null,
+            "subtasks_observed": 0,
+            "subtasks_verified_completed": 0,
+            "tool_calls": 18,
+            "unknown_usage_attempts": 0
+          }
+        },
+        "reasons": [],
+        "status": "compared",
+        "training": {
+          "executed": 4,
+          "finalized": 4,
+          "goal_completion_rate": 1.0,
+          "goals_completed": 4,
+          "human_wait_seconds": 0.0,
+          "mean_assignment_to_final_seconds": 3.865423560142517,
+          "missing_workflow": 0,
+          "not_run": 0,
+          "observed_driver_seconds": 15.519924332998926,
+          "planned": 4,
+          "reported_tokens": 59885,
+          "reserved_model_attempts": 16,
+          "subtask_completion_rate": null,
+          "subtasks_observed": 0,
+          "subtasks_verified_completed": 0,
+          "tool_calls": 18,
+          "unknown_usage_attempts": 0
+        }
+      },
+      "stop": null,
+      "training_seed_hashes": {
+        "0": "227881225e5501a551ec9866a2b10ca0dd3f9cefea520803f2f7a1afb379fa49",
+        "1": "cf4a0ef5c0a69eeaa88db60ff53bd646cfcea41ccfb68f10f0a06294b09e3798"
+      },
+      "memory_use": [
+        {
+          "slot": 0,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 1,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": {
+            "assessed": 1,
+            "retrievals": 2,
+            "selections": 1,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "9a3530eb4c85439b924e59b353cb65ba",
+                "lesson": "3a3e48d5199e4e828a4d56ba6c8a4d1e",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "7c7b555ecd5148e78aba9eb684e1a1aa"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 2,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": {
+            "assessed": 1,
+            "retrievals": 4,
+            "selections": 1,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "9a3530eb4c85439b924e59b353cb65ba",
+                "lesson": "6eb765ea4d924c9e86d6e4e7ad51a05a",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "a1754795e39c4152854e3db50756d2e5"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 3,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 4,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 5,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": {
+            "assessed": 1,
+            "retrievals": 4,
+            "selections": 1,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "9a3530eb4c85439b924e59b353cb65ba",
+                "lesson": "3a3e48d5199e4e828a4d56ba6c8a4d1e",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "18f9c1d398454cf6a4d716cbd5a6b3f2"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 6,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 7,
+          "phase": "training",
+          "memory": "collect",
+          "memory_use": {
+            "assessed": 1,
+            "retrievals": 2,
+            "selections": 1,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "494c2a3f3dfa437c9db4ad4b006abfb8",
+                "lesson": "7cea6b14b65344b1bb55491996ff1015",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "2ba0e14a4e834319a215c756673cf954"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 8,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        },
+        {
+          "slot": 9,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": {
+            "assessed": 2,
+            "retrievals": 4,
+            "selections": 2,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "494c2a3f3dfa437c9db4ad4b006abfb8",
+                "lesson": "5f52de3aed3347a8a23ba3e11b021231",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "4ab1e257ec7349b8a16efd2034f1262d"
+              },
+              {
+                "assignee": "coordinator",
+                "chat": "494c2a3f3dfa437c9db4ad4b006abfb8",
+                "lesson": "7cea6b14b65344b1bb55491996ff1015",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "4ab1e257ec7349b8a16efd2034f1262d"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 10,
+          "phase": "probe",
+          "memory": "on",
+          "memory_use": {
+            "assessed": 1,
+            "retrievals": 4,
+            "selections": 1,
+            "uses": [
+              {
+                "assignee": "coordinator",
+                "chat": "494c2a3f3dfa437c9db4ad4b006abfb8",
+                "lesson": "7cea6b14b65344b1bb55491996ff1015",
+                "namespace": "experience-development-v1",
+                "outcome": "succeeded",
+                "owner": "coordinator",
+                "task": "1f4791d554bc48ebad16177595acdcc3"
+              }
+            ]
+          }
+        },
+        {
+          "slot": 11,
+          "phase": "probe",
+          "memory": "off",
+          "memory_use": {
+            "assessed": 0,
+            "retrievals": 0,
+            "selections": 0,
+            "uses": []
+          }
+        }
+      ],
+      "requested_model": "t2_hkgai-v3_fp8_1m_e10",
+      "observed_models": [
+        "t2_hkgai-v3_fp8_1m_e10"
+      ]
+    }
+  ],
+  "maintenance_total": {
+    "actual_hkgai_requests": 221,
+    "known_reported_tokens": 1251007,
+    "unknown_usage_attempts": 0,
+    "scope": "All five separately frozen December 2 development batches; not a combined benchmark denominator. Includes the non-comparable topology trial and stopped memory training.",
+    "closed_allowances": true,
+    "automatic_extensions": 0
+  },
+  "original_classroom_format_parse_only": {
+    "role_ids": [
+      "chief_editor",
+      "reporter",
+      "fact_checker",
+      "editor"
+    ],
+    "source_sha256": {
+      "README.md": "73f93206234a95bb1eff79398c44175862e3c135e51d04b2f8a0ec7e3c395379",
+      "01_role_initialization.md": "03341bff567b85bf50176a28c2120aac2ccd54c40e28e6069703968ce52c6b42",
+      "02_task.md": "d26c25dfd6e077c7e5268c171f3d6f06e55d5c4825a3ff04f5914ed6cf7c576b"
+    },
+    "new_sessions": 0,
+    "generation_calls": 0
+  },
+  "published_artifact_sha256": {
+    "intervals-solution.txt": "da1949421cf740369b26ae13ac22d27a99bff41d84de8e35a5a0ea2a4afd523a",
+    "independent-cases.json": "069295b08383e137b20be8100ad518fe23fff39c6286f153fcbcbb0203895353",
+    "container-check.txt": "bbfc61c03bdc1e64b04a5e17a138c0b0f7ef4ef3f6af7d837cd1be48a6c788f0",
+    "README.md": "359cd0a3b3517a19717414b738d7a8240076cc49de0ca1707967e182b665fe0a",
+    "allocation-readme.md": "7277280b2f5d10115e1bf673d35c8f4aaef2b781bc1b55be5345533befec87bb",
+    "intervals-readme.md": "c11fa6e877aacb4308d7088190e3b1822b6e312dac79268ed5af93eea222e6ae",
+    "allocation-solution.txt": "f5c5cae63e62efeffbafe84fa5b1e16cd5756ac6f59a6169b411e7c794903a67"
+  }
+}

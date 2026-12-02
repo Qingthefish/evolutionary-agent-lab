@@ -1,0 +1,79 @@
+# 从新电脑使用平台
+
+这份说明面向实际使用者。任务分工和进度仍只记录在
+[team-roadmap.md](team-roadmap.md)，最终要求见 [requirements.md](requirements.md)。
+平台运行和下列操作不需要打开 Codex。
+
+## 准备和启动
+
+1. 按 [README](../README.md#supported-environment-and-clean-setup) 克隆代码并建立
+   Python 3.12+ 环境。Windows 使用 WSL 2；在项目目录激活环境后安装可选界面：
+
+   ```bash
+   python -m pip install -r requirements-tui.txt
+   mkdir -p runs/local-platform
+   cp config/platform-settings.example.json runs/local-platform/settings.json
+   ```
+
+2. 按 [sandbox.md](sandbox.md) 配好本机 Docker 和固定镜像。把上面本地配置中的
+   `docker_host` 改成这台机器的实际 Unix socket；示例中的路径适用于常见 Linux
+   配置，macOS/Colima 的路径不同。保留镜像 digest，不改成浮动 `latest`。
+   示例型号是 12 月 2 日课程服务实际公布并完成实测的 `e10`；已有现场应沿用原配置，
+   不要直接改其绑定的型号或角色。新的设置另开新现场。
+
+3. 在本机终端隐藏输入自己的课程密钥，再启动平台。输入不会显示在终端，也不需要
+   把密钥放进项目文件或聊天。此方式优先读取环境变量，示例 `credential_file` 可以不存在。
+
+   ```bash
+   read -s COURSE_HKGAI_API_KEY
+   export COURSE_HKGAI_API_KEY
+   python scripts/classroom.py --settings runs/local-platform/settings.json menu
+   ```
+
+4. 先选择 **5 环境检查**。它检查配置并只读访问课程服务的型号列表，不生成回答，
+   也不能保证随后长请求一定成功。容器、凭证或网络未就绪时先解决显示的问题。
+   已经配置好的演示 Mac 仍可使用原来的 `打开平台.command`。
+
+## 从输入到结果
+
+- 没有指定角色的普通 TXT/MD 题选 **1**，按提示添加文本附件。
+- 三份角色文件或对应单题 ZIP 选 **6**；详细格式见
+  [源角色输入说明](official-mid-test.md#single-task-role-files)。第一个源角色负责根任务。
+- 原来中期六题结构的 ZIP 选 **2**，与单题入口分开。
+- **Tasks → Advance** 开始或继续。待验收会跳到 **Artifacts**；待回答/授权会跳到
+  **Approvals**。先看具体文件、问题及记录，再作决定。
+- **Tasks → Review** 输入 `accept` 表示实际使用者验收；写修改意见表示退回。
+  系统字数是注明范围的辅助信息，事实、计算和题目要求仍需检查。
+- 关键操作的“同意”和 **Release & execute** 是两步；必须对应页面显示的具体参数。
+- **Tasks → Export** 保存当时状态及文件。退出后选 **3** 恢复、**4** 导出上次现场。
+  未完成、未验收和失败状态都会保留。
+
+也可以明确指定一个已有现场，避免打开错误目录：
+
+```bash
+python scripts/classroom.py --settings runs/local-platform/settings.json open --directory /path/to/session
+python scripts/classroom.py --settings runs/local-platform/settings.json export --directory /path/to/session
+```
+
+## Runtime GitHub 验证的限定范围
+
+这项验证使用一般平台的 Git integrator 路径；三份源角色入口本身不授予 Git 权限。
+拟定范围为 `Qingthefish/evolutionary-agent-lab` 的
+`runtime-proof/20261202-finalization` 分支，只写 `runtime-proof/` 下的证明文件。
+验证不需要修改主分支或工作流文件。
+
+由仓库拥有者在 GitHub 的 **Settings → Developer settings → Personal access
+tokens → Fine-grained tokens** 创建单独的短期凭证：资源拥有者选择自己，
+仓库访问选择 **Only select repositories** 并只选本项目，仓库权限只添加
+**Contents: read and write**。GitHub 的仓库选择和权限机制见
+[官方凭证说明](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)。
+凭证限定仓库；具体分支和目录的限制由本平台的 trusted repository 配置执行。
+
+本机把该专用凭证放进 `AGENT_LAB_RUNTIME_GITHUB_TOKEN`，不使用开发者日常凭证。
+准备独立测试工作目录和仅允许上述分支/目录的 `--git-config` 后，让 integrator
+写证明、提交并提出推送。**实际使用者核对页面上的仓库 URL、分支和 commit SHA 后
+授权，平台再执行推送，并独立查询远端 SHA。** 只有远端结果一致才能作为 R09 证据；
+普通开发者发布 PR、离线测试或本地 bare remote 成功都不能替代它。
+
+专用凭证只留在本机私有配置中。最终源代码包不包含课程密钥、GitHub 凭证、
+`runs/` 现场或虚拟环境；复现者配置自己的凭证和本机执行环境。

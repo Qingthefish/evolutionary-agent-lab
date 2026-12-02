@@ -1,0 +1,134 @@
+"""Reusable workshop scheduling library.
+
+Public API
+----------
+solve(payload) -> {"selected": [...], "value": int}
+
+payload must be EXACTLY a dict {"jobs": [...]} where jobs is a list of at
+most 14 job objects, each EXACTLY {"id", "start", "end", "value"}.
+
+Validation raises ValueError on any violation. Intervals are half-open
+[start, end); intervals that only touch at endpoints are compatible.
+Select a compatible subset maximizing total value, then minimizing the
+number of selected jobs, then the lexicographically smallest sorted list
+of IDs. The empty subset is allowed.
+
+The implementation is import-safe (no side effects) and uses only the
+standard library.
+"""
+
+from itertools import combinations
+
+__all__ = ["solve"]
+
+_MAX_JOBS = 14
+_TOP_KEYS = frozenset({"jobs"})
+_JOB_KEYS = frozenset({"id", "start", "end", "value"})
+
+
+def _is_int(value):
+    """True only for genuine ints (bool is explicitly rejected)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _validated_jobs(payload):
+    """Validate payload and return a list of (id, start, end, value) tuples.
+
+    Raises ValueError on any violation of the specification.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be a dict")
+    if set(payload.keys()) != _TOP_KEYS:
+        raise ValueError("payload must have exactly the key 'jobs'")
+    jobs = payload["jobs"]
+    if not isinstance(jobs, list):
+        raise ValueError("'jobs' must be a list")
+    if len(jobs) > _MAX_JOBS:
+        raise ValueError("at most %d jobs are allowed" % _MAX_JOBS)
+
+    seen_ids = set()
+    cleaned = []
+    for job in jobs:
+        if not isinstance(job, dict):
+            raise ValueError("each job must be a dict")
+        if set(job.keys()) != _JOB_KEYS:
+            raise ValueError(
+                "each job must have exactly keys {'id','start','end','value'}"
+            )
+        jid = job["id"]
+        if not isinstance(jid, str):
+            raise ValueError("job 'id' must be a string")
+        if jid == "":
+            raise ValueError("job 'id' must be nonempty")
+        if jid in seen_ids:
+            raise ValueError("job 'id' values must be unique")
+        seen_ids.add(jid)
+
+        start = job["start"]
+        end = job["end"]
+        value = job["value"]
+        if not _is_int(start) or not _is_int(end):
+            raise ValueError("job 'start' and 'end' must be integers")
+        if not _is_int(value):
+            raise ValueError("job 'value' must be an integer")
+        if not start < end:
+            raise ValueError("job must satisfy start < end")
+        if value < 0:
+            raise ValueError("job 'value' must be nonnegative")
+
+        cleaned.append((jid, start, end, value))
+    return cleaned
+
+
+def _compatible(subset):
+    """True if no two intervals in subset overlap with positive length.
+
+    subset is an iterable of (id, start, end, value). Intervals are
+    half-open; touching at endpoints is compatible.
+    """
+    ordered = sorted(subset, key=lambda j: (j[1], j[2]))
+    max_end = None
+    for _, start, end, _ in ordered:
+        if max_end is not None and start < max_end:
+            return False
+        if max_end is None or end > max_end:
+            max_end = end
+    return True
+
+
+def _better(cand, best):
+    """Return True if candidate (value, count, ids) beats best.
+
+    Order: maximize value, then minimize count, then pick the
+    lexicographically smallest sorted id list.
+    """
+    if best is None:
+        return True
+    if cand[0] != best[0]:
+        return cand[0] > best[0]
+    if cand[1] != best[1]:
+        return cand[1] < best[1]
+    return cand[2] < best[2]
+
+
+def solve(payload):
+    """Return {"selected": [...], "value": int} for the validated payload."""
+    jobs = _validated_jobs(payload)
+    n = len(jobs)
+
+    best = None  # (value, count, sorted_ids)
+    for r in range(0, n + 1):
+        for combo in combinations(jobs, r):
+            if not _compatible(combo):
+                continue
+            total = 0
+            for _, _, _, v in combo:
+                total += v
+            ids = sorted(j[0] for j in combo)
+            cand = (total, len(combo), ids)
+            if _better(cand, best):
+                best = cand
+
+    if best is None:
+        return {"selected": [], "value": 0}
+    return {"selected": list(best[2]), "value": int(best[0])}

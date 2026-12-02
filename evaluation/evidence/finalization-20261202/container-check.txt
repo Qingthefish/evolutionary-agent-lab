@@ -1,0 +1,16 @@
+import copy, importlib.util, json
+spec=importlib.util.spec_from_file_location("candidate", "solution.py")
+m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m)
+cases=json.load(open("cases.json"));results=[]
+for i,c in enumerate(cases):
+ p=copy.deepcopy(c["input"]);before=copy.deepcopy(p)
+ try:
+  out=m.solve(p)
+  # Strict JSON comparison also distinguishes True/1 and integer/float.
+  ok="raises" not in c and json.dumps(out,sort_keys=True,separators=(",",":"))==json.dumps(c["expected"],sort_keys=True,separators=(",",":")) and p==before
+  detail="return_or_mutation" if not ok else "passed"
+ except Exception as e:
+  ok=c.get("raises")==type(e).__name__ and p==before
+  detail=type(e).__name__
+ results.append({"case":i,"passed":bool(ok),"detail":detail})
+json.dump({"checks":results},open("checked.json","w"),sort_keys=True)

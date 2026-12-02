@@ -1,0 +1,40 @@
+{
+  "tasks": [
+    {
+      "id": "f6bad35cca5748f390cd6955f3a01b97",
+      "parent": null,
+      "assignee": "chief_editor",
+      "state": "running"
+    },
+    {
+      "id": "67fc08b7c14c43aa8ae72f9a020c0fb6",
+      "parent": "f6bad35cca5748f390cd6955f3a01b97",
+      "assignee": "fact_checker",
+      "state": "succeeded"
+    }
+  ],
+  "attempts": 18,
+  "known_tokens": 170750,
+  "human_reviews": 1,
+  "source_hashes": {
+    "README.md": "73f93206234a95bb1eff79398c44175862e3c135e51d04b2f8a0ec7e3c395379",
+    "01_role_initialization.md": "03341bff567b85bf50176a28c2120aac2ccd54c40e28e6069703968ce52c6b42",
+    "02_task.md": "d26c25dfd6e077c7e5268c171f3d6f06e55d5c4825a3ff04f5914ed6cf7c576b"
+  },
+  "sealed_files": 24,
+  "date": "2026-12-02",
+  "presentation": "Owner reports presentation delivered; no instructor grade verified.",
+  "root_acceptance": "pending; original classroom root not resumed or retroactively accepted",
+  "assistant_display_wrapper": "External presentation aid, not an agent-authored deliverable or acceptance proof",
+  "new_model_calls": 0,
+  "runner_states": [
+    {
+      "task": "f6bad35cca5748f390cd6955f3a01b97",
+      "status": "awaiting_verification"
+    },
+    {
+      "task": "67fc08b7c14c43aa8ae72f9a020c0fb6",
+      "status": "awaiting_verification"
+    }
+  ]
+}
