@@ -16,6 +16,7 @@ import shutil
 import stat
 import subprocess
 import sys
+from dataclasses import replace
 
 PROJECT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT))
@@ -25,10 +26,11 @@ from agent_lab.files import FileTools
 from agent_lab.inspection import ArtifactInspector
 from agent_lab.runner import Limits
 from agent_lab.budget import TreeLimits
-from agent_lab.runtime import LiveConfig, live_members
+from agent_lab.runtime import LiveConfig, live_members, live_roles
 from agent_lab.tui.controller import ControlCenter
 from agent_lab.evaluation.official import OfficialMidTestPlan
 from agent_lab.evaluation.official_dataset import load_mid_test
+from agent_lab.role_package import load_role_package
 
 LOCAL = PROJECT / 'runs/presentation-local'
 TERMINAL = {'succeeded', 'failed', 'cancelled'}
@@ -128,9 +130,60 @@ def open_ui(config,directory):
     if importlib.util.find_spec('textual') is None:
         raise ValueError('本机尚未安装界面依赖；请先按操作说明完成准备。输入与现场已保留。')
     from agent_lab.tui.app import ControlCenterApp
-    center=ControlCenter(directory/'state',human='operator',live=live(config))
-    try:ControlCenterApp(center).run()
+    center=ControlCenter(directory/'state',human='operator',live=session_live(config,directory))
+    meta=read(directory/'session.json')
+    try:
+        app=ControlCenterApp(center,export_callback=lambda:export_text(config,directory))
+        app.selected_chat=meta.get('chat');app.selected_task=meta.get('task')
+        app.run()
     finally:center.close()
+
+def session_live(config,directory):
+    settings=live(config)
+    meta=read(directory/'session.json')
+    if meta.get('kind')=='role_files':
+        manifest=read(directory/'role-manifest.json')
+        return replace(settings,role_prompts=tuple((r['id'],r['prompt']) for r in manifest['roles']),
+                       enable_web=False,enable_memory=False)
+    return settings
+
+def import_roles(config,source,*,directory=None):
+    """Map source roles and the task into a fresh normal UI session; zero model calls."""
+    manifest=load_role_package(source)  # Validate fully before creating a scene.
+    # Check effective roles (including platform guidance), credentials and trusted
+    # settings before persisting a partial scene. This performs no model request.
+    prepared=replace(live(config),role_prompts=tuple((r['id'],r['prompt']) for r in manifest['roles']),
+                     enable_web=False,enable_memory=False)
+    live_roles(live_members(prepared),prepared)
+    if directory is None:directory=fresh('role-files')
+    elif directory.exists():raise ValueError('新任务必须使用新目录；已有现场不能覆盖。')
+    else:directory.mkdir(mode=0o700,parents=True)
+    documents=manifest.pop('source_texts')
+    original=directory/'source';original.mkdir(mode=0o700)
+    for name,text in documents.items():
+        path=original/name;path.write_bytes(text.encode('utf-8'));path.chmod(0o600)
+    write(directory/'role-manifest.json',manifest)
+    write(directory/'session.json',{'kind':'role_files','new_model_requests':0,
+        'web_enabled':False,'memory_enabled':False,'input_adapter':manifest['protocol']})
+    center=ControlCenter(directory/'state',human='operator',live=prepared)
+    try:
+        agents=[r['id'] for r in manifest['roles']]
+        chat=center.create_conversation('group',agents)
+        center.post_message(chat,manifest['task'])
+        result=center.create_task(chat,agents[0],manifest['task'],constraints=(
+            'Use the original requester message and the assigned role instructions. '
+            'Do not browse the web or contact outside parties. Ask the actual requester when clarification is needed. '
+            'Only explicitly offered task-file snapshots may pass between agents. '
+            'Document outputs use Markdown or plain text; generated code executes only in the configured sandbox.',))
+        receipts=center.call(lambda b:[b.files.provide_text(result['task'],b.human,
+            'inputs/teacher-goal.txt',manifest['task'])])
+    finally:center.close()
+    write(directory/'session.json',{'kind':'role_files','chat':chat,'task':result['task'],
+        'input_receipts':receipts,'new_model_requests':0,'memory_enabled':False,'web_enabled':False,
+        'input_adapter':manifest['protocol'],'role_ids':agents,'initial_shared_requests_per_goal':256,
+        'operating_allowance_is_teacher_rule':False})
+    remember(directory,'role_files')
+    return directory
 
 def call(module,args,directory,config,*,network=False):
     env={**os.environ,config['key_env']:credential(config) if network else 'offline-no-model-request'}
@@ -294,7 +347,7 @@ def official_decision(config,d,sequence,root,request,action):
 
 def export_text(config,directory):
     output=directory/('export-'+stamp());output.mkdir(mode=0o700)
-    center=ControlCenter(directory/'state',human='operator',live=live(config))
+    center=ControlCenter(directory/'state',human='operator',live=session_live(config,directory))
     try:
         tasks=center.tasks();records=[]
         for task in tasks:
@@ -354,11 +407,17 @@ def drag_path(prompt):
 
 def menu(config):
     while True:
-        print('\n周三操作入口：1 普通文字题  2 老师角色 ZIP  3 继续上次  4 导出上次  5 环境检查  q 退出')
+        print('\n平台入口：1 普通文字题  2 中期六题 ZIP  3 继续上次  4 导出上次  5 环境检查  6 老师角色文件/单题 ZIP  q 退出')
         try:
             choice=input('选择：').strip()
             if choice=='q':return
             if choice=='5':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2));continue
+            if choice=='6':
+                print('选择包含三份原始 Markdown 的文件夹、其中一个原文件，或它们的 ZIP。导入不发模型请求。')
+                directory=import_roles(config,drag_path('拖入角色包文件夹/原文件/ZIP：'))
+                print('新现场目录：',directory)
+                open_ui(config,directory)
+                continue
             if choice=='1':
                 print('仅用于老师没有指定角色的题目；请把原题保存为 UTF-8 TXT/MD。')
                 goal=drag_path('把题目文件拖进窗口，按回车：');inputs=[]
@@ -379,15 +438,19 @@ def menu(config):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--settings',type=Path,default=LOCAL/'settings.json')
-    p.add_argument('action',choices=['menu','doctor','text','roles','open','export'])
+    p.add_argument('action',choices=['menu','doctor','text','roles','role-files','open','export'])
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
+    p.add_argument('--package',type=Path)
     a=p.parse_args();config=settings(a.settings)
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':
         if not a.goal_file:p.error('text 需要 --goal-file')
         print(import_text(config,a.goal_file,a.input,directory=a.directory))
+    elif a.action=='role-files':
+        if not a.package:p.error('role-files 需要 --package（原文件、文件夹或 ZIP）')
+        print(import_roles(config,a.package,directory=a.directory))
     elif a.action=='roles':
         if not a.archive:p.error('roles 需要 --archive')
         print(prepare_zip(config,a.archive,directory=a.directory))

@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-02",
+  "scope": "Fresh issued-single-role-package-v1 intake and guided native UI",
+  "base": "8edebdead3d00db0d5deb2599a6f9ca4a299c857",
+  "runtime_python_source_sha256": "d6cbaa7fc2bb8c0567686ccf0ba57d2aeedd6f9133289079bd7a4563baf2d8d0",
+  "suite": {
+    "discovered": 972,
+    "passed": 972,
+    "skipped": 0,
+    "seconds": 148.339,
+    "actual_docker": true,
+    "headless_textual": true,
+    "log_sha256": "cf65c9f7b5dd74eab71e4599e5c1ac97f4cbb8609dbbc649599801822de17372",
+    "runtime_revision": "d78af62ad9356ab698679713737d5640cb9f7241"
+  },
+  "focused": {
+    "checks": 11,
+    "passed": 11
+  },
+  "model_generation_calls": 0,
+  "synthetic_provider_tests": true,
+  "independent_human_or_desktop_rehearsal": false,
+  "attribution": {
+    "selected_markdown_rendering": "HelloWorld2333666, PR #102; integration/adaptation Qingthefish, Codex-assisted"
+  },
+  "limits": [
+    "Word counts are review aids, not semantic acceptance.",
+    "Browser prototype is not included.",
+    "New live-task performance and official final acceptance are separate."
+  ],
+  "existing_ci_entry": {
+    "checks": 14,
+    "passed": 14,
+    "seconds": 28.041,
+    "workflow_file_unchanged": true,
+    "full_discovery": 972,
+    "log_sha256": "a6ec8381a90da3096d81275bd8e662cf9f7fd4fbe4c60d984fb79fc3cb761988"
+  }
+}

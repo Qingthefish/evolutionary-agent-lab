@@ -861,6 +861,29 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-02 owner-requested delivery maintenance (in review):** Qingthefish,
+  Codex-assisted, branch `feat/S02-role-delivery-20261202`. Added fresh
+  three-file single-task role intake through the existing runtime and interface;
+  exact source prompts and supplied team IDs are preserved, with tools granted
+  only by trusted configuration. Added checkpoint routing, document-count review
+  aids and direct export. Adapted HelloWorld2333666's native Markdown rendering
+  and checks from PR #102; the optional browser server/dependency stack is not
+  merged or required. Genuine human responses and exact critical-action approval
+  remain unchanged. Independent review also caught hidden-tab focus switching;
+  the new end-to-end interaction test reproduces and covers that correction.
+- **Checks / limits:** All **972 engineering checks passed, zero skips**, including
+  actual containers and headless UI; 11 focused intake/delivery/display checks
+  passed after final input preflight. These use labelled synthetic provider
+  responses and make zero model-generation calls. Invalid roles are refused
+  before a scene is created. The existing CI entry point runs **14 UI/display
+  checks** including the new ones; full discovery stays at 972 without duplicates.
+  An attempted workflow-file publication was rejected because the existing token
+  lacks workflow scope, so this branch keeps that configuration unchanged.
+  No credential scope was expanded. New-task live evidence, final
+  protocol/results, runtime GitHub push, learning/comparison and final submission
+  acceptance remain separate. [Operating guide](official-mid-test.md#single-task-role-files)
+  · [Engineering record](../evaluation/evidence/role-intake-engineering-20261202.json)
+
 - **2026-10-30 draft claim:** Qingthefish, same owner-requested extended batch/branch. Prepare the required Markdown report/presentation material using the actual accepted architecture, raw development evidence and clear official-result placeholders. Reuse the Roadmap as the only progress register; the report is a submission draft, not a new tracker. Preserve negative/unrun cases, known live-coverage gaps and genuine contributor attribution. Do not invent official tasks, scores, deadlines, learning gains, screenshots or member contributions; final S02 acceptance remains dependent on the official run and delivery evidence.
 
 - **Stage / status:** M5 / In progress (draft material prepared; official results/final acceptance open)

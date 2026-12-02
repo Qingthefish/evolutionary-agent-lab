@@ -1,5 +1,62 @@
 # Instructor mid-test input adapter (C06)
 
+## Single-task role files
+
+The December 2 launcher supports the separate three-file format issued on
+November 25. This is a versioned input contract, not an importer for arbitrary
+Markdown instructions or a replacement for the six-task adapter below.
+
+在已经完成本机设置的电脑上，打开原来的平台入口：
+
+1. 选择 **6 老师角色文件/单题 ZIP**，拖入三份原文件所在的文件夹、其中一个原文件，
+   或它们的 ZIP。文件名必须为 `README.md`、`01_role_initialization.md`、`02_task.md`。
+   导入会建立新现场，不调用模型，也不覆盖旧现场。此入口以源文件中的第一个角色作为主负责人。
+2. 在 **Tasks** 里选择 **Advance**。等待验收时会跳到 **Artifacts**，选文件查看；
+   **Tasks → Review** 显示检查提示。检查通过才输入 `accept`；有问题就写具体修改意见。
+   验收后继续同一现场。问题和关键操作会跳到 **Approvals**，由实际使用者回答/决定；
+   关键操作仍需要单独的 **Release & execute** 才执行。
+3. **Tasks → Export** 导出当时的任务状态、检查记录和文件，未验收的状态也会如实保存。
+   退出后从入口 **3 继续上次** 恢复，或 **4 导出上次**。不用另开 Codex 来做这些操作。
+
+在已激活的项目环境里也可以直接运行（路径是示例，应替换为实际路径）：
+
+```bash
+python scripts/classroom.py role-files --package /path/to/package
+python scripts/classroom.py open --directory /path/to/new-session
+python scripts/classroom.py export --directory /path/to/new-session
+```
+
+已有本机设置沿用 `runs/presentation-local/settings.json`；其他电脑先按 README、
+界面依赖和 sandbox 文档配置自己的课程凭证、允许的模型与本地容器，不复制别人的私钥或现场。
+
+**Input and permission contract.** Each role is a `## Name (agent_id)` heading
+followed by exactly one fenced `text` prompt; an optional ID/name table must
+agree with those headings. The task file contains exactly one fenced `text`
+request. Two to sixteen unique ASCII agent IDs are supported, excluding human
+IDs. The source bytes/hashes and task prompt are retained. Titles and the README
+stay in the input record; they are not silently appended to the requester message.
+Individual files are bounded to 64 KiB and a ZIP to 1 MiB; one common wrapper
+folder is allowed. Unsafe/duplicate paths and symbolic links are refused. The
+role instruction plus platform guidance must fit the runtime instruction bound;
+an unusable role is refused before creating a scene.
+
+Tools come from trusted runtime configuration. This intake enables no web search
+or cross-task memory and cannot grant host execution, deletion or Git privileges
+from source text. Generated Python runs only in the already configured isolated
+container. Different package contracts need a reviewed adapter rather than
+quietly rewriting the supplied role/task instructions.
+
+**Review aids and limits.** System counts distinguish whitespace-delimited prose
+from all whitespace fields. Prose excludes headings, pipe-table rows and fenced
+code; the all-fields count includes them. They support inspection and are not a
+teacher-approved word tokenizer, semantic fact check or automatic acceptance.
+Missing-file and receipt warnings must be inspected. Headless interaction tests
+use labelled synthetic responses; they do not establish live answer quality or
+a completed human desktop/Zoom rehearsal. Markdown feed/dialog rendering adapts
+HelloWorld2333666's native-interface changes from
+[PR #102](https://github.com/Qingthefish/evolutionary-agent-lab/pull/102);
+the optional OpenWebUI service and dependency stack are not included.
+
 **Current scope (November 23).** The canonical six-task suite ended with four
 assisted acceptances and two failures. Known-artifact repairs remain separate
 development evidence. Use the
