@@ -647,6 +647,20 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 ### S01
 
+- **2026-12-02 final-delivery maintenance (owner requested):** Qingthefish,
+  Codex-assisted integration review of HelloWorld2333666's PR #103. Preserve
+  the contributor commits. The six proposed robustness checks pass; independent
+  negative controls reproduced proposal-warning access across another human's
+  private conversation and bearer forwarding by a redirected connectivity probe.
+  Require human membership before warnings and refuse probe redirects. Both
+  negative controls pass after correction. Full Python 3.12/Textual regression:
+  **961 passed, zero skips**, including actual configured containers; zero model
+  requests. This accepts the tested stability slice, not final task accuracy,
+  the optional PR #102 browser prototype, GitHub-runtime push or general learning.
+  [Sanitized review evidence](../evaluation/evidence/finalization-stability-20261202.json).
+  The owner reports the November 25 presentation delivered; the retained clinic
+  root still awaits final review, so its status is not rewritten as accepted.
+
 **Run the official evaluation**
 
 - **Stage / status:** M5 / In progress (assisted and first-proposal known-six trials closed; official/unseen evaluation remains open)
