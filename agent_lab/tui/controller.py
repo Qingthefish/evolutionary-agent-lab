@@ -210,6 +210,8 @@ class ControlCenter:
     def proposal_warnings(self, task):
         """System-observed facts about the latest proposal for the reviewer (proposed 2026-11-29)."""
         def collect(b):
+            require_human(b.queries, b.human)
+            b.workflow.task(task, b.human)  # Enforce conversation membership before reading events.
             row = b.workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
                                         "ORDER BY sequence DESC LIMIT 1", (task,)).fetchone()
             detail = json.loads(row["detail"]) if row else {}

@@ -321,9 +321,14 @@ def api_reachable(config,*,timeout=10):
     if not key:return {'ok':False,'detail':'course key unavailable'}
     url=HKGAIHTTP.endpoint.rsplit('/chat/completions',1)[0]+'/models'
     started=time.monotonic()
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            return None
+    client=urllib.request.build_opener(NoRedirect(),
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     try:
-        with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+key}),
-                                    timeout=timeout,context=ssl.create_default_context()) as response:
+        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key}),
+                         timeout=timeout) as response:
             status=response.status
     except urllib.error.HTTPError as error:status=error.code
     except (OSError,ValueError) as error:
