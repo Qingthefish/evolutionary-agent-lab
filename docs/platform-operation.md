@@ -77,3 +77,28 @@ tokens → Fine-grained tokens** 创建单独的短期凭证：资源拥有者�
 
 专用凭证只留在本机私有配置中。最终源代码包不包含课程密钥、GitHub 凭证、
 `runs/` 现场或虚拟环境；复现者配置自己的凭证和本机执行环境。
+
+## 制作和核对源码候选包
+
+从项目根目录执行；输出目录必须是新目录：
+
+```bash
+python scripts/package_release.py build --revision HEAD --output runs/source-candidate
+python scripts/package_release.py verify --bundle runs/source-candidate
+```
+
+包内只有 `source.zip`、`manifest.json`、`SHA256SUMS.txt` 和
+`README-FIRST.txt`。清单记录确切 commit、tree 和每份文件的 SHA-256。
+工具只取指定的已提交版本，本机未提交演讲稿和未跟踪文件不会打进去，也不会被修改。
+已跟踪的现场目录、环境、链接、子模块或明显凭证内容会使打包停止，避免默默遗漏或带入。
+检查覆盖列明的路径及凭证模式，不能代替发布前对内容的审阅。
+
+解压后按本说明配置自己的课程密钥和本机 Docker；先在全新 Python 环境执行
+`scripts/check_setup.py`。没有安装界面或配置容器时，相应检查会明确标为跳过，不能
+称作全部通过。包内不含 `.git`，完整协作历史仍在 GitHub；需要历史时克隆仓库并切到
+清单中的 commit。已有贡献截图保留各自的真实拍摄日期。
+
+这里的验证表示包与清单一致，不表示任务答对、教师验收或已经完成最终提交。
+核对官方最终题、提交渠道和具体截止要求后再使用。旧包不会被覆盖，下一次请选择
+新的输出目录。若归档和清单一起被替换，校验值不能证明来源，因此还要从可信仓库
+核对 commit。

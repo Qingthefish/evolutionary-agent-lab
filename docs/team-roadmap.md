@@ -337,15 +337,19 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 **Connect a real GitHub push**
 
-- **Stage / status:** M3 / In progress (scoped credential setup; live push acceptance pending)
+- **Stage / status:** M3 / In progress (scoped runtime commit created; genuine push approval pending)
 - **Owner:** Qingthefish (Codex-assisted)
 - **2026-12-02 owner-requested continuation:** Prepared a separate local clone and
   validated configuration for `runtime-proof/20261202-finalization` in the project
   repository, writable only under `runtime-proof/`. The owner explicitly asked
   the coordinator to handle dedicated credential setup rather than delegate
   technical configuration back to them. Repository-scoped credential creation
-  and exact runtime push approval are still pending; no developer credential has
-  been forwarded and no remote runtime effect is claimed.
+  completed after explicit owner confirmation: one-repository contents read/write,
+  expiring December 3, with private local storage. Three actual HKGAI requests
+  (8,969 reported tokens) created commit `a2a5103` through platform tools, only
+  adding `runtime-proof/proof.md`. The exact push request still awaits the actual
+  owner response; no developer credential was forwarded or remote runtime effect
+  claimed. Final acceptance remains open.
 - **Dependencies / configuration:** I02; explicitly authorized test repository/branch and narrow runtime credential scope.
 - **Scope:** Git credential provisioning and remote verification in git_tools.py; preserve existing approval/allowlist boundaries.
 - **Acceptance:** The runtime commits and pushes to the authorized GitHub branch after applicable approval; an independent remote lookup confirms the expected commit SHA. Local bare-remote success alone is insufficient.
@@ -885,7 +889,25 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
-- **2026-12-02 owner-requested delivery maintenance (engineering merged; evidence in review):** Qingthefish,
+- **2026-12-02 source-delivery continuation:** Qingthefish, owner-requested and
+  Codex-assisted, branch `feat/S02-reproducible-release-20261202`, from `d04faf0`.
+  Add a reproducible committed-snapshot source candidate and verification command,
+  a concise report/architecture entrance, and fresh-machine packaging instructions.
+  Preserve old experiment outcomes, original source roles, private runtime state,
+  owner presentation edits and the pending exact GitHub approval. Packaging is not
+  official submission or semantic task acceptance. Checks and publication follow
+  below when observed. No new model batch is implied by this maintenance.
+- **Observed validation:** Eight focused packaging checks and all **980 full
+  engineering checks passed, zero skips**, including actual containers and
+  headless interface interactions, in 160.972 seconds. Local documentation
+  validation checked 295 references without failures. The baseline committed
+  source candidate built and verified; source records, deterministic builds,
+  dirty-file exclusion, tamper refusal, private paths, symlinks and submodules
+  are exercised. The 24 original classroom files remain byte-identical.
+  [Release regression](../evaluation/evidence/source-release-engineering-20261202.json)
+  · [Clean archive reproduction](../evaluation/evidence/clean-archive-20261202.json)
+
+- **2026-12-02 owner-requested delivery maintenance (engineering and development evidence merged):** Qingthefish,
   Codex-assisted, branch `feat/S02-role-delivery-20261202`. Added fresh
   three-file single-task role intake through the existing runtime and interface;
   exact source prompts and supplied team IDs are preserved, with tools granted
