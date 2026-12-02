@@ -54,6 +54,21 @@ The cumulative record is **nine actual requests, 21,701 known reported tokens pl
 
 ## Status
 
+**Post-presentation evidence, December 2.** Two new author-created programming
+tasks completed technical acceptance in **58 HKGAI requests**, with independently
+executed final checks **61/61** and **58/58**. A separate matched text pilot used
+the service-advertised `e10`: single agent and team both completed **4/4**, using
+12 and 35 requests respectively. A frozen-experience pilot also completed **4/4
+ON and 4/4 OFF**; ON exercised private retrieval/selection but added calls and
+showed no completion gain on these simple tasks. The earlier mismatched-model
+pilot and a memory trial stopped at a genuine review boundary remain retained.
+Across all five batches, actual generation usage was **221 requests / 1,251,007
+known reported tokens**, with zero unknown usage. This is development accounting,
+not a combined score or proof of general superiority.
+[Results and limits](docs/final-report.md#20-actual-classroom-checkpoint-25-november)
+· [Sanitized evidence](evaluation/evidence/finalization-development-20261202.json)
+· [Using the platform without Codex](docs/platform-operation.md)
+
 **December 2 delivery work.** The platform launcher now accepts the three-file
 single-task role format issued in class, independently of the older six-task
 ZIP adapter. It preserves source prompts, creates only the supplied team and
@@ -300,7 +315,7 @@ The [input-to-output walkthrough](docs/presentation-sop.md#从收到题到看到
 explains the current TXT/ZIP inputs, clickable Terminal interface and exported results.
 
 **Remaining gates.** Finish final-dataset mapping and evaluation under its issued
-protocol, matched learning/collaboration comparisons, release reproduction and
+protocol, broader learning/collaboration evaluation, release reproduction and
 submission materials. The owner reports delivering the November 25 presentation;
 the actual classroom root remains pending final review and is preserved as such.
 Earlier source/role-package rehearsals and the new general intake do not establish

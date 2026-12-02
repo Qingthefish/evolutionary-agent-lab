@@ -1,6 +1,6 @@
 # Team roadmap and task register
 
-Updated: 2026-11-14 (Asia/Hong_Kong). **Discuss in WeChat; record task claims, progress and acceptance here.** This is the single task register. The instructor's [requirements](requirements.md) remain the scope authority; agreed claims are recorded below.
+Updated: 2026-12-02 (Asia/Hong_Kong). **Discuss in WeChat; record task claims, progress and acceptance here.** This is the single task register. The instructor's [requirements](requirements.md) remain the scope authority; agreed claims are recorded below.
 
 **How to read progress:** Use the accepted baseline and milestone exit evidence, not a ratio of Done cards to all cards. I01–I03 record the review/integration of PRs #7–#9; substantial earlier work in #1–#6 is recorded separately in [Accepted baseline](#accepted-baseline). The card index covers that integration and the remaining delivery work, rather than every historical task. Cards differ in size and may be split as evidence reveals more work. Those integration records alone do **not** measure the whole project; no overall percentage is established.
 
@@ -28,8 +28,8 @@ Deliver a runnable general multi-agent platform and an evaluation entry point: a
 | M1 — foundation integration | Existing platform plus #7/#8/#9 reviewed and integrated with honest evidence labels | Done; I01–I03 record that integration |
 | M2 — first live slice | Issued model, live delegation, human interaction and independently checked output with model/time/usage evidence | Earlier bounded text and two code/report roots are accepted; actual draft acceptance is retained. Two later required-action JSONL probe roots completed; earlier failed roots remain. A live writer-to-editor assignment and verified relay now pass under declared contracts. Open-ended negotiation remains open. D01/D02 accept the bounded real private clarification and group approval/release paths |
 | M3 — required coverage | Every R01–R13 capability has actual evidence or an explicit unresolved instructor dependency | Bounded code/handoff, private experience use and HKGAI Python documentation search audited. General web relevance, runtime GitHub push and demonstrated learning benefit remain pending |
-| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 clean teammate setup, I04 CI on main and C07’s comparison harness and audit are accepted. Release/configuration freeze, matched live single/multi comparison and official task mapping remain open |
-| M5 — official delivery | Issued test protocol/results and required submission materials | Architecture, report and presentation outline drafted. Official protocol and results, final delivery and complete contribution evidence remain open |
+| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 setup, I04 CI and C07 harness accepted. December 2 runtime passed 972 configured checks; matched topology and memory pilots are recorded with null completion gains. Final release reproduction and official task mapping remain open |
+| M5 — official delivery | Issued test protocol/results and required submission materials | Owner reports November 25 presentation delivered; original classroom root stays pending review. Architecture/report and current development evidence are prepared. Official protocol/results, final delivery and complete contribution evidence remain open |
 
 These are gates, not claimed percentages. Independent cards can proceed in parallel; external model access need not block offline implementation. Draft the architecture/presentation during M3/M4. The announcement says presentation in week 13, report after week 13, and has conflicting “3 weeks” / “3/1 weeks” dataset wording: confirm exact dates and memory/intervention/repeat rules. Optional extensions and UI styling must not delay mandatory coverage.
 
@@ -337,8 +337,15 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 **Connect a real GitHub push**
 
-- **Stage / status:** M3 / Blocked
+- **Stage / status:** M3 / In progress (scoped credential setup; live push acceptance pending)
 - **Owner:** Qingthefish (Codex-assisted)
+- **2026-12-02 owner-requested continuation:** Prepared a separate local clone and
+  validated configuration for `runtime-proof/20261202-finalization` in the project
+  repository, writable only under `runtime-proof/`. The owner explicitly asked
+  the coordinator to handle dedicated credential setup rather than delegate
+  technical configuration back to them. Repository-scoped credential creation
+  and exact runtime push approval are still pending; no developer credential has
+  been forwarded and no remote runtime effect is claimed.
 - **Dependencies / configuration:** I02; explicitly authorized test repository/branch and narrow runtime credential scope.
 - **Scope:** Git credential provisioning and remote verification in git_tools.py; preserve existing approval/allowlist boundaries.
 - **Acceptance:** The runtime commits and pushes to the authorized GitHub branch after applicable approval; an independent remote lookup confirms the expected commit SHA. Local bare-remote success alone is insufficient.
@@ -434,6 +441,23 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 ### C05
 
+- **2026-12-02 new paired pilots (evidence publication in review):** Qingthefish,
+  owner-requested Codex-assisted evaluation on the accepted runtime. A fresh C07
+  trial explicitly requested the service-advertised `e10` after retaining an
+  earlier eight-run model-ID mismatch as not comparable. Both arms completed
+  4/4 scoped text tasks; single used 12 requests, team 35, with matched aggregate
+  ceilings, zero human interventions and recorded structural-child semantics and
+  confounds. No completion advantage is established on these easy tasks.
+- **Private-experience result:** Original training stopped at a genuine review
+  boundary after nine requests; its 11 unrun slots stay retained. A separate
+  direct-operation family used fresh training per replicate and identical frozen
+  seeds/empty files for ON/OFF. Four training roots passed in 16 requests; ON and
+  OFF probes each passed 4/4 in 18 and 12 requests. ON retrieved/selected its own
+  lessons and was assessed; no broad learning gain is established. All usage is
+  known, no proxy human response or allowance extension. C05 remains open for
+  broader/official evidence. [Results and methods](final-report.md#22-actual-single-agentteam-development-pilot)
+  · [Sanitized evidence](../evaluation/evidence/finalization-development-20261202.json)
+
 - **2026-10-30 required-action paired result:** The [A04 review](#a04) holds the detailed execution/validation record. Both new JSONL probes independently completed under identical frozen conditions: ON 14 requests / 52.244 seconds / 78,666 reported tokens; OFF 13 / 48.281 / 67,567. Common training cost 16 requests / 106,586 tokens and retained a failed parent with an accepted repaired coder. ON selected a coordinator failure observation; use is exercised, benefit is not established. Previous failed/unrun rounds are unchanged. This adds one matched task family, not repeated/general or official evaluation; C05 remains open.
 
 - **2026-10-30 overnight comparison outcome:** See the [A04 overnight review](#a04) for the single canonical detailed record. This new requested allowance used 33/48 requests across three roots, with zero new completed roots; the original OFF stays unrun. The distinct final-slot capability case uses changed source/conditions and cannot fill that missing comparison. Earlier matched real code ON/OFF evidence remains valid within its stated limits; compact-view and budget-reminder engineering checks do not establish learning gains.
@@ -452,7 +476,7 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 - **2026-10-30 JSONL result and maintenance review:** Tested source `9e05b69`; actual trial source `8082b24`. Prepared [JSONL cases](../evaluation/experience-jsonl/cases/tasks.json) and portable [experience plan](../evaluation/experience-jsonl/plan.json), with independent UTF-8 input hashes, case-sensitive service/level counts, blank-line rules, current-source execution proof and received/read checks. Actual HKGAI trial: 16/48 requests (training 12, ON 4, OFF unrun), 97513 provider-reported tokens including the truncated final response; runtime accounting conservatively retains that parse-failed attempt as unknown usage. Training ran the exact supplied starter (JSONDecodeError), then a changed script exited zero with assertions and confirmed cleanup; independent coder criteria all pass. The coder used all ten of its own attempts, so it and its parent stay failed despite correct partial files and an actual offer. It also tried to accept its own sandbox output as an offered artifact. ON retrieved once and selected nothing; its coder's response ended `length` before a tool call could be parsed. The whole round stopped without reissue and OFF stays in the planned denominator. All 16 raw request contexts had correct reserved/shared counters; this does not demonstrate causal planning benefit. The read-only audit preserves original DB/report hashes and fails overall root/handoff acceptance appropriately. Maintenance adds read-only missing-entrypoint feedback, truthful task-local output-delivery guidance (including partial/failed cases), clearer receipt schemas and shorter declared-role instructions; it changes no caps or acceptance rules. Four new regressions plus the full Python 3.14.7/Textual suite: **488 passed, zero skips/errors/failures**, including 17 actual-container and nine UI checks. Clean committed Python **3.12.12**: **110 focused passed**. Dedicated execution environment stopped; no model calls after the stop. Original C07 `854a3b8` unchanged and unmerged. Raw evidence: ignored `runs/review-20261030-jsonl-repair/`, including the original initial preflight corrections, requests/responses, ledger, independent audit and clean/full validation. Same-session Codex-assisted self-review under owner authorization; no teammate approval, general learning gain or official score. Accepted via [PR #34](https://github.com/Qingthefish/evolutionary-agent-lab/pull/34), merged in `5a7ee9f` on 2026-10-30; the merged tree matches reviewed `4b7cea2`. This accepts the cases, negative evidence and checked engineering fixes; C05/A05/A03 remain open. The round is closed with 32 requests unused and its OFF slot unrun; those are local trial limits, not provider account balance.
 
-- **Stage / status:** M4 / In progress (two task families each have one matched real pair; broader comparisons remain)
+- **Stage / status:** M4 / In progress (bounded real topology and frozen-memory pilots recorded; broader/official effects remain)
 - **Owner:** Qingthefish (accepted preparation may be handed off through WeChat)
 - **Dependencies / configuration:** M3, C03/C04, [C07](#c07) for single/multi controls, issued allowed-model access and an authorized live budget.
 - **Scope:** Versioned development run configurations, raw evidence and Markdown analysis; no held-out-data reuse.
@@ -861,7 +885,7 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
-- **2026-12-02 owner-requested delivery maintenance (in review):** Qingthefish,
+- **2026-12-02 owner-requested delivery maintenance (engineering merged; evidence in review):** Qingthefish,
   Codex-assisted, branch `feat/S02-role-delivery-20261202`. Added fresh
   three-file single-task role intake through the existing runtime and interface;
   exact source prompts and supplied team IDs are preserved, with tools granted
@@ -883,6 +907,17 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   protocol/results, runtime GitHub push, learning/comparison and final submission
   acceptance remain separate. [Operating guide](official-mid-test.md#single-task-role-files)
   · [Engineering record](../evaluation/evidence/role-intake-engineering-20261202.json)
+
+- **Publication follow-up:** Engineering merged through PR #105 at `bf75382`
+  after all three required CI jobs passed. The two new source-role programming
+  tasks passed final 61/61 and 58/58 independent container checks in 58 actual
+  requests; their helper errors/recovery, exact artifacts and technical rather
+  than human review basis are retained. The original classroom root is still
+  pending final verification after 18 calls; presentation completion is owner
+  reported. Added fresh-machine operator instructions and a credential-free
+  example configuration. Final official results/submission and B03 acceptance
+  remain open. [Current report](final-report.md#20-actual-classroom-checkpoint-25-november)
+  · [Operator instructions](platform-operation.md)
 
 - **2026-10-30 draft claim:** Qingthefish, same owner-requested extended batch/branch. Prepare the required Markdown report/presentation material using the actual accepted architecture, raw development evidence and clear official-result placeholders. Reuse the Roadmap as the only progress register; the report is a submission draft, not a new tracker. Preserve negative/unrun cases, known live-coverage gaps and genuine contributor attribution. Do not invent official tasks, scores, deadlines, learning gains, screenshots or member contributions; final S02 acceptance remains dependent on the official run and delivery evidence.
 

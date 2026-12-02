@@ -1,6 +1,11 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-11-23 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-02 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+
+The latest post-presentation record is in sections 20–23: the retained classroom
+checkpoint, general source-role intake and two new programming tasks, an actual
+single/team pilot, and frozen-experience ON/OFF trials. Earlier dated failures
+and assisted results remain unchanged. [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
 ## 1. Objective and verified scope
 
@@ -169,12 +174,12 @@ Case-provided files are authored test inputs, not model-authored outputs, simula
 
 Current engineering checks do not close these live or submission requirements:
 
-- Broad autonomous decomposition/negotiation and useful replanning outside declared role/title examples.
+- Broader autonomous decomposition/negotiation and useful replanning. Section 21 adds two new custom-role task trees without fixed child titles, but does not establish general reliability.
 - Combined real search/retrieval, file CRUD and runtime GitHub commit/push under a designated branch, narrow credentials and real approvals. Developer publishing is different evidence.
 - Broader human interaction/recovery scenarios if demanded by the official protocol. The bounded real private clarification and group approval/release paths now pass; live denial/uncertainty are not newly claimed.
-- More varied matched memory trials and a live single/multi comparison using the merged C07 harness. Report null effects and regressions alongside gains.
+- More varied/official memory and topology trials. Sections 22–23 add actual matched pilots, with no measured completion gain on these simple tasks; broader benefit remains unestablished.
 - Prescribed mid-test and final runs, final dataset mapping, scoring and timing rules, memory and intervention handling, and performance and failure analysis. The [mid-test adapter](official-mid-test.md) prepares three scenarios with six tasks.
-- Assemble all members’ commit-history screenshots and complete the presentation and final report.
+- Assemble all members’ final commit-history screenshots and complete submission material. The owner reports delivering the November 25 presentation; this does not establish an instructor grade or final task acceptance.
 
 Detailed ownership, acceptance and dependencies remain in the Roadmap; this draft does not create another task register. No score, completion percentage or final grade is inferred from check counts.
 
@@ -1316,3 +1321,152 @@ new 953-test engineering-regression result is claimed. Actual classroom input,
 teacher scoring, future service availability, complete browser visuals, native
 Terminal/Finder, Zoom and human speech remain unverified.
 [Sanitized diagnostic evidence](../evaluation/evidence/known-six-first-proposal-20261125.json)
+
+## 20. Actual classroom checkpoint, 25 November
+
+The issued classroom package contained `README.md`, `01_role_initialization.md`
+and `02_task.md`, rather than the earlier canonical six-task ZIP. Its four
+source roles were chief editor, reporter, fact checker and editor. The mock-only
+campus-clinic task requested a briefing, fee table and short social post, without
+web search or outside contact.
+
+The original live run used **18 HKGAI requests / 170,750 reported tokens**.
+The fact-checker child was accepted through one actual owner review; the chief
+editor root remains `running` with its runner `awaiting_verification`. Briefing
+and social-post drafts were available for display. An assistant-created display
+wrapper was an external presentation aid, not an agent deliverable or acceptance
+proof. The owner reports completing the presentation. No final classroom success,
+teacher grade or successful native-window/Zoom control is inferred.
+
+The December 2 read-only audit preserved the original source files, database,
+drafts and 24-file snapshot. The old root was not resumed or retroactively
+accepted. The new importer also parsed these original three files successfully
+with zero new sessions or generation calls. Its current generic operation is
+separate from that historical classroom result.
+[Classroom state and source hashes](../evaluation/evidence/classroom-result-20261125.json)
+
+## 21. Delivery integration and fresh source-role tasks, 2 December
+
+Owner-requested maintenance integrated HelloWorld2333666's robustness proposal
+through [PR #104](https://github.com/Qingthefish/evolutionary-agent-lab/pull/104),
+with independent fixes for private proposal-warning access and authenticated
+redirects. [PR #105](https://github.com/Qingthefish/evolutionary-agent-lab/pull/105)
+then added the three-file single-task adapter, exact custom roles, guided
+inspection/response routing, document-length review aids and export. Native
+Markdown rendering adapts the contributor's PR #102; the optional browser stack
+is not included. The supported native route does not require a Codex session
+to import, run, answer, inspect, decide or export.
+
+The configured runtime passed **972/972 engineering checks with zero skips**,
+including actual no-network containers and headless Textual interaction. The
+existing CI entry point passed all 14 UI/display checks and full discovery stayed
+at 972 without duplicate counting. All three required CI jobs passed before
+PR #105 merged. These tests use labelled synthetic provider responses and made
+zero generation calls. Their result is distinct from model-task performance.
+
+Two new author-created programming tasks used fresh four-role groups, disabled
+web/memory and the normal imported-source runtime. One input was a folder and
+the other a wrapped ZIP. The model chose the child titles and delegated trees,
+including specialist-to-specialist assignment. Every submitted program was
+checked in a separate pinned, no-network container against frozen independent
+cases. No candidate program was executed on the host.
+
+| New development task | HKGAI requests | Reported tokens | Final independent cases | Technical outcome |
+| --- | ---: | ---: | ---: | --- |
+| Largest-remainder workshop allocation, including large integers, ties and invalid input | 26 | 262,648 | 61/61 | Accepted |
+| Maximum-value half-open interval scheduling, including count/lexicographic tie breaks | 32 | 410,604 | 58/58 | Accepted |
+
+There were **58 requests / 673,252 reported tokens**, no unknown usage and no
+external repair feedback to the model's code. Each tree received three automated
+technical releases, explicitly not human reviews. Root checks also required
+completed children, a consumed handoff and a nonempty README. The README check
+does not establish full documentation semantics. Source hashes and zero-call
+exports match the independently executed programs. Requested model `e7` returned
+`e10`; that difference is retained rather than treated as confirmed equivalence.
+
+The allocation audit helper itself needed transaction-order, receipt-column and
+unique-directory corrections. Its failed preparations, an invalid failure
+classification and original logs remain retained. The model's source, frozen
+oracle and cumulative budget were unchanged while the same checkpoint resumed.
+Allocation assignment-to-finish was **732.17 seconds including inspection and
+helper recovery**, versus **95.58 seconds** for scheduling. These are not clean
+model-speed comparisons. Two small development tasks do not measure unseen or
+official accuracy.
+[Frozen inputs, cases and exact output text](../evaluation/evidence/finalization-20261202/README.md)
+· [Whitelisted results](../evaluation/evidence/finalization-development-20261202.json)
+· [Engineering evidence](../evaluation/evidence/role-intake-engineering-20261202.json)
+
+## 22. Actual single-agent/team development pilot
+
+The first separate C07 pilot completed eight simple text tasks in 61 requests,
+but every response returned `e10` while the plan declared `e7`. The existing
+comparator correctly retained it as **not comparable**. A zero-generation read
+of the same course service's `/models` endpoint advertised both IDs; this is not
+proof of alias equivalence. A new frozen plan therefore explicitly requested
+the advertised `e10`, leaving the old trial and normal launcher settings intact.
+
+The new trial used two existing development cases—structured release data and
+word counts—with two paired replicates, alternating order and fresh isolated
+state. Model, output limit and aggregate operating ceilings matched. The
+preflight fairness gate had earlier refused a 128-versus-512 tool-call mismatch;
+both arms were set to 128 before generation. Final JSON is independently checked;
+Markdown checks cover only declared properties. Multi-agent child release checks
+the structural handoff, not semantic correctness.
+
+| Arm, four planned/executed roots | Completed | Requests | Reported tokens | Mean observed run seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Single agent | 4/4 | 12 | 24,031 | 2.66 |
+| Multi-agent team | 4/4 | 35 | 120,318 | 13.71 |
+
+All eight runs retained matching declared/observed `e10`, complete
+usage and zero human interventions. All four team runs delegated, with two
+participating agents each; four children passed structural release and nine
+file transfers were accepted. The comparison status is `pilot_compared`.
+
+For these simple workloads, the team added coordination overhead without
+improving observed completion. Four pairs do not establish statistical or causal
+superiority. The framework retains differences in role prompts, shared runner
+prompt, coordination tools, task trees, ownership, per-task limits, root identity,
+child release and root repair capability. This is a bounded development pilot,
+not a prediction of performance on difficult or instructor tasks.
+[Both original and fresh trial summaries](../evaluation/evidence/finalization-development-20261202.json)
+
+## 23. Frozen private-experience ON/OFF trials
+
+The first memory trial stopped after **nine requests / 34,207 tokens** at its
+first training root's genuine review boundary. No human response was fabricated.
+Three further training roots and all eight probes remained unrun; no frozen seed
+was available and the trial is `not_comparable`. Its incomplete denominator and
+original task state remain unchanged.
+
+A separate direct-operation trial used new IDs and fresh state, with explicit
+instructions to perform the tiny text operation without delegation. This
+isolates the existing memory mechanism from the unresolved child-review boundary;
+it does not repair or complete the earlier trial. In each of two replicates,
+two training tasks produced a frozen seed. Each ON/OFF probe received that same
+seed and empty task files; message floors exclude previous probe conversations,
+and probes cannot write new lessons. Order alternates by replicate and case.
+Only the ON arm has search/select tools. The model and all other probe prompts,
+tools and budgets match.
+
+| Phase/arm | Completed/planned | Requests | Reported tokens | Mean assignment-to-final seconds |
+| --- | ---: | ---: | ---: | ---: |
+| Training, reported separately | 4/4 | 16 | 59,885 | 3.87 |
+| Memory OFF | 4/4 | 12 | 36,659 | 2.29 |
+| Memory ON | 4/4 | 18 | 86,342 | 3.50 |
+
+The run used **46 requests / 182,886 reported tokens** with no unknown usage or
+human interventions. ON actually retrieved and selected the coordinator's own
+frozen lessons, and selected-use outcomes were assessed; OFF made no memory
+retrieval or selection. The comparator reports `compared` and
+`memory_exercised=true`, but **no learning improvement established**. Exact-newline
+tasks are too simple and the sample too small for a broad learning conclusion;
+ON adds measured overhead while both arms already complete every probe.
+
+Across all five December 2 batches, including both non-comparable/stopped
+attempts, maintenance used **221 actual generation requests / 1,251,007 known
+reported tokens**, with zero unknown usage. Every batch is closed; unused
+allowances were not renewed or silently reset. This total is accounting, not a
+combined benchmark score. Final-task protocol/results, runtime GitHub push with
+a dedicated credential and genuine approval, and final submission remain open.
+[Memory and cumulative evidence](../evaluation/evidence/finalization-development-20261202.json)

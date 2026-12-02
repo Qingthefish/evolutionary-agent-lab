@@ -1,0 +1,3120 @@
+{
+  "allocation": [
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 9,
+          "group_1": 0,
+          "group_2": 4
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 1,
+          "group_1": 0,
+          "group_2": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 2731,
+        "weights": {
+          "group_0": 0,
+          "group_1": 9,
+          "group_2": 15,
+          "group_3": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 983,
+          "group_2": 1639,
+          "group_3": 109
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 4,
+          "group_1": 2,
+          "group_2": 2
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 3,
+          "group_1": 2,
+          "group_2": 2
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 15,
+          "group_1": 13,
+          "group_2": 7,
+          "group_3": 14,
+          "group_4": 9,
+          "group_5": 13
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 21,
+          "group_1": 18,
+          "group_2": 10,
+          "group_3": 20,
+          "group_4": 13,
+          "group_5": 18
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 12,
+          "group_1": 15,
+          "group_2": 5
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 1,
+          "group_2": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 15,
+          "group_1": 15,
+          "group_2": 6,
+          "group_3": 13,
+          "group_4": 10
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 8,
+          "group_1": 8
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 4,
+          "group_1": 3
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 14,
+          "group_1": 8,
+          "group_2": 8,
+          "group_3": 14,
+          "group_4": 4,
+          "group_5": 8,
+          "group_6": 14
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 20,
+          "group_1": 12,
+          "group_2": 11,
+          "group_3": 20,
+          "group_4": 6,
+          "group_5": 11,
+          "group_6": 20
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 4391,
+        "weights": {
+          "group_0": 14,
+          "group_1": 9,
+          "group_2": 5,
+          "group_3": 12
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 1537,
+          "group_1": 988,
+          "group_2": 549,
+          "group_3": 1317
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 3,
+          "group_1": 2
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 4,
+          "group_1": 3
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1877,
+        "weights": {
+          "group_0": 2,
+          "group_1": 14,
+          "group_2": 7
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 163,
+          "group_1": 1143,
+          "group_2": 571
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 10,
+          "group_1": 2,
+          "group_2": 4,
+          "group_3": 13,
+          "group_4": 14,
+          "group_5": 5,
+          "group_6": 16
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 16,
+          "group_1": 3,
+          "group_2": 6,
+          "group_3": 20,
+          "group_4": 22,
+          "group_5": 8,
+          "group_6": 25
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 2,
+          "group_1": 12,
+          "group_2": 13,
+          "group_3": 12,
+          "group_4": 16,
+          "group_5": 2
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 35087719298245614035088,
+          "group_1": 210526315789473684210529,
+          "group_2": 228070175438596491228073,
+          "group_3": 210526315789473684210529,
+          "group_4": 280701754385964912280706,
+          "group_5": 35087719298245614035088
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 8,
+          "group_1": 4,
+          "group_2": 6,
+          "group_3": 2,
+          "group_4": 13
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 24,
+          "group_1": 12,
+          "group_2": 18,
+          "group_3": 6,
+          "group_4": 40
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 5,
+          "group_1": 0,
+          "group_2": 3,
+          "group_3": 7,
+          "group_4": 15,
+          "group_5": 10,
+          "group_6": 13,
+          "group_7": 5
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 1,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 1,
+          "group_4": 2,
+          "group_5": 1,
+          "group_6": 1,
+          "group_7": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 12,
+          "group_1": 16,
+          "group_2": 6,
+          "group_3": 0,
+          "group_4": 8
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 640,
+        "weights": {
+          "group_0": 0,
+          "group_1": 9,
+          "group_2": 12,
+          "group_3": 12,
+          "group_4": 13
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 125,
+          "group_2": 167,
+          "group_3": 167,
+          "group_4": 181
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 287,
+        "weights": {
+          "group_0": 11,
+          "group_1": 10,
+          "group_2": 13,
+          "group_3": 7,
+          "group_4": 14,
+          "group_5": 0,
+          "group_6": 5
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 53,
+          "group_1": 48,
+          "group_2": 62,
+          "group_3": 33,
+          "group_4": 67,
+          "group_5": 0,
+          "group_6": 24
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 3,
+          "group_1": 6,
+          "group_2": 5,
+          "group_3": 13,
+          "group_4": 0,
+          "group_5": 3
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 100000000000000000000001,
+          "group_1": 200000000000000000000003,
+          "group_2": 166666666666666666666669,
+          "group_3": 433333333333333333333339,
+          "group_4": 0,
+          "group_5": 100000000000000000000001
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 14,
+          "group_1": 12,
+          "group_2": 6
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 3,
+          "group_1": 3,
+          "group_2": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 2,
+          "group_1": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 666666666666666666666675,
+          "group_1": 333333333333333333333338
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 10,
+          "group_1": 15
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 400000000000000000000005,
+          "group_1": 600000000000000000000008
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 11,
+          "group_1": 7
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 4,
+          "group_1": 3
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 16
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 100
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 15,
+          "group_1": 13,
+          "group_2": 9,
+          "group_3": 10,
+          "group_4": 16,
+          "group_5": 16,
+          "group_6": 1,
+          "group_7": 11
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 1,
+          "group_5": 0,
+          "group_6": 0,
+          "group_7": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 2361,
+        "weights": {
+          "group_0": 8,
+          "group_1": 5,
+          "group_2": 6
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 994,
+          "group_1": 621,
+          "group_2": 746
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 10,
+          "group_1": 11,
+          "group_2": 15,
+          "group_3": 3
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 1,
+          "group_3": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 211,
+        "weights": {
+          "group_0": 8,
+          "group_1": 14,
+          "group_2": 3,
+          "group_3": 8
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 51,
+          "group_1": 90,
+          "group_2": 19,
+          "group_3": 51
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 0,
+          "group_1": 11,
+          "group_2": 10,
+          "group_3": 3,
+          "group_4": 11,
+          "group_5": 14
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 0,
+          "group_5": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 10,
+          "group_1": 13,
+          "group_2": 3,
+          "group_3": 16,
+          "group_4": 7,
+          "group_5": 8,
+          "group_6": 7,
+          "group_7": 8
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 14,
+          "group_1": 18,
+          "group_2": 4,
+          "group_3": 22,
+          "group_4": 10,
+          "group_5": 11,
+          "group_6": 10,
+          "group_7": 11
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 6,
+          "group_1": 8,
+          "group_2": 12,
+          "group_3": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 1,
+          "group_3": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 16,
+          "group_1": 16,
+          "group_2": 3,
+          "group_3": 16
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 2,
+          "group_1": 2,
+          "group_2": 1,
+          "group_3": 2
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 0,
+          "group_1": 12
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 6,
+          "group_1": 9,
+          "group_2": 2
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 35,
+          "group_1": 53,
+          "group_2": 12
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 1,
+          "group_1": 0,
+          "group_2": 1,
+          "group_3": 14,
+          "group_4": 0,
+          "group_5": 1,
+          "group_6": 16
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 30303030303030303030304,
+          "group_1": 0,
+          "group_2": 30303030303030303030303,
+          "group_3": 424242424242424242424248,
+          "group_4": 0,
+          "group_5": 30303030303030303030303,
+          "group_6": 484848484848484848484855
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 12,
+          "group_1": 6
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 1,
+          "group_1": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 14,
+          "group_1": 2,
+          "group_2": 0,
+          "group_3": 13,
+          "group_4": 16,
+          "group_5": 1,
+          "group_6": 10
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 1,
+          "group_5": 0,
+          "group_6": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 16,
+          "group_1": 14,
+          "group_2": 1,
+          "group_3": 14
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 2249,
+        "weights": {
+          "group_0": 16,
+          "group_1": 14,
+          "group_2": 1,
+          "group_3": 15
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 782,
+          "group_1": 685,
+          "group_2": 49,
+          "group_3": 733
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 7,
+          "group_1": 3,
+          "group_2": 16,
+          "group_3": 0,
+          "group_4": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 26,
+          "group_1": 11,
+          "group_2": 59,
+          "group_3": 0,
+          "group_4": 4
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "group_0": 12
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 7
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 100,
+        "weights": {
+          "group_0": 16,
+          "group_1": 7,
+          "group_2": 2,
+          "group_3": 8,
+          "group_4": 12,
+          "group_5": 10,
+          "group_6": 11
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 24,
+          "group_1": 11,
+          "group_2": 3,
+          "group_3": 12,
+          "group_4": 18,
+          "group_5": 15,
+          "group_6": 17
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 12,
+          "group_1": 16,
+          "group_2": 16,
+          "group_3": 1,
+          "group_4": 13
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 206896551724137931034485,
+          "group_1": 275862068965517241379314,
+          "group_2": 275862068965517241379314,
+          "group_3": 17241379310344827586207,
+          "group_4": 224137931034482758620693
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 705,
+        "weights": {
+          "group_0": 9,
+          "group_1": 4,
+          "group_2": 3,
+          "group_3": 0
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 397,
+          "group_1": 176,
+          "group_2": 132,
+          "group_3": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1,
+        "weights": {
+          "group_0": 1,
+          "group_1": 5,
+          "group_2": 3,
+          "group_3": 9,
+          "group_4": 9,
+          "group_5": 10
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 0,
+          "group_5": 1
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000013,
+        "weights": {
+          "group_0": 8
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 1000000000000000000000013
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 3
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 0,
+        "weights": {
+          "group_0": 16,
+          "group_1": 5,
+          "group_2": 1,
+          "group_3": 14,
+          "group_4": 11,
+          "group_5": 2,
+          "group_6": 15
+        }
+      },
+      "expected": {
+        "allocations": {
+          "group_0": 0,
+          "group_1": 0,
+          "group_2": 0,
+          "group_3": 0,
+          "group_4": 0,
+          "group_5": 0,
+          "group_6": 0
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 7,
+        "weights": {
+          "art": 1,
+          "code": 1,
+          "music": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "art": 3,
+          "code": 2,
+          "music": 2
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 1000000000000000000000000000001,
+        "weights": {
+          "z": 1,
+          "a": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "z": 500000000000000000000000000000,
+          "a": 500000000000000000000000000001
+        }
+      }
+    },
+    {
+      "input": {
+        "total": 3,
+        "weights": {
+          "a": 0,
+          "b": 1,
+          "c": 1
+        }
+      },
+      "expected": {
+        "allocations": {
+          "a": 0,
+          "b": 2,
+          "c": 1
+        }
+      }
+    },
+    {
+      "input": null,
+      "raises": "ValueError"
+    },
+    {
+      "input": {},
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": true,
+        "weights": {
+          "a": 1
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": -1,
+        "weights": {
+          "a": 1
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {}
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {
+          "a": 0
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {
+          "": 1
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {
+          "a": true
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {
+          "a": 1.5
+        }
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "total": 2,
+        "weights": {
+          "a": 1
+        },
+        "extra": 1
+      },
+      "raises": "ValueError"
+    }
+  ],
+  "intervals": [
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_5",
+            "start": 3,
+            "end": 7,
+            "value": 0
+          },
+          {
+            "id": "job_0",
+            "start": -3,
+            "end": 2,
+            "value": 1
+          },
+          {
+            "id": "job_2",
+            "start": -2,
+            "end": -1,
+            "value": 4
+          },
+          {
+            "id": "job_3",
+            "start": -3,
+            "end": -1,
+            "value": 9
+          },
+          {
+            "id": "job_1",
+            "start": 0,
+            "end": 2,
+            "value": 12
+          },
+          {
+            "id": "job_4",
+            "start": -2,
+            "end": 0,
+            "value": 7
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3"
+        ],
+        "value": 21
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -3,
+            "end": 2,
+            "value": 6
+          },
+          {
+            "id": "job_1",
+            "start": 0,
+            "end": 3,
+            "value": 10
+          },
+          {
+            "id": "job_2",
+            "start": -1,
+            "end": 4,
+            "value": 1
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1"
+        ],
+        "value": 10
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": -1,
+            "end": 4,
+            "value": 6
+          },
+          {
+            "id": "job_3",
+            "start": 2,
+            "end": 6,
+            "value": 10
+          },
+          {
+            "id": "job_0",
+            "start": 2,
+            "end": 4,
+            "value": 12
+          },
+          {
+            "id": "job_5",
+            "start": 7,
+            "end": 8,
+            "value": 10
+          },
+          {
+            "id": "job_6",
+            "start": 7,
+            "end": 10,
+            "value": 7
+          },
+          {
+            "id": "job_1",
+            "start": 3,
+            "end": 7,
+            "value": 7
+          },
+          {
+            "id": "job_2",
+            "start": -4,
+            "end": 1,
+            "value": 9
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_2",
+          "job_5"
+        ],
+        "value": 31
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": 5,
+            "end": 8,
+            "value": 5
+          },
+          {
+            "id": "job_2",
+            "start": 1,
+            "end": 4,
+            "value": 7
+          },
+          {
+            "id": "job_0",
+            "start": 4,
+            "end": 8,
+            "value": 1
+          },
+          {
+            "id": "job_8",
+            "start": -2,
+            "end": -1,
+            "value": 5
+          },
+          {
+            "id": "job_6",
+            "start": -5,
+            "end": 0,
+            "value": 3
+          },
+          {
+            "id": "job_7",
+            "start": 9,
+            "end": 13,
+            "value": 6
+          },
+          {
+            "id": "job_1",
+            "start": 6,
+            "end": 11,
+            "value": 11
+          },
+          {
+            "id": "job_3",
+            "start": -2,
+            "end": 3,
+            "value": 4
+          },
+          {
+            "id": "job_5",
+            "start": 2,
+            "end": 6,
+            "value": 7
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_2",
+          "job_8"
+        ],
+        "value": 23
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 6,
+            "value": 8
+          },
+          {
+            "id": "job_1",
+            "start": -2,
+            "end": 0,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0"
+        ],
+        "value": 8
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": 9,
+            "end": 11,
+            "value": 11
+          },
+          {
+            "id": "job_2",
+            "start": 8,
+            "end": 12,
+            "value": 0
+          },
+          {
+            "id": "job_1",
+            "start": 7,
+            "end": 8,
+            "value": 3
+          },
+          {
+            "id": "job_3",
+            "start": 5,
+            "end": 9,
+            "value": 2
+          },
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 9,
+            "value": 7
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_4"
+        ],
+        "value": 18
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 6,
+            "end": 11,
+            "value": 1
+          },
+          {
+            "id": "job_3",
+            "start": 4,
+            "end": 5,
+            "value": 10
+          },
+          {
+            "id": "job_0",
+            "start": 1,
+            "end": 5,
+            "value": 6
+          },
+          {
+            "id": "job_1",
+            "start": 7,
+            "end": 12,
+            "value": 3
+          },
+          {
+            "id": "job_4",
+            "start": -1,
+            "end": 3,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3"
+        ],
+        "value": 13
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 0,
+            "end": 2,
+            "value": 8
+          },
+          {
+            "id": "job_1",
+            "start": 8,
+            "end": 13,
+            "value": 8
+          },
+          {
+            "id": "job_3",
+            "start": -1,
+            "end": 0,
+            "value": 6
+          },
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 8,
+            "value": 3
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_2",
+          "job_3"
+        ],
+        "value": 25
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": -1,
+            "end": 1,
+            "value": 5
+          },
+          {
+            "id": "job_0",
+            "start": 3,
+            "end": 4,
+            "value": 2
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1"
+        ],
+        "value": 7
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 10,
+            "value": 9
+          },
+          {
+            "id": "job_3",
+            "start": 1,
+            "end": 3,
+            "value": 10
+          },
+          {
+            "id": "job_2",
+            "start": 8,
+            "end": 13,
+            "value": 9
+          },
+          {
+            "id": "job_0",
+            "start": -2,
+            "end": 1,
+            "value": 9
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_3"
+        ],
+        "value": 28
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 3,
+            "end": 6,
+            "value": 0
+          },
+          {
+            "id": "job_7",
+            "start": -2,
+            "end": 1,
+            "value": 8
+          },
+          {
+            "id": "job_6",
+            "start": -1,
+            "end": 2,
+            "value": 9
+          },
+          {
+            "id": "job_4",
+            "start": -2,
+            "end": 0,
+            "value": 9
+          },
+          {
+            "id": "job_3",
+            "start": -4,
+            "end": -1,
+            "value": 8
+          },
+          {
+            "id": "job_5",
+            "start": 4,
+            "end": 5,
+            "value": 0
+          },
+          {
+            "id": "job_0",
+            "start": 6,
+            "end": 11,
+            "value": 0
+          },
+          {
+            "id": "job_1",
+            "start": 3,
+            "end": 5,
+            "value": 10
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3",
+          "job_6"
+        ],
+        "value": 27
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 0,
+            "end": 3,
+            "value": 5
+          },
+          {
+            "id": "job_1",
+            "start": 6,
+            "end": 8,
+            "value": 4
+          },
+          {
+            "id": "job_3",
+            "start": -2,
+            "end": 1,
+            "value": 7
+          },
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 6,
+            "value": 6
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_3"
+        ],
+        "value": 17
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_6",
+            "start": 4,
+            "end": 6,
+            "value": 9
+          },
+          {
+            "id": "job_5",
+            "start": -5,
+            "end": 0,
+            "value": 4
+          },
+          {
+            "id": "job_4",
+            "start": 2,
+            "end": 5,
+            "value": 2
+          },
+          {
+            "id": "job_7",
+            "start": 4,
+            "end": 8,
+            "value": 5
+          },
+          {
+            "id": "job_3",
+            "start": 0,
+            "end": 4,
+            "value": 8
+          },
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 10,
+            "value": 12
+          },
+          {
+            "id": "job_2",
+            "start": -1,
+            "end": 2,
+            "value": 2
+          },
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 14,
+            "value": 12
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3",
+          "job_5",
+          "job_6"
+        ],
+        "value": 33
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -5,
+            "end": 0,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": 2,
+            "end": 7,
+            "value": 10
+          },
+          {
+            "id": "job_2",
+            "start": 6,
+            "end": 9,
+            "value": 2
+          },
+          {
+            "id": "job_4",
+            "start": 0,
+            "end": 1,
+            "value": 4
+          },
+          {
+            "id": "job_0",
+            "start": 9,
+            "end": 13,
+            "value": 2
+          },
+          {
+            "id": "job_3",
+            "start": -1,
+            "end": 1,
+            "value": 10
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_3"
+        ],
+        "value": 22
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -5,
+            "end": -3,
+            "value": 9
+          },
+          {
+            "id": "job_7",
+            "start": 2,
+            "end": 4,
+            "value": 12
+          },
+          {
+            "id": "job_5",
+            "start": 2,
+            "end": 7,
+            "value": 4
+          },
+          {
+            "id": "job_6",
+            "start": 1,
+            "end": 3,
+            "value": 10
+          },
+          {
+            "id": "job_3",
+            "start": -5,
+            "end": -4,
+            "value": 7
+          },
+          {
+            "id": "job_8",
+            "start": 5,
+            "end": 9,
+            "value": 5
+          },
+          {
+            "id": "job_4",
+            "start": -1,
+            "end": 2,
+            "value": 5
+          },
+          {
+            "id": "job_2",
+            "start": 7,
+            "end": 10,
+            "value": 10
+          },
+          {
+            "id": "job_1",
+            "start": 0,
+            "end": 5,
+            "value": 9
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_2",
+          "job_4",
+          "job_7"
+        ],
+        "value": 36
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 9,
+            "end": 11,
+            "value": 11
+          },
+          {
+            "id": "job_1",
+            "start": 2,
+            "end": 6,
+            "value": 10
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 2,
+            "value": 1
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_2"
+        ],
+        "value": 22
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": 2,
+            "end": 3,
+            "value": 0
+          },
+          {
+            "id": "job_3",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "job_5",
+            "start": -2,
+            "end": 0,
+            "value": 9
+          },
+          {
+            "id": "job_4",
+            "start": -5,
+            "end": -2,
+            "value": 9
+          },
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 13,
+            "value": 1
+          },
+          {
+            "id": "job_6",
+            "start": 2,
+            "end": 3,
+            "value": 5
+          },
+          {
+            "id": "job_2",
+            "start": 5,
+            "end": 9,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3",
+          "job_4",
+          "job_5",
+          "job_6"
+        ],
+        "value": 25
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -5,
+            "end": -3,
+            "value": 7
+          },
+          {
+            "id": "job_4",
+            "start": 7,
+            "end": 12,
+            "value": 4
+          },
+          {
+            "id": "job_2",
+            "start": -1,
+            "end": 1,
+            "value": 2
+          },
+          {
+            "id": "job_1",
+            "start": 1,
+            "end": 6,
+            "value": 6
+          },
+          {
+            "id": "job_3",
+            "start": 3,
+            "end": 5,
+            "value": 12
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_2",
+          "job_3",
+          "job_4"
+        ],
+        "value": 25
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": -4,
+            "end": -3,
+            "value": 11
+          },
+          {
+            "id": "job_7",
+            "start": 4,
+            "end": 7,
+            "value": 12
+          },
+          {
+            "id": "job_6",
+            "start": 7,
+            "end": 8,
+            "value": 12
+          },
+          {
+            "id": "job_0",
+            "start": -2,
+            "end": 3,
+            "value": 9
+          },
+          {
+            "id": "job_8",
+            "start": 6,
+            "end": 8,
+            "value": 6
+          },
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 13,
+            "value": 3
+          },
+          {
+            "id": "job_2",
+            "start": 3,
+            "end": 5,
+            "value": 9
+          },
+          {
+            "id": "job_3",
+            "start": -2,
+            "end": 3,
+            "value": 10
+          },
+          {
+            "id": "job_5",
+            "start": -5,
+            "end": -2,
+            "value": 6
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3",
+          "job_4",
+          "job_6",
+          "job_7"
+        ],
+        "value": 48
+      }
+    },
+    {
+      "input": {
+        "jobs": []
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_3",
+            "start": 4,
+            "end": 5,
+            "value": 0
+          },
+          {
+            "id": "job_5",
+            "start": 6,
+            "end": 11,
+            "value": 2
+          },
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 13,
+            "value": 6
+          },
+          {
+            "id": "job_6",
+            "start": -4,
+            "end": -2,
+            "value": 8
+          },
+          {
+            "id": "job_4",
+            "start": -3,
+            "end": -1,
+            "value": 7
+          },
+          {
+            "id": "job_2",
+            "start": 4,
+            "end": 9,
+            "value": 6
+          },
+          {
+            "id": "job_0",
+            "start": -1,
+            "end": 1,
+            "value": 7
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_2",
+          "job_6"
+        ],
+        "value": 27
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": 2,
+            "end": 4,
+            "value": 2
+          },
+          {
+            "id": "job_4",
+            "start": -3,
+            "end": -1,
+            "value": 11
+          },
+          {
+            "id": "job_1",
+            "start": -2,
+            "end": 3,
+            "value": 1
+          },
+          {
+            "id": "job_3",
+            "start": 5,
+            "end": 7,
+            "value": 1
+          },
+          {
+            "id": "job_2",
+            "start": 8,
+            "end": 10,
+            "value": 8
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_2",
+          "job_3",
+          "job_4"
+        ],
+        "value": 22
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": -3,
+            "end": 0,
+            "value": 0
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 1,
+            "value": 2
+          },
+          {
+            "id": "job_3",
+            "start": 9,
+            "end": 10,
+            "value": 8
+          },
+          {
+            "id": "job_2",
+            "start": 0,
+            "end": 1,
+            "value": 11
+          },
+          {
+            "id": "job_1",
+            "start": -1,
+            "end": 3,
+            "value": 11
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3"
+        ],
+        "value": 19
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": 4,
+            "end": 7,
+            "value": 0
+          },
+          {
+            "id": "job_3",
+            "start": 6,
+            "end": 11,
+            "value": 1
+          },
+          {
+            "id": "job_1",
+            "start": -5,
+            "end": -1,
+            "value": 8
+          },
+          {
+            "id": "job_2",
+            "start": 7,
+            "end": 9,
+            "value": 5
+          },
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 7,
+            "value": 5
+          },
+          {
+            "id": "job_5",
+            "start": 7,
+            "end": 8,
+            "value": 1
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_2"
+        ],
+        "value": 18
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 8,
+            "value": 12
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0"
+        ],
+        "value": 12
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": 5,
+            "end": 9,
+            "value": 3
+          },
+          {
+            "id": "job_3",
+            "start": 8,
+            "end": 13,
+            "value": 5
+          },
+          {
+            "id": "job_4",
+            "start": -2,
+            "end": 0,
+            "value": 9
+          },
+          {
+            "id": "job_1",
+            "start": 6,
+            "end": 8,
+            "value": 0
+          },
+          {
+            "id": "job_2",
+            "start": 6,
+            "end": 9,
+            "value": 4
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_3",
+          "job_4"
+        ],
+        "value": 14
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": 4,
+            "end": 8,
+            "value": 12
+          },
+          {
+            "id": "job_8",
+            "start": 6,
+            "end": 10,
+            "value": 11
+          },
+          {
+            "id": "job_6",
+            "start": -5,
+            "end": 0,
+            "value": 8
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 2,
+            "value": 6
+          },
+          {
+            "id": "job_7",
+            "start": 6,
+            "end": 11,
+            "value": 0
+          },
+          {
+            "id": "job_4",
+            "start": -5,
+            "end": -3,
+            "value": 6
+          },
+          {
+            "id": "job_3",
+            "start": 0,
+            "end": 4,
+            "value": 7
+          },
+          {
+            "id": "job_5",
+            "start": -3,
+            "end": -1,
+            "value": 11
+          },
+          {
+            "id": "job_2",
+            "start": 3,
+            "end": 7,
+            "value": 1
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_3",
+          "job_4",
+          "job_5"
+        ],
+        "value": 36
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -1,
+            "end": 1,
+            "value": 9
+          },
+          {
+            "id": "job_1",
+            "start": -1,
+            "end": 4,
+            "value": 4
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0"
+        ],
+        "value": 9
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": -5,
+            "end": -3,
+            "value": 3
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 3,
+            "value": 5
+          },
+          {
+            "id": "job_5",
+            "start": -1,
+            "end": 4,
+            "value": 9
+          },
+          {
+            "id": "job_4",
+            "start": 7,
+            "end": 12,
+            "value": 0
+          },
+          {
+            "id": "job_1",
+            "start": -1,
+            "end": 4,
+            "value": 12
+          },
+          {
+            "id": "job_3",
+            "start": 2,
+            "end": 7,
+            "value": 11
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_2"
+        ],
+        "value": 15
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -2,
+            "end": 0,
+            "value": 12
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0"
+        ],
+        "value": 12
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_7",
+            "start": -1,
+            "end": 0,
+            "value": 3
+          },
+          {
+            "id": "job_1",
+            "start": -4,
+            "end": 1,
+            "value": 12
+          },
+          {
+            "id": "job_3",
+            "start": 2,
+            "end": 6,
+            "value": 8
+          },
+          {
+            "id": "job_5",
+            "start": 2,
+            "end": 4,
+            "value": 12
+          },
+          {
+            "id": "job_2",
+            "start": -5,
+            "end": -3,
+            "value": 7
+          },
+          {
+            "id": "job_0",
+            "start": 1,
+            "end": 2,
+            "value": 7
+          },
+          {
+            "id": "job_4",
+            "start": 6,
+            "end": 8,
+            "value": 7
+          },
+          {
+            "id": "job_6",
+            "start": 3,
+            "end": 7,
+            "value": 2
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_4",
+          "job_5"
+        ],
+        "value": 38
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": 2,
+            "end": 6,
+            "value": 4
+          },
+          {
+            "id": "job_2",
+            "start": -2,
+            "end": 1,
+            "value": 11
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 1,
+            "value": 8
+          },
+          {
+            "id": "job_3",
+            "start": 5,
+            "end": 7,
+            "value": 1
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_2"
+        ],
+        "value": 15
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_0",
+            "start": -3,
+            "end": 1,
+            "value": 9
+          },
+          {
+            "id": "job_1",
+            "start": 6,
+            "end": 7,
+            "value": 2
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1"
+        ],
+        "value": 11
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_3",
+            "start": 7,
+            "end": 8,
+            "value": 5
+          },
+          {
+            "id": "job_2",
+            "start": -2,
+            "end": -1,
+            "value": 4
+          },
+          {
+            "id": "job_0",
+            "start": 9,
+            "end": 14,
+            "value": 10
+          },
+          {
+            "id": "job_1",
+            "start": 6,
+            "end": 7,
+            "value": 2
+          },
+          {
+            "id": "job_7",
+            "start": 3,
+            "end": 5,
+            "value": 7
+          },
+          {
+            "id": "job_6",
+            "start": 6,
+            "end": 10,
+            "value": 11
+          },
+          {
+            "id": "job_4",
+            "start": 9,
+            "end": 13,
+            "value": 1
+          },
+          {
+            "id": "job_5",
+            "start": 3,
+            "end": 8,
+            "value": 4
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1",
+          "job_2",
+          "job_3",
+          "job_7"
+        ],
+        "value": 28
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": -4,
+            "end": -3,
+            "value": 0
+          },
+          {
+            "id": "job_0",
+            "start": 8,
+            "end": 12,
+            "value": 9
+          },
+          {
+            "id": "job_8",
+            "start": 6,
+            "end": 10,
+            "value": 8
+          },
+          {
+            "id": "job_2",
+            "start": -2,
+            "end": 2,
+            "value": 0
+          },
+          {
+            "id": "job_6",
+            "start": -1,
+            "end": 4,
+            "value": 6
+          },
+          {
+            "id": "job_3",
+            "start": 4,
+            "end": 8,
+            "value": 12
+          },
+          {
+            "id": "job_5",
+            "start": 7,
+            "end": 12,
+            "value": 5
+          },
+          {
+            "id": "job_7",
+            "start": 3,
+            "end": 4,
+            "value": 6
+          },
+          {
+            "id": "job_1",
+            "start": 9,
+            "end": 13,
+            "value": 8
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_3",
+          "job_6"
+        ],
+        "value": 27
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_2",
+            "start": 8,
+            "end": 9,
+            "value": 1
+          },
+          {
+            "id": "job_1",
+            "start": 1,
+            "end": 2,
+            "value": 1
+          },
+          {
+            "id": "job_0",
+            "start": 6,
+            "end": 7,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_2"
+        ],
+        "value": 2
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_1",
+            "start": 5,
+            "end": 7,
+            "value": 8
+          },
+          {
+            "id": "job_0",
+            "start": -2,
+            "end": 0,
+            "value": 1
+          },
+          {
+            "id": "job_2",
+            "start": 2,
+            "end": 7,
+            "value": 3
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_0",
+          "job_1"
+        ],
+        "value": 9
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "job_4",
+            "start": 9,
+            "end": 13,
+            "value": 1
+          },
+          {
+            "id": "job_5",
+            "start": 3,
+            "end": 5,
+            "value": 5
+          },
+          {
+            "id": "job_2",
+            "start": 0,
+            "end": 3,
+            "value": 8
+          },
+          {
+            "id": "job_1",
+            "start": 8,
+            "end": 11,
+            "value": 11
+          },
+          {
+            "id": "job_8",
+            "start": 2,
+            "end": 3,
+            "value": 10
+          },
+          {
+            "id": "job_6",
+            "start": 6,
+            "end": 10,
+            "value": 1
+          },
+          {
+            "id": "job_7",
+            "start": 2,
+            "end": 7,
+            "value": 8
+          },
+          {
+            "id": "job_0",
+            "start": 0,
+            "end": 3,
+            "value": 4
+          },
+          {
+            "id": "job_3",
+            "start": 1,
+            "end": 4,
+            "value": 10
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "job_1",
+          "job_5",
+          "job_8"
+        ],
+        "value": 26
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "a",
+            "start": 0,
+            "end": 2,
+            "value": 5
+          },
+          {
+            "id": "b",
+            "start": 2,
+            "end": 4,
+            "value": 5
+          },
+          {
+            "id": "c",
+            "start": 0,
+            "end": 4,
+            "value": 10
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "c"
+        ],
+        "value": 10
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "z",
+            "start": -2,
+            "end": 1,
+            "value": 8
+          },
+          {
+            "id": "a",
+            "start": -2,
+            "end": 1,
+            "value": 8
+          }
+        ]
+      },
+      "expected": {
+        "selected": [
+          "a"
+        ],
+        "value": 8
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "zero",
+            "start": 0,
+            "end": 1,
+            "value": 0
+          }
+        ]
+      },
+      "expected": {
+        "selected": [],
+        "value": 0
+      }
+    },
+    {
+      "input": null,
+      "raises": "ValueError"
+    },
+    {
+      "input": {},
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": null
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "x",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "x",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "x",
+            "start": true,
+            "end": 1,
+            "value": 1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "x",
+            "start": 0,
+            "end": 0,
+            "value": 1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "x",
+            "start": 0,
+            "end": 1,
+            "value": -1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "x",
+            "start": 0,
+            "end": 1,
+            "value": 1,
+            "extra": 0
+          }
+        ]
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [],
+        "extra": 0
+      },
+      "raises": "ValueError"
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "id": "0",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "1",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "2",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "3",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "4",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "5",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "6",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "7",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "8",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "9",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "10",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "11",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "12",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "13",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          },
+          {
+            "id": "14",
+            "start": 0,
+            "end": 1,
+            "value": 1
+          }
+        ]
+      },
+      "raises": "ValueError"
+    }
+  ]
+}

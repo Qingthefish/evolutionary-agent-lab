@@ -1,0 +1,113 @@
+"""Workshop-kit proportional allocation library (largest-remainder / Hare-Niemeyer).
+
+Public API
+----------
+solve(payload) -> {"allocations": {label: int_count}}
+
+``payload``
+    A dict with EXACTLY two keys:
+
+    * ``"total"``   -- a nonnegative integer. ``bool`` is REJECTED even though
+      ``isinstance(True, int)`` is ``True``; booleans are not treated as
+      integers by this API.
+    * ``"weights"`` -- a nonempty ``dict`` mapping nonempty ``str`` labels to
+      nonnegative integer weights (``bool`` values are rejected as well). The
+      weights must have a strictly positive sum.
+
+Validation
+----------
+Any contract violation raises ``ValueError``, including:
+
+    * ``payload`` not being a ``dict``;
+    * missing or extra keys (the key set must be exactly ``{"total", "weights"}``);
+    * ``"total"`` not an int, a ``bool``, or negative;
+    * ``"weights"`` not a ``dict``, or an empty ``dict``;
+    * a label that is not a ``str`` or is the empty string;
+    * a weight that is not an int, is a ``bool``, or is negative;
+    * a non-positive total weight sum.
+
+Rounding (exact integer arithmetic only, no floating point)
+-----------------------------------------------------------
+Let ``S = sum(weights)``.  For every label ``i`` the exact rational quota is
+``total * w_i / S``.  Its integer part is ``(total * w_i) // S`` and its
+remainder is ``(total * w_i) % S``.  Every count starts at the floor.  The
+``remaining = total - sum(floors)`` leftover units are then handed out one at a
+time to the labels sorted by descending remainder, breaking ties by ascending
+Python string order of the labels.
+
+Because all arithmetic uses Python's arbitrary-precision integers, the result
+is exact for arbitrarily large totals and weights, the overall total is
+conserved exactly (including ``total == 0`` and zero individual weights), and
+zero-weight labels never receive a unit.  The input payload and its nested dict
+are never mutated, and no sample answers are hardcoded.
+
+Example
+-------
+>>> solve({"total": 7, "weights": {"art": 1, "code": 1, "music": 1}})
+{'allocations': {'art': 3, 'code': 2, 'music': 2}}
+"""
+
+__all__ = ["solve"]
+
+_KEYS = {"total", "weights"}
+
+
+def _is_int(value):
+    """True only for genuine integers (``bool`` is deliberately excluded)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def solve(payload):
+    """Allocate ``total`` whole units across weighted labels.
+
+    See the module docstring for the full contract, validation rules and the
+    exact largest-remainder rounding procedure.  Raises ``ValueError`` on any
+    violation of the input contract.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("payload must be a dict")
+    if set(payload.keys()) != _KEYS:
+        raise ValueError("payload must have exactly the keys 'total' and 'weights'")
+
+    total = payload["total"]
+    if not _is_int(total):
+        raise ValueError("'total' must be an integer (bool is not accepted)")
+    if total < 0:
+        raise ValueError("'total' must be nonnegative")
+
+    weights = payload["weights"]
+    if not isinstance(weights, dict):
+        raise ValueError("'weights' must be a dict")
+    if not weights:
+        raise ValueError("'weights' must be a nonempty dict")
+
+    # Validate without touching the caller's dict; copy the values we need.
+    clean = {}
+    for label, weight in weights.items():
+        if not isinstance(label, str) or label == "":
+            raise ValueError("every label must be a nonempty string")
+        if not _is_int(weight):
+            raise ValueError("every weight must be an integer (bool is not accepted)")
+        if weight < 0:
+            raise ValueError("every weight must be nonnegative")
+        clean[label] = weight
+
+    denominator = sum(clean.values())
+    if denominator <= 0:
+        raise ValueError("the sum of the weights must be positive")
+
+    counts = {}
+    remainders = {}
+    for label, weight in clean.items():
+        product = total * weight
+        counts[label] = product // denominator
+        remainders[label] = product % denominator
+
+    remaining = total - sum(counts.values())
+
+    # Descending remainder, ties by ascending Python string order of the label.
+    order = sorted(clean, key=lambda label: (-remainders[label], label))
+    for index in range(remaining):
+        counts[order[index]] += 1
+
+    return {"allocations": counts}
