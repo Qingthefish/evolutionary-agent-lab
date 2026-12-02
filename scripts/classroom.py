@@ -189,7 +189,7 @@ def official(config,directory):
             tasks=status['tasks']
             for t in tasks:print('第%s题：%s  %s'%(t['sequence'],t['state'],t.get('root','')))
             current=next((t for t in tasks if t['state'] not in TERMINAL and t['state']!='not_posted'),None)
-            print('r 继续运行  v 检查/验收  a 回答/决定  u 网络中断后重发  n 发布同组下一题  e 导出  q 返回')
+            print('r 继续运行  v 检查/验收  a 回答/决定  u 中断后重发  n 发布同组下一题  e 导出  q 返回')
             choice=input('操作：').strip().lower()
             if choice=='q':return
             if choice=='e':
@@ -247,9 +247,10 @@ def official(config,directory):
                 # One counted resend per explicit confirmation; nothing is retried automatically.
                 value=call('agent_lab.evaluation.official_live',[*prefix,'preflight',*backend],d,config)
                 stuck=list(dict.fromkeys(n['task'] for n in value.get('needs',[])
-                    if 'provider_uncertain' in {n.get('runner_state'),n.get('kind')}))
-                if not stuck:print('没有因网络中断而停住的任务。');continue
-                print('因网络或服务中断停住的任务：',' '.join(stuck))
+                    if {'provider_uncertain','calling'} & {n.get('runner_state'),n.get('kind')}))
+                if not stuck:print('没有因网络中断或关闭窗口而停住的任务。');continue
+                print('因网络/服务中断或运行中关闭窗口而停住的任务：',' '.join(stuck))
+                print('若是关闭了窗口：先确认旧窗口已经关掉、没有别的窗口在运行同一现场。')
                 print('该次请求可能已被服务处理且计费；重发会再计一次请求，不会重放已执行的工具效果。')
                 task=input('确认重发的 task ID（空行取消）：').strip()
                 if task not in stuck:continue
@@ -308,12 +309,43 @@ def export_text(config,directory):
     finally:center.close()
     return output
 
-def doctor(config):
-    return {'python':sys.version.split()[0],'interface_installed':importlib.util.find_spec('textual') is not None,
+def api_reachable(config,*,timeout=10):
+    """Reach the course HKGAI service without a model request (proposed 2026-11-29).
+
+    Lists models at the fixed endpoint's /models path with the course key: it confirms DNS, the
+    network route (a blocked VPN exit fails here) and the key, and generates nothing. It does not
+    prove that a long generation will succeed. Never prints the key or response body."""
+    import ssl,time,urllib.error,urllib.request
+    from agent_lab.hkgai import HKGAIHTTP
+    key=credential(config,required=False)
+    if not key:return {'ok':False,'detail':'course key unavailable'}
+    url=HKGAIHTTP.endpoint.rsplit('/chat/completions',1)[0]+'/models'
+    started=time.monotonic()
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,req,fp,code,msg,headers,newurl):
+            return None
+    client=urllib.request.build_opener(NoRedirect(),
+        urllib.request.HTTPSHandler(context=ssl.create_default_context()))
+    try:
+        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key}),
+                         timeout=timeout) as response:
+            status=response.status
+    except urllib.error.HTTPError as error:status=error.code
+    except (OSError,ValueError) as error:
+        return {'ok':False,'detail':type(error).__name__,'seconds':round(time.monotonic()-started,1)}
+    return {'ok':status==200,'http_status':status,'seconds':round(time.monotonic()-started,1),
+            **({} if status==200 else {'detail':'key refused' if status in (401,403) else 'unexpected response'})}
+
+def doctor(config,*,network=False):
+    """Zero model requests. With network=True (menu 5 / doctor command) also reach the service."""
+    report={'python':sys.version.split()[0],'interface_installed':importlib.util.find_spec('textual') is not None,
         'course_key_available':bool(credential(config,required=False)),
         'docker_socket_present':Path(config['docker_host'][7:]).is_socket(),
         'model':config['model'],'new_model_requests':0,
-        'not_tested':['Actual API availability','Wednesday task package and timing','Unknown task correctness']}
+        'not_tested':['A long generation succeeding at presentation time','Wednesday task package and timing',
+                      'Unknown task correctness']}
+    if network:report['hkgai_reachable']=api_reachable(config)
+    return report
 
 def drag_path(prompt):
     parts=shlex.split(input(prompt).strip())
@@ -326,7 +358,7 @@ def menu(config):
         try:
             choice=input('选择：').strip()
             if choice=='q':return
-            if choice=='5':print(json.dumps(doctor(config),ensure_ascii=False,indent=2));continue
+            if choice=='5':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2));continue
             if choice=='1':
                 print('仅用于老师没有指定角色的题目；请把原题保存为 UTF-8 TXT/MD。')
                 goal=drag_path('把题目文件拖进窗口，按回车：');inputs=[]
@@ -352,7 +384,7 @@ def main():
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
     a=p.parse_args();config=settings(a.settings)
     if a.action=='menu':menu(config)
-    elif a.action=='doctor':print(json.dumps(doctor(config),ensure_ascii=False,indent=2))
+    elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':
         if not a.goal_file:p.error('text 需要 --goal-file')
         print(import_text(config,a.goal_file,a.input,directory=a.directory))

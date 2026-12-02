@@ -221,10 +221,16 @@ class TasksPane(Pane):
                 accept = feedback.strip().lower() == "accept"
                 self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback),
                                      success="Review recorded")
+            try:
+                missing = self.controller.proposal_warnings(task)["mentioned_files_missing"]
+            except Exception:
+                missing = []
+            warning = ("\n\nNote: the proposal summary mentions files this task does not hold: "
+                       + ", ".join(missing) + ". Check them in Artifacts before accepting." if missing else "")
             self.app.push_screen(TextPromptScreen(
                 "Trusted human review",
                 "Type 'accept' to record a passing human review check, or describe what is wrong to return "
-                "the proposal for repair. Only use this for proposals awaiting independent verification.",
+                "the proposal for repair. Only use this for proposals awaiting independent verification." + warning,
                 placeholder="accept  |  feedback for repair"), decided)
         elif event.button.id == "task-resend":
             def resend(reason):
@@ -234,7 +240,8 @@ class TasksPane(Pane):
                                      success="One counted resend released")
             self.app.push_screen(TextPromptScreen(
                 "Resend after a provider failure?",
-                "Only for a task stopped by a network or HTTP 5xx failure (provider_uncertain). The failed request "
+                "Only for a task stopped by a network or HTTP 5xx failure (provider_uncertain), or one left awaiting "
+                "the model when a previous window was closed (calling; close any other window first). The failed request "
                 "may already have been processed and billed; a resend counts as a new request and never replays tool "
                 "effects. Type the reason (for example: HTTP 504, network restored) to resend and continue.",
                 placeholder="reason for this one resend"), resend)

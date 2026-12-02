@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass
 import hashlib
 import json
 import math
+import re
 
 from .core import WorkflowError
 from .deepseek import DeepSeekClient, DeepSeekHTTP, ProviderError, TruncatedCompletion
@@ -100,6 +101,27 @@ REPEAT_NOTICE = ("Your last turns produced the same outcome each time. Repeating
                  "check what actually exists (for example list_files), use a different approach, or hand the work "
                  "to a role that can do it. Further identical outcomes end your work turns early.")
 # With the protocol, cut-off replies in a row before the finish window is forced. Live Securities Task 2
+_MENTIONED_FILE = re.compile(
+    r"(?<![\w/.:-])((?:[\w-]+/)*[\w.-]+\.(?:md|markdown|txt|py|html?|json|csv|tsv|js|ts|css|ya?ml|toml|ini|sql|sh))\b",
+    re.IGNORECASE)
+
+
+def mentioned_missing_files(summary, paths, limit=20):
+    """File names a proposal summary mentions that this task does not hold (proposed 2026-11-29).
+
+    A rehearsal coordinator's summary pointed to DELIVERY-SUMMARY.md, which it never wrote; only
+    the human review noticed. Disclosed to the reviewer; it never blocks or decides a proposal.
+    A mention matches a held file by full path or by file name.
+    """
+    held = set(paths) | {path.rsplit("/", 1)[-1] for path in paths}
+    missing = []
+    for match in _MENTIONED_FILE.findall(summary or ""):
+        name = match.strip("./")
+        if name and name not in held and name.rsplit("/", 1)[-1] not in held and name not in missing:
+            missing.append(name)
+    return missing[:limit]
+
+
 # (2026-11-21): forcing after two removed the write-in-parts recovery with 19 requests left.
 FORCE_AFTER_CUTOFFS = 3
 
@@ -410,6 +432,31 @@ class TaskRunner:
             self.workflow.db.execute("UPDATE runner_sessions SET status='ready' WHERE task=?", (self.task,))
             self.workflow._event(self.task, self.actor, "provider_resend_released", {
                 "after_attempt": session["attempts"], "reason": reason, "automatic_retry": False})
+        return self.status()
+
+    def reconcile_interrupted_call(self, reason):
+        """Trusted operator only, after confirming the controlling process stopped while awaiting the provider.
+
+        Proposed 2026-11-29: closing the console window during a model request left the task
+        'calling' with no recovery but a new goal. No tool of that reply was released, so the
+        state is the same as a transport failure: the attempt stays counted with unknown usage
+        and the task becomes provider_uncertain, where an explicit resend is possible.
+        """
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 4096:
+            raise RunnerError("Provide a concrete bounded operator reason")
+        with self.workflow._transaction():
+            session = self._session()
+            task = self.workflow.task(self.task, self.actor)
+            if session["status"] != "calling" or task["state"] != "running":
+                raise RunnerError("Only a running task interrupted while awaiting the provider can be reconciled")
+            self.workflow.db.execute(
+                "UPDATE runner_turns SET status='provider_error',error=?,ended=? WHERE task=? AND number=? AND status='calling'",
+                ("Controller stopped while awaiting the provider; usage unknown", self.workflow.clock(), self.task,
+                 session["attempts"]))
+            self.workflow.db.execute("UPDATE runner_sessions SET status='provider_uncertain' WHERE task=?", (self.task,))
+            self.workflow._event(self.task, self.actor, "provider_call_interrupted", {
+                "number": session["attempts"], "reason": reason, "request_may_have_been_processed": True,
+                "usage": "unknown", "tools_released": 0, "automatic_retry": False})
         return self.status()
 
     def abort(self, reason):
@@ -872,12 +919,18 @@ class TaskRunner:
                     'kind': 'interrupted_verification_proposal',
                     'instruction': 'Recorded tool results recovered without replay. Inspect current files and explicitly submit a new proposal; verification was not automatically re-issued.'})}], signature)
             summary = json.loads(calls[-1]['function']['arguments'])['summary']
+            try:
+                held = [f['path'] for f in self.gateway.files.list_files(self.task, self.actor)['files']]
+                missing = mentioned_missing_files(summary, held)
+            except WorkflowError:
+                missing = []
             with self.workflow._transaction():
                 session = self._session()
                 if session['status'] != 'processing' or session['attempts'] != number:
                     return self.status()
                 self.workflow._event(self.task, self.actor, 'completion_proposed', {
                     'via': 'tool', 'call_id': calls[-1]['id'], 'attempt': number, 'summary': summary,
+                    **({'mentioned_files_missing': missing} if missing else {}),
                     **({'in_finish_window': self._in_finish(), 'forced_finish': bool(self._phase.get('forced')),
                         'requests_left_after_proposal': self._phase['available'],
                         # Disclosed by the system, not the model: the reviewer sees them, and accepting is a waiver.

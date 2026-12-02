@@ -207,6 +207,17 @@ class ControlCenter:
     def task_tree(self, chat=None):
         return self.call(lambda b: b.queries.task_tree(b.human, chat=chat))
 
+    def proposal_warnings(self, task):
+        """System-observed facts about the latest proposal for the reviewer (proposed 2026-11-29)."""
+        def collect(b):
+            require_human(b.queries, b.human)
+            b.workflow.task(task, b.human)  # Enforce conversation membership before reading events.
+            row = b.workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
+                                        "ORDER BY sequence DESC LIMIT 1", (task,)).fetchone()
+            detail = json.loads(row["detail"]) if row else {}
+            return {"mentioned_files_missing": detail.get("mentioned_files_missing") or []}
+        return self.call(collect)
+
     def task_detail(self, task):
         def collect(b):
             detail = b.queries.task_detail(task, b.human)
@@ -436,7 +447,17 @@ class ControlCenter:
             scheduler = b.scheduler(b.root_of(task))
             if scheduler is None:
                 raise ControllerError("No scheduler owns this task")
-            return scheduler.runner(task).resend_after_transport_failure(reason.strip())
+            runner = scheduler.runner(task)
+            if runner.status()["runner_state"] == "calling":
+                # Proposed 2026-11-29: the window was closed while this task awaited the provider. This
+                # control center's backend thread is idle here, so a claim left on the goal belongs to the
+                # stopped process; the operator's typed reason confirms that window is closed.
+                claimed = b.workflow.db.execute("SELECT owner FROM scheduler_runs WHERE root=?",
+                                                (scheduler.root,)).fetchone()
+                if claimed and claimed["owner"] is not None:
+                    scheduler.recover_controller()
+                runner.reconcile_interrupted_call(reason.strip())
+            return runner.resend_after_transport_failure(reason.strip())
         return self._action(f"Released one counted resend for {task[:8]} (no replay)", run)
 
     def run_scenario(self, name):
