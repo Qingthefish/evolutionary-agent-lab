@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-02",
+  "scope": "Fresh Python 3.12 virtual environment against a git-archive ZIP on the same computer; no provider credential and no model generation.",
+  "archive_revision": "e662651eb38af6289b8e40856e024f182d15ebaf",
+  "accepted_main_revision": "d04faf018be8826876bcded5f77e2ae7ab77249a",
+  "identical_source_tree": true,
+  "archive_sha256": "69bb242a80318cda3ee2d64d9a12fe9cc12baf44a3b06a94f21ec58063afbd24",
+  "archive_entries": 324,
+  "commands": {
+    "passed": 16,
+    "failed": 0,
+    "blocked": 0
+  },
+  "tests": {
+    "discovered": 972,
+    "passed": 937,
+    "skipped": 35,
+    "failures": 0,
+    "errors": 0
+  },
+  "skip_reasons": [
+    "'Optional Textual UI is not installed'",
+    "'Rich is installed with the optional console UI; install requirements-tui.txt'",
+    "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'",
+    "'Set explicit Docker socket and pinned image for combined actual-tool checks'",
+    "'Textual is optional; install requirements-tui.txt to run UI checks'"
+  ],
+  "model_generation_requests": 0,
+  "git_metadata": "Not included in archive; archive revision is independently fixed by manifest. Full contribution history remains in GitHub.",
+  "limits": [
+    "Same machine, not an independent teammate reproduction.",
+    "Optional UI/container checks explicitly skipped here; separate configured engineering run passed all 972.",
+    "Not the final course submission."
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "date": "2026-12-02",
+  "scope": "Committed-source candidate packaging, current report entrance and operator documentation; no agent runtime/tool/approval policy change.",
+  "base_revision": "d04faf018be8826876bcded5f77e2ae7ab77249a",
+  "tests": {
+    "discovered": 980,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "passed": 980,
+    "skip_details": []
+  },
+  "elapsed_seconds": 160.972,
+  "actual_docker": true,
+  "headless_textual": true,
+  "synthetic_provider_transports": true,
+  "model_generation_requests": 0,
+  "log_sha256": "fb4d6c465817266adcf9cbbd3c8d42d33fba030519691840ddf264c852dc5ff1",
+  "source_sha256": {
+    "scripts/package_release.py": "c2164a6aede4650cb32515b6b54a968514376f29be466a2f16553c0bbea1e488",
+    "tests/test_release_package.py": "00daa584cf24d455028454324a61e12469818fbef232fb2580bac31b32b6a0f9"
+  },
+  "focused_packaging_checks": 8,
+  "local_references_checked": 295,
+  "local_reference_failures": 0,
+  "original_classroom_files_unchanged": 24,
+  "owner_speech_and_notes_exactly_preserved": true,
+  "limits": [
+    "Packaging integrity is not semantic validation, official test accuracy or submission.",
+    "Recognizable credential checks do not prove absence of every possible secret.",
+    "Checksum files are not a signed source attestation."
+  ]
+}

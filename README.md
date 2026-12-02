@@ -7,6 +7,16 @@ private workspaces, recorded handoffs and independently checked delivery. The
 allowed language model chooses actions; the application enforces permissions,
 execution limits, human decisions and task state.
 
+**Start here:** [Use the platform without Codex](docs/platform-operation.md)
+for task import, review and export; [report overview](docs/final-report.md#current-report-overview)
+for current results and limits; [architecture](docs/architecture.md#current-system-at-a-glance)
+for system boundaries. The dated status records below preserve earlier outcomes.
+Final instructor testing and submission remain open.
+
+The latest source-delivery regression passed **980/980 checks, zero skips**,
+including the existing container/interface checks and eight new packaging checks.
+[Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
+
 ## Supported environment and clean setup
 
 Use **Python 3.12 or newer and Git on Linux or macOS**. The controlled file broker requires POSIX directory descriptors, no-follow opens and private file permissions. Native Windows Python cannot enforce this boundary and is not supported. The core commands and tests use only the Python standard library; Textual is optional and Docker is needed only for actual isolated code execution.

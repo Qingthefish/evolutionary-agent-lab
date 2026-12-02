@@ -1,5 +1,36 @@
 # Workflow foundation: architecture and boundaries
 
+## Current system at a glance
+
+The trusted application owns identity, tool scope, task state and acceptance.
+HKGAI/DeepSeek chooses eligible actions; files, retrieved content and experience
+remain data. Source-role imports preserve the supplied team and prompts while
+granting capabilities separately. General task import, original mid-test ZIPs
+and the issued three-file single-task format use the same runtime backend.
+
+```mermaid
+flowchart TD
+    A[Operator: original task and trusted settings] --> B[Input adapter and role configuration]
+    B --> C[Persistent task tree and scheduler]
+    C --> D[HKGAI or DeepSeek action proposal]
+    D --> E[Task-bound gateway: schema, scope and limits]
+    E --> F[Private files and exact snapshot handoffs]
+    E --> G[Isolated Python or configured web and Git tools]
+    E --> H[Human question or exact-action approval]
+    F --> I[Independent checks and recorded outcomes]
+    G --> I
+    H --> C
+    I --> C
+    C --> J[Shared SQLite records: inspection, recovery and export]
+```
+
+Ordinary proposals require an applicable independent check or actual operator
+review. Critical-action grants remain separate from execution and its verified
+receipt. The operator guide explains [the interface](platform-operation.md);
+[the report overview](final-report.md#current-report-overview) distinguishes
+current engineering and live evidence from earlier fixtures and official gates.
+The detailed sections below retain the staged implementation history.
+
 ## Implemented boundary
 
 The standard-library Python package `agent_lab` owns local SQLite-backed workflow state, a controlled text-file broker, scoped candidate experience memory, explicit DeepSeek/HKGAI adapters, a model-facing tool gateway, an opt-in Docker Python executor, and a cooperative multi-agent scheduler. Its public API is called by a trusted local application. A bounded runner executes one assigned task; the scheduler advances eligible delegated tasks across configured roles. There is no server or authenticated user session. Bounded live delegation and delivery traces exist; general long-task planning/negotiation and complete mid-test delivery remain unestablished. The [README](../README.md#status) and [report](final-report.md) retain current observations and failures. Actual Python execution requires the explicit Docker backend; there is no host-code fallback. Opening the database or raw workspace paths directly bypasses application checks; protect them using normal operating-system access controls. Tests use temporary directories and demos use fresh ignored run directories.
@@ -135,7 +166,7 @@ The first authorized real smoke on 2026-10-26 used three requests against the is
 
 `ToolGateway` binds the task, agent identity, addressed human, eligible delegates, backend instances, tool allowlist, and call cap in trusted application setup. Its registered tools cover controlled text CRUD, explicit artifact handoff, child delegation, conversation messages, clarification, and candidate memory retrieval/selection. Tools absent from a role's allowlist cannot execute. Argument validation rejects missing/extra fields (including caller-supplied actor/task identity), wrong types, duplicate keys, non-finite JSON, invalid UTF-8, and oversized strings. Existing file/memory/workflow ownership checks still run at execution time. Task-bound conversation posts recheck running ownership inside the message transaction.
 
-There is no model-facing tool for success certification, human replies, approval release, actor registration, host shell execution, internet search, or unrestricted Git; the restricted Git tools are described [below](#restricted-git-tools). Model final text leaves task status unchanged. Trusted expectations and independent checks remain outside model control. A future scheduler must preserve user constraints, validate a response's calls before sequential dispatch, stop dispatch when the task pauses/terminates, and provide applicable tool results before requesting another completion. The single-task runner now performs this serial preflight/pause handling. Multiple tool proposals do not imply parallel execution or atomic batch effects; the separate scheduler chooses eligible task turns; no live-model collaboration result is established here.
+There is no model-facing tool for success certification, human replies, approval release, actor registration, host shell execution or unrestricted Git/network access. Explicitly configured roles can use bounded search/retrieval and the restricted Git tools described [below](#restricted-git-tools). Model final text leaves task status unchanged. Trusted expectations and independent checks remain outside model control. The runner and scheduler preserve user constraints, validate calls before sequential dispatch, stop dispatch when the task pauses/terminates, and provide applicable tool results before requesting another completion. Multiple tool proposals do not imply parallel execution or atomic batch effects. Offline protocol checks establish these controls; live collaboration evidence is reported separately.
 
 Every schema-valid dispatched proposal reserves a `(task, call_id)` record before effects. Reservations, including failed calls, count against the persisted task tool-call cap. Recreating a gateway cannot increase/reset that cap. A repeated ID is rejected across connections and restarts; it is not silently executed or returned as a new success. A crash after reservation can leave status `reserved` with an uncertain effect. Inspect the recorded arguments/results, file receipts, and actual artifacts before issuing any fresh proposal. Call IDs alone do not make two different proposals with different IDs equivalent or establish exactly-once effects. The gateway cap is not an LLM-call, token, total-time, storage, or monetary budget; the runner adds per-task model-attempt and reported-token thresholds, while the scheduler adds shared task-tree attempt/token/tool/time bounds. Strict monetary caps and hard deadlines beyond the isolated Python tool remain future work.
 
@@ -318,7 +349,7 @@ Historical unbound file events remain visible in raw task history and are never 
 
 `inspection.ArtifactInspector` adds one new access path: a **human member** of a task's conversation may read (never write) task-local text and offered snapshots through the broker's descriptor-anchored no-follow reads. Agents cannot use it, it cannot reach paths outside the broker root, and listings come from broker receipts, so an unrecorded disk file is not listed while a changed recorded file is flagged. Version comparison covers recorded hashes and offered-snapshot versus received-copy diffs; earlier file contents are not retained. The memory inspector is read-only and returns each candidate in its own owner/conversation/namespace scope.
 
-Offline scenarios (`offline_scenarios.py`) script only provider responses (and messages labelled `[scripted]`); scheduler reconstruction after restart uses the persisted scenario name and the same deterministic configuration. Live mode requires an explicit `LiveConfig` (DeepSeek only, explicit model, key supplied by the trusted launcher) and attaches the shared scheduler. Proposals without supported independent acceptance criteria await trusted review; there is no general semantic correctness checker. Live execution has not been validated against the real endpoint. `tui_runs` records which scheduler owns a root; a live root cannot be advanced from an offline session.
+Offline scenarios (`offline_scenarios.py`) script only provider responses (and messages labelled `[scripted]`); scheduler reconstruction after restart uses the persisted scenario name and the same deterministic configuration. Live mode requires an explicit `LiveConfig` (DeepSeek or HKGAI, explicit model, key supplied by the trusted launcher) and attaches the shared scheduler. Proposals without supported independent acceptance criteria await trusted review; there is no general semantic correctness checker. Actual HKGAI development and command-menu evidence is linked from the report; scripted interface checks remain engineering evidence. `tui_runs` records which scheduler owns a root; a live root cannot be advanced from an offline session.
 
 ## Evaluation harness foundation
 

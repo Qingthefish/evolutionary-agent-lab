@@ -7,6 +7,77 @@ checkpoint, general source-role intake and two new programming tasks, an actual
 single/team pilot, and frozen-experience ON/OFF trials. Earlier dated failures
 and assisted results remain unchanged. [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
+## Current report overview
+
+### Approach
+
+We built a Python platform in which an allowed language model chooses work and
+tool actions, while a persistent application controls ownership, permissions and
+completion. A lead delegates through a task tree. Each task owns its files;
+sharing requires an explicit offer and acceptance of an exact, SHA-256-identified
+snapshot. SQLite keeps conversations, task states, model/tool attempts, human
+decisions and execution receipts. The minimal interface uses these same records
+for inspection, review, restart and export.
+
+Generated Python runs in a fresh digest-pinned container with no external
+network or host mounts. Trusted acceptance checks inspect actual artifacts and
+execution evidence. A model's final answer, a successful process exit and a
+correct solution are distinct events. Questions and critical actions pause for
+the actual operator; a stored lesson or source document cannot grant permission.
+Per-agent experience is conditional retrieval, not weight training. The system
+records where a lesson came from and whether it was selected again.
+
+### What the evidence supports
+
+| Evidence and conditions | Observed outcome | Interpretation |
+| --- | --- | --- |
+| Six published mid-test tasks, coordinator review and repair | 6/6 technical acceptances; 633 HKGAI requests | Assisted development on known tasks, with retained mistakes and unknown-usage attempts |
+| Fresh known-six first-proposal diagnostic, no external technical repair | 4/6; 600 requests; software and newsroom pass, investment stops | Strict whole-root stop on a materially wrong submitted child; neither investment task exhausted its allowance |
+| Two new author-created programming tasks with source roles | 2/2; 58 requests; final independent cases 61/61 and 58/58 | Actual specialist work and checked handoffs; technical validation supplied outside the model team |
+| Explicit service-listed `e10` single/team pilot, four paired simple-text cases | Single 4/4 with 12 requests; team 4/4 with 35 | Coordination overhead without an observed completion gain at this scale |
+| Frozen-experience pilot, four probes per arm | OFF 4/4 with 12 requests; ON 4/4 with 18; training costs 16 separately | Own-agent retrieval/selection occurred; useful general learning is not established |
+| November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
+| Configured December 2 engineering run, including release packaging | 980/980, zero skips | Actual container and headless interface checks, with labelled synthetic provider responses; eight packaging checks |
+
+The mismatched-model pilot, stopped memory training trial and older failures
+remain in the dated sections and public evidence. They are not replaced by later
+successful runs. The five closed December 2 development batches used 221
+generation requests and 1,251,007 known reported tokens, with zero unknown usage.
+A separate runtime GitHub proof subsequently used three requests and 8,969
+reported tokens to create a scoped commit; its push still awaits genuine exact
+approval. These are separate run conditions, not a pooled accuracy score.
+
+### Findings and limits
+
+Version-bound handoff and execution receipts make responsibility and recovery
+inspectable. Truncated replies prompted smaller file edits; interrupted calls
+led to explicit, counted recovery instead of silent replay. Investment failures
+expose a further boundary: arithmetic can run successfully while the currency
+basis, ratio interpretation or stated policy is wrong. Numerical review needs
+to recompute these quantities before the lead relies on them. Current evidence
+shows those failures; it does not claim that this broader problem is solved.
+
+The simple matched pilots make overhead visible and do not justify a universal
+claim for multiple agents or memory. The final instructor dataset, its scoring,
+reset/intervention protocol and final delivery remain open. Human/Codex technical
+assistance and independently configured machine checks are identified where used.
+
+### Reproduce and inspect
+
+Use [the operator guide](platform-operation.md) to import original files, run,
+inspect, answer, review and export without Codex. [The architecture](architecture.md#current-system-at-a-glance)
+maps trusted and model-controlled boundaries. [Public development evidence](../evaluation/evidence/finalization-development-20261202.json)
+retains outcomes, configurations and hashes; private raw state is excluded from
+the source package. [Clean archive checks](../evaluation/evidence/clean-archive-20261202.json)
+separate the 937 core passes and 35 explicit optional skips from the configured
+972/972 run. The later [980/980 release regression](../evaluation/evidence/source-release-engineering-20261202.json) adds eight packaging checks with zero model calls. [Source packaging](platform-operation.md#制作和核对源码候选包)
+fixes a committed revision and checks every included file; it does not certify
+task correctness or official submission acceptance.
+
+The following numbered sections retain the dated technical and experiment
+history. Older counts and readiness statements describe their stated snapshots;
+sections 20–23 contain the December 2 evidence behind this overview.
+
 ## 1. Objective and verified scope
 
 Build a general multi-agent platform that delegates work, uses tools in private workspaces, interacts with humans, retains per-agent experience and automatically records task completion and execution time. Our implementation emphasizes checked execution and bounded recovery. An original research paper, a specific business vertical and an elaborate frontend are not prerequisites.
