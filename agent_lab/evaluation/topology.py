@@ -38,6 +38,7 @@ CAPABILITY_CLASSES = {
     "conversation": frozenset({"post_message", "read_messages"}),
     "web": frozenset({"search_web", "retrieve_text"}),
     "code_execution": frozenset({"run_python"}),
+    "numerical_review": frozenset({"check_calculations"}),
     "git_read": frozenset({"git_status", "git_diff", "git_log"}),
     "git_write": frozenset({"git_commit", "git_push"}),
     "memory": frozenset({"search_memory", "select_memory", "record_lesson"}),
