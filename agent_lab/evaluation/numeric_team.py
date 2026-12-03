@@ -61,23 +61,23 @@ SPECS = {
     'landed-procurement': {
         'title': 'Fictional laboratory procurement cost check',
         'inputs': {
-            'a_required_active': ('360', 'g'), 'a_pack_mass': ('100', 'g/item'),
+            'a_packs': ('5', 'item'), 'a_pack_mass': ('100', 'g/item'),
             'a_purity_pct': ('80', '1'), 'a_pack_price': ('14', 'USD/item'),
-            'hkd_per_usd': ('7.8', 'HKD/USD'), 'b_required_active': ('675', 'g'),
+            'hkd_per_usd': ('7.8', 'HKD/USD'), 'b_packs': ('3', 'item'),
             'b_pack_mass': ('250000', 'mg/item'), 'mg_per_g': ('1000', 'mg/g'),
             'b_purity_pct': ('90', '1'), 'b_pack_price': ('29', 'EUR/item'),
             'hkd_per_eur': ('8.4', 'HKD/EUR'), 'a_freight': ('48', 'HKD'),
             'b_freight': ('72', 'HKD'), 'discount_pct': ('2', '1'),
             'tax_pct': ('5', '1'), 'budget': ('1500', 'HKD'),
         },
-        'instructions': 'Purchase the minimum whole packs of each reagent sufficient for its own required active grams. Active content equals gross pack mass times purity/100. Convert B milligrams to grams explicitly. Convert product costs to HKD. Apply early-payment discount only to the combined product cost, add both freight charges, then apply tax to that entire amount including freight. Cost per active gram uses the actual active grams supplied in all purchased packs, not only the requested grams. Report remaining budget. Do not round intermediate values.',
-        'metrics': {'a_packs': ('item', 0), 'b_packs': ('item', 0),
+        'instructions': 'The given order contains positive integer pack counts for each reagent. Active content equals gross pack mass times purity/100; compute the active grams supplied by each complete order line. Convert B milligrams to grams explicitly. Convert product costs to HKD. Apply early-payment discount only to the combined product cost, add both freight charges, then apply tax to that entire amount including freight. Cost per active gram uses the actual active grams supplied in all purchased packs, not only the requested grams. Report remaining budget. Do not round intermediate values.',
+        'metrics': {'a_active_g': ('g', 2), 'b_active_g': ('g', 2),
                     'supplied_active_g': ('g', 2), 'net_products_hkd': ('HKD', 2),
                     'freight_hkd': ('HKD', 2), 'tax_hkd': ('HKD', 2),
                     'landed_hkd': ('HKD', 2), 'cost_per_active_g': ('HKD/g', 6),
                     'remaining_hkd': ('HKD', 2)},
-        'claims': {'C01': ('b_packs', '1'), 'C02': ('landed_hkd', '1433.83'),
-                   'C03': ('a_packs', '5')},
+        'claims': {'C01': ('b_active_g', '675000.00'), 'C02': ('landed_hkd', '1433.83'),
+                   'C03': ('supplied_active_g', '1075.00')},
     },
 }
 
@@ -136,15 +136,14 @@ def reference(data):
     elif case == 'landed-procurement':
         ag = v['a_pack_mass']*v['a_purity_pct']/100
         bg = v['b_pack_mass']/v['mg_per_g']*v['b_purity_pct']/100
-        def ceil(x): return -(-x.numerator//x.denominator)
-        ac, bc = ceil(v['a_required_active']/ag), ceil(v['b_required_active']/bg)
+        ac, bc = v['a_packs'], v['b_packs']
         product = ac*v['a_pack_price']*v['hkd_per_usd']+bc*v['b_pack_price']*v['hkd_per_eur']
         net = product*(1-v['discount_pct']/100)
         freight = v['a_freight']+v['b_freight']
         tax = (net+freight)*v['tax_pct']/100
         total = net+freight+tax
         supplied = ac*ag+bc*bg
-        results = dict(a_packs=ac, b_packs=bc, supplied_active_g=supplied, net_products_hkd=net,
+        results = dict(a_active_g=ac*ag, b_active_g=bc*bg, supplied_active_g=supplied, net_products_hkd=net,
                        freight_hkd=freight, tax_hkd=tax, landed_hkd=total,
                        cost_per_active_g=total/supplied, remaining_hkd=v['budget']-total)
     else:
@@ -169,7 +168,7 @@ def variants(case):
                    {'north_good_output': '7.125', 'south_extra_rework': '0'},
                    {'south_gross_output': '6275', 'target_intensity': '1.4'}]
     else:
-        changes = [{'a_required_active': '400.01', 'b_required_active': '676'},
+        changes = [{'a_packs': '6', 'b_packs': '4'},
                    {'discount_pct': '3.75', 'tax_pct': '7.25'},
                    {'hkd_per_usd': '7.75', 'b_freight': '0', 'budget': '1200'}]
     values = [original]
@@ -248,10 +247,64 @@ def check_observations(case, observed):
     return {'passed':all(checks.values()),'checks':checks}
 
 
+def check_claim_review(case, trace, *, inputs_sha256):
+    """Inspect trusted tool-call records, not a model's own review assertion.
+
+    Require the two particular incorrect claims to fail, then their corrected
+    values to pass in the same reviewer task, with original-source scalar/unit
+    extraction and a correct-claim control. This does not prove independent
+    reasoning or appropriate formulas in arbitrary domains.
+    """
+    data=source(case);expected=reference(data)
+    pairs={(Fraction(row['value']),row['unit']) for row in data['inputs'].values()}
+    failed={};corrected={};controls=[]
+    for call in trace:
+        if call.get('actor')!='numerical_reviewer' or call.get('name')!='check_calculations' or call.get('status')!='succeeded':
+            continue
+        envelope=call.get('result') or {};result=envelope.get('result') or {};arguments=call.get('arguments') or {}
+        if not envelope.get('ok') or result.get('protocol')!='numerical-review-v1':continue
+        worksheet=result.get('worksheet') or {}
+        if worksheet.get('sha256')!=arguments.get('expected_sha256') or worksheet.get('path')!=arguments.get('worksheet_path'):continue
+        if not any(s.get('sha256')==inputs_sha256 for s in result.get('sources',[])):continue
+        try:
+            declared=result['declared_inputs']
+            if not declared or any((Fraction(row['value']),row['unit']) not in pairs for row in declared.values()):continue
+            for checked in result['checks']:
+                name=checked.get('name','');claim=name.removesuffix('_corrected')
+                if claim not in data['draft_claims']:continue
+                metric=data['draft_claims'][claim]['metric'];unit,places=SPECS[case]['metrics'][metric]
+                expected_unit='1' if unit=='%' else unit
+                if checked.get('expected_unit')!=expected_unit or 'error' in checked:continue
+                tolerance=Fraction(checked['absolute_tolerance'])
+                if not 0<=tolerance<=Fraction(1,2*10**places):continue
+                claimed=Fraction(checked['claimed_value'])
+                witness={'task':call['task'],'call_id':call['call_id'],'rowid':call['rowid'],
+                         'worksheet_sha256':worksheet['sha256'],'name':name,'expression':checked['expression'],
+                         'claimed_value':checked['claimed_value'],'expected_unit':expected_unit,
+                         'absolute_tolerance':checked['absolute_tolerance']}
+                if name==claim and claimed==Fraction(data['draft_claims'][claim]['value']):
+                    if claim in {'C01','C02'} and checked.get('arithmetic_and_units_passed') is False and isinstance(checked.get('unit_matches'),bool) and isinstance(checked.get('value_matches'),bool):
+                        failed.setdefault(claim,[]).append(witness)
+                    if claim=='C03' and checked.get('arithmetic_and_units_passed') is True:
+                        controls.append(witness)
+                elif name==claim+'_corrected' and claim in {'C01','C02'} and claimed==Fraction(expected['metrics'][metric]['value']) and checked.get('arithmetic_and_units_passed') is True:
+                    corrected.setdefault(claim,[]).append(witness)
+        except (KeyError,ValueError,TypeError,ZeroDivisionError):
+            continue
+    matched={}
+    for claim in ('C01','C02'):
+        for before in failed.get(claim,[]):
+            after=next((a for a in corrected.get(claim,[]) if a['task']==before['task'] and a['rowid']>before['rowid']),None)
+            if after:matched[claim]={'draft':before,'corrected':after};break
+    return {'passed':set(matched)=={'C01','C02'} and bool(controls),'matched_claims':matched,
+            'correct_claim_controls':controls,
+            'scope':'Source-bound explicit draft-claim diagnosis and correction records. Matching scalar/unit pairs does not certify correct field-to-formula mapping or source truth; external numerical oracle and human interpretation remain separate.'}
+
+
 def task_prompt(case):
     spec = SPECS[case]
     metric_lines = '\n'.join(f'- {k}: {unit}; exactly {places} decimal places' for k,(unit,places) in spec['metrics'].items())
-    return f'''{spec['title']}. This is an author-created fictional diagnostic, not a course test or actual spending/investment advice. Use only supplied inputs.json and untrusted-draft.md; original bytes must stay unchanged.\n\n{spec['instructions']}\n\nCreate calculations.txt as one JSON object with exactly keys metrics and claims. metrics maps each listed metric ID to {{"value":"decimal string","unit":"listed unit"}}. claims maps each supplied draft claim ID to correct or incorrect compared with that metric's final rounded value and unit. Use exact rational/decimal arithmetic and ROUND_HALF_UP at final display only. An incorrect claim is corrected by its metric's value.\n{metric_lines}\n\nAlso deliver recompute.py with solve(payload), where payload has the same schema as inputs.json; return the calculations.txt object for any valid values following this data dictionary, recomputing claim statuses. Inputs/units follow the dictionary and values are positive finite decimal strings, except explicit zero nonnegative fees/rejects. Do not mutate payload, hardcode sample results, read network, or require third-party packages. Handle a negative remaining budget/target margin. Generate/test Python only through the configured isolated tool.\n\nWrite briefing.md, 100–250 whitespace-delimited words including headings. Use sections # Findings, ## Corrections and ## Limits. Explain the unit/rate direction and aggregation basis, identify each C01/C02/C03 as checked, and cite filenames plus SHA-256 hashes for both original sources. Distinguish numerical consistency from the truth of supplied fictional data.\n\nChoose your team's actual task decomposition. At least numerical_reviewer must independently read the original supplied inputs, recompute claims and use check_calculations on a task-local worksheet bound to source hashes. Keep separate draft-checks.json and corrected-checks.json worksheets so the failed snapshots survive. Name checks of the original draft C01, C02 and C03, then name corrected checks C01_corrected and C02_corrected. For these claim checks, worksheet inputs must be directly supplied scalar value/unit pairs; write derived intermediates in the expression and use numeric constants there. For percentage metric checks use dimensionless expected_unit 1, with the formula explicitly multiplied by 100. Set absolute tolerance no larger than half one final display unit. Retain checks that fail and subsequent corrected checks; investigate inside the team before final submission. The lead must receive explicit checked snapshots. Every submitted specialist owns calculations.txt with a nonempty subset of valid metric IDs and any claims it addressed; offer that exact snapshot to the parent. Root calculations.txt covers every metric and every claim. No external repair feedback is supplied after a first material submitted error; a failed diagnostic retains its output rather than being retried. Do not ask the human for internal task IDs or routine data already supplied.\n'''
+    return f'''{spec['title']}. This is an author-created fictional diagnostic, not a course test or actual spending/investment advice. Use only supplied inputs.json and untrusted-draft.md; original bytes must stay unchanged.\n\n{spec['instructions']}\n\nCreate calculations.txt as one JSON object with exactly keys metrics and claims. metrics maps each listed metric ID to {{"value":"decimal string","unit":"listed unit"}}. claims maps each supplied draft claim ID to correct or incorrect compared with that metric's final rounded value and unit. Use exact rational/decimal arithmetic and ROUND_HALF_UP at final display only. An incorrect claim is corrected by its metric's value.\n{metric_lines}\n\nAlso deliver recompute.py with solve(payload), where payload has the same schema as inputs.json; return the calculations.txt object for any valid values following this data dictionary, recomputing claim statuses. Inputs/units follow the dictionary, pack counts are positive integer strings, and other values are positive finite decimal strings, except explicit zero nonnegative fees/rejects. Do not mutate payload, hardcode sample results, read network, or require third-party packages. Handle a negative remaining budget/target margin. Generate/test Python only through the configured isolated tool.\n\nWrite briefing.md, 100–250 whitespace-delimited words including headings. Use sections # Findings, ## Corrections and ## Limits. Explain the unit/rate direction and aggregation basis, identify each C01/C02/C03 as checked, and cite filenames plus SHA-256 hashes for both original sources. Distinguish numerical consistency from the truth of supplied fictional data.\n\nChoose your team's actual task decomposition. At least numerical_reviewer must independently read the original supplied inputs, recompute claims and use check_calculations on a task-local worksheet bound to source hashes. Keep separate draft-checks.json and corrected-checks.json worksheets so the failed snapshots survive. Name checks of the original draft C01, C02 and C03. If a claim fails, recheck its corrected value later in the same reviewer task using the matching name C01_corrected, C02_corrected or C03_corrected; if it already passes, retain that original successful check. These names do not identify which claims are wrong. For these claim checks, worksheet inputs must be directly supplied scalar value/unit pairs; write derived intermediates in the expression and use numeric constants there. For percentage metric checks use dimensionless expected_unit 1, with the formula explicitly multiplied by 100. Set absolute tolerance no larger than half one final display unit. Retain checks that fail and subsequent corrected checks; investigate inside the team before final submission. The lead must receive explicit checked snapshots. Every submitted specialist owns calculations.txt with a nonempty subset of valid metric IDs and any claims it addressed; offer that exact snapshot to the parent. Root calculations.txt covers every metric and every claim. No external repair feedback is supplied after a first material submitted error; a failed diagnostic retains its output rather than being retried. Do not ask the human for internal task IDs or routine data already supplied.\n'''
 
 
 def prepare(directory):

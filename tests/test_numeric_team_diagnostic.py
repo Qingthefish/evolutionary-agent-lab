@@ -5,8 +5,8 @@ import json
 import tempfile
 import unittest
 
-from agent_lab.evaluation.numeric_team import (CASES, SANDBOX_DRIVER, canonical,
-    check_observations, check_submission, prepare, quantize, reference, sha, source, variants)
+from agent_lab.evaluation.numeric_team import (CASES, SPECS, SANDBOX_DRIVER, canonical,
+    check_claim_review, check_observations, check_submission, prepare, quantize, reference, sha, source, variants)
 from agent_lab.role_package import load_role_package
 
 
@@ -36,11 +36,11 @@ class NumericTeamDiagnosticTests(unittest.TestCase):
             'south_yield_pct':{'value':'96.1538','unit':'%'},
             'target_margin':{'value':'0.007692','unit':'kWh/kg'}})
 
-    def test_procurement_reference_covers_integer_packs_discount_tax_and_denominator(self):
+    def test_procurement_reference_covers_active_mass_discount_tax_and_denominator(self):
         result=reference(source('landed-procurement'))
         self.assertEqual(result['metrics'], {
-            'a_packs':{'value':'5','unit':'item'},
-            'b_packs':{'value':'3','unit':'item'},
+            'a_active_g':{'value':'400.00','unit':'g'},
+            'b_active_g':{'value':'675.00','unit':'g'},
             'supplied_active_g':{'value':'1075.00','unit':'g'},
             'net_products_hkd':{'value':'1251.26','unit':'HKD'},
             'freight_hkd':{'value':'120.00','unit':'HKD'},
@@ -101,6 +101,36 @@ class NumericTeamDiagnosticTests(unittest.TestCase):
             self.assertNotIn('variant-expected',SANDBOX_DRIVER)
             self.assertNotIn('expected.json',SANDBOX_DRIVER)
             with self.assertRaises(FileExistsError):prepare(folder)
+
+    def test_internal_review_cannot_be_satisfied_by_unrelated_false_then_true(self):
+        case=CASES[0];data=source(case);expected=reference(data);source_hash=sha(canonical(data))
+        def call(sequence,corrected=False):
+            checks=[]
+            for claim,row in data['draft_claims'].items():
+                if corrected and claim=='C03':continue
+                unit,places=SPECS[case]['metrics'][row['metric']]
+                checks.append({'name':claim+('_corrected' if corrected else ''),'expression':'quote / rate',
+                    'expected_unit':'1' if unit=='%' else unit,
+                    'claimed_value':expected['metrics'][row['metric']]['value'] if corrected else row['value'],
+                    'absolute_tolerance':'0','unit_matches':True,'value_matches':corrected or claim=='C03',
+                    'arithmetic_and_units_passed':corrected or claim=='C03'})
+            return {'task':'reviewer-task','call_id':'call-'+str(sequence),'rowid':sequence,
+                'actor':'numerical_reviewer','name':'check_calculations','status':'succeeded',
+                'arguments':{'worksheet_path':'checks.json','expected_sha256':'a'*64},
+                'result':{'ok':True,'result':{'protocol':'numerical-review-v1',
+                    'worksheet':{'path':'checks.json','sha256':'a'*64},'sources':[{'sha256':source_hash}],
+                    'declared_inputs':{'quote':data['inputs']['usd_quote'],'rate':data['inputs']['usd_per_hkd']},'checks':checks}}}
+        valid=[call(1),call(2,True)]
+        self.assertTrue(check_claim_review(case,valid,inputs_sha256=source_hash)['passed'])
+        for mutate in [lambda x:x[0]['result']['result']['checks'][0].update(name='unrelated'),
+                       lambda x:x[1].update(rowid=0),
+                       lambda x:x[1].update(task='other-task'),
+                       lambda x:x[0]['result']['result']['declared_inputs']['quote'].update(value='1'),
+                       lambda x:x[1]['result']['result']['checks'][0].update(claimed_value='1'),
+                       lambda x:x[0]['result']['result']['sources'][0].update(sha256='b'*64),
+                       lambda x:x[0]['result']['result']['checks'][1].update(absolute_tolerance='100')]:
+            changed=deepcopy(valid);mutate(changed)
+            self.assertFalse(check_claim_review(case,changed,inputs_sha256=source_hash)['passed'])
 
 
 if __name__=='__main__':unittest.main()
