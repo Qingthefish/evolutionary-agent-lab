@@ -48,12 +48,38 @@
 - **Tasks → Export** 保存当时状态及文件。退出后选 **3** 恢复、**4** 导出上次现场。
   未完成、未验收和失败状态都会保留。
 
+导出已保存的普通题和三文件角色现场不需要课程密钥、Docker 或连接模型。
+一般界面的 **Export** 也可以直接使用。`files.json` 逐项列出复制文件的 SHA-256
+和未导出原因；遇到并发修改或读取失败，会明确省略文件。导出保存数据库记录快照，
+不承诺整个文件系统在同一瞬间冻结，也不会把待验收状态改成通过。
+当前支持平台默认的 SQLite rollback-journal 现场；手动改为 WAL 的数据库会被明确
+拒绝，避免新增辅助文件或忽略尚未合并的数据。
+不要删除 `-wal` / `-shm` 绕过拒绝；保留现场，再取得经过核对的一致数据库快照。
+
 也可以明确指定一个已有现场，避免打开错误目录：
 
 ```bash
 python scripts/classroom.py --settings runs/local-platform/settings.json open --directory /path/to/session
 python scripts/classroom.py --settings runs/local-platform/settings.json export --directory /path/to/session
 ```
+
+纯导出也可在设置文件缺失时执行，保留相同 `export --directory` 参数即可。
+
+## 对数字结果启用内部复核
+
+涉及换算、比例或加权结果的新任务，可在本机设置 JSON 增加
+`"enable_numerical_review": true`。默认关闭；开启后另建新现场，已有现场沿用
+它创建时的工具和提示，不能在恢复时悄悄加入新能力。独立 CLI 也支持
+`--enable-numerical-review`。
+
+启用后，agent 能把原始文件的精确版本、摘取的数字与单位、公式、待核对结果和容差
+写成任务内 JSON 工作表，再调用 `check_calculations`。工具检查精确算术和显式
+单位维度，保留失败项及后续更正；百分比、货币方向和数量级转换必须写明。
+
+使用者可在 **Tasks → 工具调用记录** 查看来源版本与每项结果。调用状态成功只表示
+工具运行完成；还要看 `arithmetic_and_units_passed` 和各检查项的单位、数值是否一致。
+原始来源的哈希相同仍不证明摘取正确，公式适用性、遗漏数据和结论解释也仍需审阅。
+该工具不会自动验收任务或代替你的真实授权。
 
 ## Runtime GitHub 验证的限定范围
 

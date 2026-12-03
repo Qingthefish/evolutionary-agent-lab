@@ -1,0 +1,122 @@
+{
+  "format": "author-created-numeric-team-development-summary-v1",
+  "date": "2026-12-03",
+  "runtime_revision": "392d0eed598688bb5864ec3c1200f322cb0986a9",
+  "provider": "hkgai",
+  "requested_model": "t2_hkgai-v3_fp8_1m_e10",
+  "observed_model_counts": {
+    "t2_hkgai-v3_fp8_1m_e10": 48
+  },
+  "purpose": "Fictional supplied-data development diagnostic with seeded draft mistakes; neither official nor held-out accuracy, causal tool benefit or financial advice.",
+  "planned_cases": [
+    "currency-budget",
+    "weighted-energy",
+    "landed-procurement"
+  ],
+  "started_roots": 1,
+  "technically_accepted_roots": 0,
+  "not_started_roots": 2,
+  "original_phase": {
+    "root_allowance": 40,
+    "outcome": "boundary_stop",
+    "requests": 40,
+    "known_reported_tokens": 690016,
+    "active_controller_wall_seconds": 178.31587386131287,
+    "accepted_children": 2,
+    "root_proposed": false,
+    "other_two_cases": "not_run"
+  },
+  "explicit_followup": {
+    "same_root": true,
+    "original_checkpoint_archived": true,
+    "additional_allowance": 8,
+    "new_requests": 8,
+    "new_reported_tokens": 304292,
+    "combined_requests": 48,
+    "combined_known_reported_tokens": 994308,
+    "active_controller_wall_seconds": 25.461298942565918,
+    "outcome": "boundary_stop",
+    "role_caps_unchanged": 40,
+    "duration_seconds_unchanged": 1800,
+    "prompts_tools_sources_and_acceptance_unchanged": true,
+    "maximum_conditional_new_phase_requests": 88,
+    "maximum_combined_plan_requests": 128,
+    "remaining_two_cases": "not_run_because_currency_did_not_complete",
+    "no_further_extension": true
+  },
+  "timing": {
+    "assignment_to_last_settled_turn_seconds": 1461.216156244278,
+    "scope": "Includes inspection/idle between phases; root has no terminal end or final acceptance time."
+  },
+  "internal_review": {
+    "distinct_numerical_reviewer": true,
+    "source_bound_original_claim_checks": [
+      "C01:false",
+      "C02:false",
+      "C03:true"
+    ],
+    "later_corrected_claims_passed": [
+      "C01_corrected",
+      "C02_corrected"
+    ],
+    "tolerances_at_most_half_display_unit": true,
+    "external_independent_numeric_submissions_passed": 2,
+    "root_final_external_acceptance_not_reached": true,
+    "reviewer_declared_input_scalar_unit_pairs_match_supplied_data": true,
+    "later_lead_worksheet_passed_checks": 8,
+    "later_lead_worksheet_uses_declared_derived_intermediates": true
+  },
+  "controls": {
+    "actual_isolated_positive_negative_controls_passed": 6,
+    "generation_calls": 0
+  },
+  "usage": {
+    "requests": 48,
+    "known_reported_tokens": 994308,
+    "unknown_usage_attempts": 0,
+    "provider_error_attempts": 0,
+    "unconfirmed_sandbox_runs": 0,
+    "reserved_tools_at_close": 0,
+    "reserved_tool_calls": 85,
+    "agent_container_records_cleaned": 5,
+    "external_repair_feedback": 0,
+    "human_reviews": 0,
+    "independent_technical_child_releases": 2
+  },
+  "selected_maintenance_accounting": {
+    "through_december2_batches_plus_separate_git_preparation": {
+      "requests": 224,
+      "known_reported_tokens": 1259976
+    },
+    "including_this_closed_numeric_development": {
+      "requests": 272,
+      "known_reported_tokens": 2254284
+    },
+    "scope": "Selected post-presentation maintenance accounting; not all-time account balance, billing or a pooled score."
+  },
+  "limits": [
+    "Correct source hashes do not certify faithful extraction, formula choice, semantic interpretation or truth of supplied data.",
+    "A scalar/unit pair occurring in supplied data does not certify its semantic mapping to a formula.",
+    "No numerical-review-OFF comparison was run; no completion gain is established.",
+    "Internal failed AST/unit checks, later repairs and coordinator integration delay are retained.",
+    "Two accepted children and correct current values do not complete the root.",
+    "Independent checks are coordinator technical checks, not human or instructor reviews.",
+    "No candidate program was executed on the host; root withheld-variant acceptance was never reached."
+  ],
+  "private_record_receipts": {
+    "numeric-team/plan.json": "1428c6145b13317d0e18faed70c5523e7ba43bfe6a7bd271ced0be0f0ea390e2",
+    "numeric-team/container-controls.json": "ce9071d3eab3f5b08fb88a6723a98910389190e6d661bdd2e2263d7d246bf8e4",
+    "numeric-team/currency-budget/result.json": "24d8b832535be0772221c574f01bba44e98d13f1d66afa3039a72c36236f815c",
+    "numeric-followup-48/plan.json": "90466edfcadbb5769e9fd4fc7de788e72565631a99d0286b3161b04107ecc85a",
+    "numeric-followup-48/extension.json": "75b14ef886d13a86d0a3fe50de31f1ee5668ed211a98a4393e485bb3fb0d3da9",
+    "numeric-followup-48/currency-budget/result.json": "0c64198bd8e59796f9bbde946a253cc503f4b4026d1cf4bf6be5b12677d5e715",
+    "numeric-followup-48/usage-ledger.json": "01943519925233caa9be496c9349b72782394d1a5166a445ff463726dbb6c9ee",
+    "numeric-followup-48/before-extension/session-manifest.json": "fc01706c1ef088be82b1514aaeccc430f3dafc99809c80b27bc117af2e541706",
+    "numeric-final-audit.json": "00614ca518a76aa3f388f46d528b2211a5258f913cad06c4af6b2d2ccd72d7ad"
+  },
+  "controller_sha256": {
+    "original": "aff7ef126bf86b0ae07995835dfbc1a5dc435262f014823c6208e6949946da87",
+    "followup": "2697f257e707bc9bbd899d97b749239d686380d86c4e0b663333c62df0611853"
+  },
+  "review_provenance": "Separate Codex subagents cross-reviewed engineering and numeric evidence; no independent human review or teammate attribution invented."
+}

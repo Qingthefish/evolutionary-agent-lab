@@ -13,8 +13,9 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest source-delivery regression passed **980/980 checks, zero skips**,
-including the existing container/interface checks and eight new packaging checks.
+The latest configured engineering regression passed **1012/1012 checks, zero
+skips**, including actual isolated execution, interface interaction, saved-state
+export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
 
 ## Supported environment and clean setup
@@ -63,6 +64,32 @@ The [setup reproduction script](scripts/check_setup.py) checks the six existing 
 The cumulative record is **nine actual requests, 21,701 known reported tokens plus unknown usage for the earlier rejected response**, within the original 20-request ceiling. Original failures and database hashes were preserved. [Whitelisted setup evidence](evaluation/evidence/d04-setup-reproduction.json) records the separate outcomes. D04's independent setup, allowed-provider and actual Docker reproduction was accepted through PR #52. [D04 review](docs/team-roadmap.md#d04)
 
 ## Status
+
+**December 3 reliability and numerical-review integration.** File previews now
+follow the selected task and exact version; slow review loading runs in the
+background. Saved-state export works without model credentials or Docker, writes
+complete artifacts atomically and lists omissions. The exporter refuses
+non-default WAL databases before opening them, rather than creating journal
+sidecars or silently ignoring uncheckpointed records. This is a snapshot of
+saved records and individually checked files, not an atomic filesystem snapshot.
+
+Fresh scenes can explicitly enable `check_calculations`: bounded exact arithmetic
+and declared units, with worksheet and task-local source hashes recorded. It
+neither certifies correct extraction from those sources nor approves the task.
+Default and old scenes keep the capability off. Separate real-model development
+outcomes are reported with their paused and unrun cases.
+[Engineering evidence](evaluation/evidence/finalization-engineering-20261203.json)
+· [Report and limitations](docs/final-report.md#24-self-service-and-numerical-review-integration-3-december)
+
+The first new numerical-team diagnostic reached two checked child submissions
+but no root proposal. An explicit same-root extension preserved the original
+40-request checkpoint and added eight requests: **48 requests / 994,308 reported
+tokens**, still paused, with the other two planned cases unrun. The reviewer
+recorded two wrong draft claims, later corrected checks and a correct control;
+the lead eventually passed its own worksheet but continued local checks without
+submitting. This is evidence of internal numerical checking and an integration
+efficiency limitation, not a completed task or demonstrated completion gain.
+[Closed diagnostic and limits](evaluation/evidence/numerical-team-development-20261203.json)
 
 **Post-presentation evidence, December 2.** Two new author-created programming
 tasks completed technical acceptance in **58 HKGAI requests**, with independently
@@ -330,8 +357,9 @@ submission materials. The owner reports delivering the November 25 presentation;
 the actual classroom root remains pending final review and is preserved as such.
 Earlier source/role-package rehearsals and the new general intake do not establish
 success on unknown final tasks. R09's actual agent-
-runtime GitHub push still needs its designated test branch, scoped credential
-and genuine action-bound approval; coordinator pushes/local-remote fixtures do
+runtime GitHub push is owner-authorized for its exact test branch and commit,
+but awaits a replacement for its expired dedicated credential and an inspected
+time-only continuation. Coordinator pushes/local-remote fixtures do
 not establish it. The owner relays permission for reasonable HKGAI coursework
 use; operating checkpoints are local controls, not teacher limits or measured
 account balance. The [Terminal operating guide](docs/official-mid-test.md#operating-from-the-presentation-mac)

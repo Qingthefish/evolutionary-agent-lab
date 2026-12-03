@@ -337,7 +337,7 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 **Connect a real GitHub push**
 
-- **Stage / status:** M3 / In progress (scoped runtime commit created; genuine push approval pending)
+- **Stage / status:** M3 / In progress (scoped runtime commit created and owner-authorized; replacement runtime credential pending)
 - **Owner:** Qingthefish (Codex-assisted)
 - **2026-12-02 owner-requested continuation:** Prepared a separate local clone and
   validated configuration for `runtime-proof/20261202-finalization` in the project
@@ -350,6 +350,17 @@ One accountable owner per claimed card; multiple people may review or help. Shar
   adding `runtime-proof/proof.md`. The exact push request still awaits the actual
   owner response; no developer credential was forwarded or remote runtime effect
   claimed. Final acceptance remains open.
+- **2026-12-03 authorization and credential follow-up:** The owner explicitly
+  authorized project-scoped Git operations, including the retained test-branch
+  push. That authorization is recorded against its exact remote, branch and
+  commit; no further Git-action permission is requested. The original dedicated
+  credential expired and an authenticated preflight returned HTTP 401. A new
+  one-repository Contents read/write credential is prepared, with generation
+  awaiting its separate final owner confirmation. Developer publication
+  credentials are not forwarded into the agent runtime. The expired execution
+  duration also requires an inspected time-only extension before continuation;
+  original attempt counters and all earlier records remain intact. No push or
+  B03 completion is inferred from the authorization or prepared form.
 - **Dependencies / configuration:** I02; explicitly authorized test repository/branch and narrow runtime credential scope.
 - **Scope:** Git credential provisioning and remote verification in git_tools.py; preserve existing approval/allowlist boundaries.
 - **Acceptance:** The runtime commits and pushes to the authorized GitHub branch after applicable approval; an independent remote lookup confirms the expected commit SHA. Local bare-remote success alone is insufficient.
@@ -901,6 +912,28 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   runs only in the established isolated backend. No official final result or
   submission is inferred. Existing operator presentation edits stay outside
   these changes. Reusable acceptance evidence and publication follow once run.
+- **Observed implementation and review:** Integrated the three assistant slices
+  on runtime `392d0ee`: stale-safe file/review loading, credential-free saved-state
+  export with atomic file copies and explicit WAL refusal, opt-in exact
+  arithmetic/declared-unit/source receipt checks, and source-role numeric-team
+  fixtures. Independent assistant review corrected export failure leftovers and
+  WAL side effects. A retained initial integrated run exposed missing new-tool
+  classifications (one failure, one error); the corrected configured suite passed
+  **1012/1012 with zero skips**, actual containers/headless UI, zero generation
+  calls. Old-scene/default capability binding is preserved.
+- **Observed live diagnostic and closure:** The new currency root produced two
+  independently checked specialist submissions and recorded original false/
+  false/true claim checks followed by corrected passes. Its original 40-call
+  boundary remained sealed. After inspection, one explicit same-root extension
+  raised only shared attempts to 48, preserving 71 archived files, role caps,
+  duration, inputs and acceptance. The root passed its own later arithmetic checks
+  but kept self-checking without submitting: **48 requests / 994,308 reported
+  tokens**, no accepted root, two remaining cases unrun. No external repair,
+  unknown usage, human review, automatic renewal or new-root retry is claimed.
+  Separate assistant audits verified source/old-record identity and counters.
+  [Engineering](../evaluation/evidence/finalization-engineering-20261203.json)
+  · [Closed numerical diagnostic](../evaluation/evidence/numerical-team-development-20261203.json)
+  · [Report](final-report.md#25-closed-numerical-team-development-diagnostic)
 
 - **2026-12-02 source-delivery continuation:** Qingthefish, owner-requested and
   Codex-assisted, branch `feat/S02-reproducible-release-20261202`, from `d04faf0`.

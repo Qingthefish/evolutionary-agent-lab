@@ -335,6 +335,35 @@ The console, TUI and evaluator share explicit `--live`, provider/model/key-varia
 
 `LiveConfig.enable_delete` defaults to `False`; the shared `--enable-delete` option adds only the existing `delete_text` tool and its approval guidance to configured roles. It needs no extra backend. The task-bound gateway reads the exact file version before creating an addressed approval; only the trusted controller may release it through the existing hash/ownership/revision checks. Approval alone performs no deletion. A consumed but unverified effect cannot be replayed. Enabled roles/tools are persisted in the scheduler/runner configuration, so toggling the flag on an existing run is refused; disabled role/tool records remain unchanged. Evaluation manifests record enabled deletion as `task-local-exact-version-human-release-v1`, and the minimal runtime view shows its authorization boundary. Version-1 development/experience runtime plans deliberately keep their existing schema and deletion disabled; adding a hidden capability field is rejected. Those plan formats need an explicit later schema decision before configuring deletion through them. Mocked-provider checks validate this wiring and real private-file effects, not real-model decisions.
 
+## Source-bound numerical review
+
+`LiveConfig.enable_numerical_review` defaults to false. Explicitly enabled fresh
+roles receive `check_calculations`, with the source role text retained and a
+separate effective instruction explaining the check. The gateway reads a
+task-local JSON worksheet and independently verifies its SHA-256 and every
+referenced source through the existing broker. Source and worksheet must be
+separate files. Existing tool-call records persist arguments, exact source
+receipts, declared inputs, formula, expected unit, tolerance and each result.
+
+The trusted checker interprets a small arithmetic AST over exact fractions:
+decimal literals, declared names, unary signs and `+ - * /`. It never evaluates
+Python input or runs generated code. Unit labels are case-sensitive dimensions;
+scales, percentages and currency directions need explicit conversion factors.
+The worksheet is limited to 32 KiB, eight sources, 32 inputs and 20 checks;
+expressions have character/node bounds and intermediate fractions/dimensions are
+bounded. A failed numerical check is a recorded tool result, not task failure or
+approval. Passing checks do not mark work accepted.
+
+Source hashes establish versions, not faithful extraction. A worksheet can
+quote the right source hash while declaring a wrong input value and obtaining
+arithmetically consistent output. The tool therefore makes no claim about source
+truth, extraction, formula applicability or a financial interpretation. The new
+author-created diagnostics separately check that declared scalar/unit pairs
+occur in the supplied data, specific draft-claim traces, final values and
+withheld input variants. This does not certify the semantic mapping of input
+fields to a formula. Their
+external oracle is distinct from the team's internal check.
+
 ## Terminal control center
 
 Human proposal review records the actual human actor, decision, bounded feedback and proposal attempt. Acceptance and its event commit in the same success transaction; a budget, incomplete-child or unreleased-action refusal rolls both back. Rejection persists feedback and its human event together before another turn can run. A completed/failed/cancelled task cannot be reviewed again. Runner/query views derive a terminal display state from the task when an old session still says `awaiting_verification`; read views preserve the original cache and trial records. These events describe human review, not automatic validation or whole-project acceptance. Older runs gain no invented review events.
