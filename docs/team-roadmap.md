@@ -27,8 +27,8 @@ Deliver a runnable general multi-agent platform and an evaluation entry point: a
 | M0 — coordinate | Common baseline, visible claims and agreed boundaries | Register ready; individual claims recorded below |
 | M1 — foundation integration | Existing platform plus #7/#8/#9 reviewed and integrated with honest evidence labels | Done; I01–I03 record that integration |
 | M2 — first live slice | Issued model, live delegation, human interaction and independently checked output with model/time/usage evidence | Earlier bounded text and two code/report roots are accepted; actual draft acceptance is retained. Two later required-action JSONL probe roots completed; earlier failed roots remain. A live writer-to-editor assignment and verified relay now pass under declared contracts. Open-ended negotiation remains open. D01/D02 accept the bounded real private clarification and group approval/release paths |
-| M3 — required coverage | Every R01–R13 capability has actual evidence or an explicit unresolved instructor dependency | Bounded code/handoff, private experience use and HKGAI Python documentation search audited. General web relevance, runtime GitHub push and demonstrated learning benefit remain pending |
-| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 setup, I04 CI and C07 harness accepted. December 2 runtime passed 972 configured checks; matched topology and memory pilots are recorded with null completion gains. Final release reproduction and official task mapping remain open |
+| M3 — required coverage | Every R01–R13 capability has actual evidence or an explicit unresolved instructor dependency | Bounded code/handoff, private experience use and HKGAI Python documentation search audited. A scoped actual runtime GitHub push now passes B03. General web relevance and demonstrated learning benefit remain pending |
+| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 setup, I04 CI and C07 harness accepted. December 3 source passed 1014 configured checks and clean-archive reproduction. Matched topology/memory pilots show no completion gain; the numeric root stays paused. Official task mapping remains open |
 | M5 — official delivery | Issued test protocol/results and required submission materials | Owner reports November 25 presentation delivered; original classroom root stays pending review. Architecture/report and current development evidence are prepared. Official protocol/results, final delivery and complete contribution evidence remain open |
 
 These are gates, not claimed percentages. Independent cards can proceed in parallel; external model access need not block offline implementation. Draft the architecture/presentation during M3/M4. The announcement says presentation in week 13, report after week 13, and has conflicting “3 weeks” / “3/1 weeks” dataset wording: confirm exact dates and memory/intervention/repeat rules. Optional extensions and UI styling must not delay mandatory coverage.
@@ -337,7 +337,7 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 **Connect a real GitHub push**
 
-- **Stage / status:** M3 / In progress (scoped runtime commit created and owner-authorized; replacement runtime credential pending)
+- **Stage / status:** M3 / Done (bounded actual platform push and original-remote verification)
 - **Owner:** Qingthefish (Codex-assisted)
 - **2026-12-02 owner-requested continuation:** Prepared a separate local clone and
   validated configuration for `runtime-proof/20261202-finalization` in the project
@@ -361,6 +361,21 @@ One accountable owner per claimed card; multiple people may review or help. Shar
   duration also requires an inspected time-only extension before continuation;
   original attempt counters and all earlier records remain intact. No push or
   B03 completion is inferred from the authorization or prepared form.
+- **2026-12-04 bounded actual acceptance:** The owner confirmed the replacement
+  repository-only credential and completed renewed GitHub login. The same
+  retained task used its real exact approval, released one platform push and
+  independently observed the original remote at `a2a5103`, only adding
+  `runtime-proof/proof.md`. Two additional HKGAI requests read the result and
+  proposed completion: **five total requests / 17,485 reported tokens**, no unknown
+  usage. Exact file/commit/path, consumed approval, unique verified push and
+  saved export passed independent technical checks; this is not per-file human
+  review. Time-only execution and later verification-only continuations preserve
+  original counters and permissions. Coordinator preflight/transaction/check-format
+  errors remain retained and caused no duplicate push or candidate repair.
+  The frozen Git backend and relevant core files match the current reviewed
+  source. B03's scoped real-tool acceptance is closed; broader combined/official
+  results and final submission remain separate.
+  [Actual proof](../evaluation/evidence/runtime-github-proof-20261204.json)
 - **Dependencies / configuration:** I02; explicitly authorized test repository/branch and narrow runtime credential scope.
 - **Scope:** Git credential provisioning and remote verification in git_tools.py; preserve existing approval/allowlist boundaries.
 - **Acceptance:** The runtime commits and pushes to the authorized GitHub branch after applicable approval; an independent remote lookup confirms the expected commit SHA. Local bare-remote success alone is insufficient.

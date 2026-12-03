@@ -1,11 +1,11 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-03 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-04 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
 pilots. Sections 24–25 add December 3 self-service engineering and the closed
-numerical-team diagnostic.
+numerical-team diagnostic. Section 26 records the bounded actual GitHub proof.
 Earlier dated failures and assisted results remain unchanged.
 [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
@@ -39,6 +39,7 @@ records where a lesson came from and whether it was selected again.
 | Explicit service-listed `e10` single/team pilot, four paired simple-text cases | Single 4/4 with 12 requests; team 4/4 with 35 | Coordination overhead without an observed completion gain at this scale |
 | Frozen-experience pilot, four probes per arm | OFF 4/4 with 12 requests; ON 4/4 with 18; training costs 16 separately | Own-agent retrieval/selection occurred; useful general learning is not established |
 | New numerical-team diagnostic, original phase plus explicit same-root extension | 0 completed roots of 1 started; 2 further planned roots unrun; 48 requests | Two checked children, internal wrong-to-corrected arithmetic traces, but no final root proposal |
+| Scoped runtime GitHub proof, actual owner authorization | One commit/push; original remote SHA matches; 5 requests | Bounded tool capability and independent technical acceptance; no general Git or official score claim |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
 | Configured December 3 engineering run | 1014/1014, zero skips | Actual container and headless interface checks, including export integrity, numerical review and archive source identity; zero generation calls |
 
@@ -46,12 +47,12 @@ The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
 successful runs. The five closed December 2 development batches used 221
 generation requests and 1,251,007 known reported tokens, with zero unknown usage.
-A separate runtime GitHub proof subsequently used three requests and 8,969
-reported tokens to create a scoped commit. The owner authorized the exact
-project-scoped Git operation on December 3, but the dedicated runtime credential
-expired before the push; a new credential must be confirmed and provisioned.
-No remote runtime effect is claimed. These are separate run conditions, not a
-pooled accuracy score.
+The retained runtime GitHub proof subsequently completed in five cumulative
+requests / 17,485 reported tokens, after actual owner authorization and a
+confirmed replacement dedicated credential. One platform push, the original
+remote SHA, exact note, consumed approval and exported result were checked.
+The task reached independent technical acceptance on December 4. These are
+separate run conditions, not a pooled accuracy score.
 
 ### Findings and limits
 
@@ -1678,3 +1679,48 @@ ledger, including the five December 2 batches and separate three-call Git
 preparation, now totals **272 requests / 2,254,284 known reported tokens**; it is
 not all-time billing, a remaining balance or a combined benchmark score.
 [Sanitized phase results and receipts](../evaluation/evidence/numerical-team-development-20261203.json)
+
+## 26. Actual scoped runtime GitHub proof, accepted 4 December
+
+The retained `d04faf0` runtime task created and committed the exact supplied
+development note with platform tools in three HKGAI requests / 8,969 reported
+tokens, then waited for the real owner. On December 3 the owner authorized the
+exact project operation and confirmed a replacement for the expired dedicated
+credential: one repository, Contents read/write, mandatory Metadata read-only,
+December 4 expiry and private local storage. The final browser permission
+summary and resulting credential settings were checked. No developer publishing
+credential entered the agent runtime.
+
+After a recorded time-only continuation, the platform consumed that exact human
+approval and pushed once to `runtime-proof/20261202-finalization`. Anonymous
+observation of the original remote independently matched
+`a2a51034253b1c70744e72a867d2bcee07ce097b`. Only `runtime-proof/proof.md` changed;
+the committed blob and current task file share the expected SHA-256. Two more
+HKGAI requests read the real result and proposed completion. A later,
+verification-only continuation after coordinator interruption made no new
+generation or Git effect. Strict independent technical checks accepted the task
+and a credential-free export retained its succeeded state and exact note.
+
+The complete proof used **five requests / 17,485 reported tokens**, zero unknown
+usage and **one actual push**. Owner action authorization and technical acceptance
+are separate; no per-file human review is invented. Original attempt, token,
+tool, role, remote and path restrictions were retained. The selected maintenance
+total, adding the two new Git requests to section 25, is **274 requests /
+2,262,800 known reported tokens**, not all-time account billing or a pooled score.
+
+Coordinator helpers first selected a fixture Git backend during read-only
+preflight, attempted a nested transactional read during acceptance, and returned
+rich metadata where the core required boolean checks. These failures were
+retained; acceptance refusals rolled back and no push was repeated. A final
+export metadata serialization error was corrected by inspecting the already
+created export, also without replay. Original assignment to final technical
+acceptance took **93,655.34 seconds**, including **82,304.87 seconds** of recorded
+human waiting and additional coordinator interruption/review. This is not model
+latency or an official speed result.
+
+The actual Git backend and relevant core/file/execution-control modules are
+byte-identical to those in the current reviewed source. This closes B03's
+bounded actual-tool demonstration; a small test note proves neither arbitrary
+repository reliability, the combined A05 workflow nor final instructor results.
+[Sanitized proof and receipts](../evaluation/evidence/runtime-github-proof-20261204.json)
+· [Actual test-branch note](https://github.com/Qingthefish/evolutionary-agent-lab/blob/runtime-proof/20261202-finalization/runtime-proof/proof.md)

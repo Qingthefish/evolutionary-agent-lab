@@ -69,6 +69,17 @@ The cumulative record is **nine actual requests, 21,701 known reported tokens pl
 
 ## Status
 
+**December 4 runtime GitHub evidence.** The retained HKGAI task completed an
+actual platform commit and one owner-authorized push to the independent
+`runtime-proof/20261202-finalization` branch. Anonymous observation of the
+original remote matched commit `a2a5103`; exact note content, allowed path,
+consumed approval and saved export also matched. The task reached independent
+technical acceptance in **five total requests / 17,485 reported tokens**, including
+two new requests after the original human pause. The dedicated repository-only
+credential was confirmed by the owner and kept private. This closes the bounded
+R09 tool demonstration, not arbitrary Git reliability or official evaluation.
+[Actual proof and limits](evaluation/evidence/runtime-github-proof-20261204.json)
+
 **December 3 reliability and numerical-review integration.** File previews now
 follow the selected task and exact version; slow review loading runs in the
 background. Saved-state export works without model credentials or Docker, writes
@@ -357,15 +368,14 @@ The [input-to-output walkthrough](docs/presentation-sop.md#从收到题到看到
 explains the current TXT/ZIP inputs, clickable Terminal interface and exported results.
 
 **Remaining gates.** Finish final-dataset mapping and evaluation under its issued
-protocol, broader learning/collaboration evaluation, release reproduction and
+protocol, broader learning/collaboration evaluation and final
 submission materials. The owner reports delivering the November 25 presentation;
 the actual classroom root remains pending final review and is preserved as such.
 Earlier source/role-package rehearsals and the new general intake do not establish
-success on unknown final tasks. R09's actual agent-
-runtime GitHub push is owner-authorized for its exact test branch and commit,
-but awaits a replacement for its expired dedicated credential and an inspected
-time-only continuation. Coordinator pushes/local-remote fixtures do
-not establish it. The owner relays permission for reasonable HKGAI coursework
+success on unknown final tasks. R09 now has a bounded actual agent-runtime
+GitHub push, exact owner approval and independent original-remote verification;
+earlier coordinator pushes/local-remote fixtures remain separate evidence.
+The owner relays permission for reasonable HKGAI coursework
 use; operating checkpoints are local controls, not teacher limits or measured
 account balance. The [Terminal operating guide](docs/official-mid-test.md#operating-from-the-presentation-mac)
 distinguishes the local platform from remote model inference. Use the [Roadmap](docs/team-roadmap.md) as the sole task,

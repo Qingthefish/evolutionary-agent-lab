@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-04",
+  "evidence_class": "actual_scoped_runtime_github_capability",
+  "task_state": "succeeded",
+  "runtime_revision": "d04faf018be8826876bcded5f77e2ae7ab77249a",
+  "repository": "Qingthefish/evolutionary-agent-lab",
+  "branch": "runtime-proof/20261202-finalization",
+  "commit": "a2a51034253b1c70744e72a867d2bcee07ce097b",
+  "only_changed_path": "runtime-proof/proof.md",
+  "content_sha256": "2151a7cc355b5a445031590306e7f89a188233bf0aea8ea5c7aeab347bb87d91",
+  "content_bytes": 269,
+  "provider": "hkgai",
+  "requested_model": "t2_hkgai-v3_fp8_1m_e10",
+  "observed_models": {
+    "t2_hkgai-v3_fp8_1m_e10": 5
+  },
+  "usage": {
+    "initial_requests": 3,
+    "initial_reported_tokens": 8969,
+    "new_requests": 2,
+    "new_reported_tokens": 8516,
+    "total_requests": 5,
+    "total_reported_tokens": 17485,
+    "unknown_usage_attempts": 0,
+    "verification_only_phase_requests": 0,
+    "new_call_allowance": 4
+  },
+  "checks": {
+    "exact_current_note": true,
+    "exact_commit_blob": true,
+    "only_authorized_repository_path_changed": true,
+    "actual_owner_approval_consumed_once": true,
+    "one_runtime_push_verified": true,
+    "original_remote_current_sha_matches": true,
+    "complete_usage_no_uncertain_effects": true
+  },
+  "actual_owner_git_authorization": true,
+  "credential_scope": {
+    "dedicated_runtime_credential": true,
+    "one_repository": true,
+    "contents": "read/write",
+    "metadata": "read-only",
+    "expires": "2026-12-04",
+    "stored_privately": true,
+    "developer_credential_forwarded": false
+  },
+  "push_count": 1,
+  "independent_remote_sha_matches": true,
+  "human_deliverable_review": false,
+  "independent_technical_acceptance": true,
+  "assignment_to_final_seconds": 93655.34495186806,
+  "recorded_human_wait_seconds": 82304.87088990211,
+  "timing_scope": "Includes long owner waiting and coordinator review interruption; not provider latency or an official speed score.",
+  "extensions": [
+    "One explicit time-only continuation after owner waiting; original 24-call/token/tool limits retained.",
+    "After coordinator interruption, separate 300-second verification-only continuation with zero model calls and zero additional pushes."
+  ],
+  "export": {
+    "accepted_note_hash_matches": true,
+    "saved_task_state": "succeeded",
+    "new_model_requests": 0
+  },
+  "current_reviewed_component_hashes_matching_frozen_runtime": {
+    "agent_lab/git_tools.py": "2900d3342a5dd1fcdc7259e9d703dc7716131953bf4c54135f1d635cd667b7bb",
+    "agent_lab/core.py": "873ba7730c391555fb2c5b2e467a3988728aabed20a367e46c7a308b4c2dce34",
+    "agent_lab/files.py": "1b91ad901833cbf5be1ca10bea18d35b1481323c53f1ade6f31b0cecd3558351",
+    "agent_lab/execution_control.py": "8b9ceea09445dc794516d9a11c4199082b345c7ab6903c7b308f1b02f0f96edb"
+  },
+  "retained_mechanical_failures": [
+    "UI fixture Git backend was selected in preflight; no authorization/effect occurred before correction.",
+    "First acceptance helper attempted a nested file-read transaction; rolled back.",
+    "Second acceptance helper returned metadata rather than strict boolean checks; rolled back.",
+    "Export succeeded but its Path return needed separate JSON metadata serialization; existing export verified without repetition."
+  ],
+  "limits": [
+    "One deliberately small test note in one explicitly authorized branch; not arbitrary repository reliability or official task accuracy.",
+    "Actual owner authorization is distinct from independent technical acceptance; no per-file human review is invented.",
+    "Credentials and raw private state are excluded from source publication."
+  ],
+  "selected_maintenance_accounting": {
+    "requests": 274,
+    "known_reported_tokens": 2262800,
+    "scope": "Five December 2 development batches, the complete five-call Git proof and the closed 48-call numeric diagnostic; not all-time billing, balance or a pooled score."
+  },
+  "private_record_sha256": {
+    "runtime-git-finish/plan.json": "c713dc01178bdba5355765acd19b73881cfd4f0f05ac2ea3eb49db07a6e52907",
+    "runtime-git-finish/extension.json": "fda945eefc73db7435c229207ab1e4b88775b8ed9146b31321356ad54c7da9bb",
+    "runtime-git-finish/release.json": "c8edcb2eb082e9243ddac887f4b96f7cf33f13982773cc36825cd2114bd4761d",
+    "runtime-git-finish/independent-remote.json": "9e93cd187c0e69221c4b86c71bf814fc0e746703e3850aaf666b521b42bbea80",
+    "runtime-git-final-review/plan.json": "3cfc21711a94b8ea1deedd4dd2cd14b09e17cdb4096d349f5c40a80298b7f328",
+    "runtime-git-final-review/checkpoint.json": "015b3cde99867edc1db9c6801ea1fc72748ed5cc02f875e49e575f35de898e4b",
+    "runtime-git-final-review/verification-time-extension.json": "aa76bc814520e655e8f3c707bb31da090e184933057ecfe03ca816f1c6b10397",
+    "runtime-git-final-review/acceptance.json": "cb2b1ba70e5107bf86d9015f612915f3fd289ce265567f217c956adf042066b6",
+    "runtime-git-final-review/export-verification.json": "15ae9ae75f9773f4ade02bd03572314aaba20c83ac04cb7352c083dd64e80ee7"
+  }
+}
