@@ -11,6 +11,7 @@ from .protocol import strict_json
 from .delegation import check_inputs, normalize_inputs
 from . import budget
 from .retrieval import PendingRetrieval
+from .numerical_review import parse_worksheet, review as review_calculations
 
 
 class ToolRequestError(WorkflowError):
@@ -41,6 +42,17 @@ _SPECS = {
     "list_tasks": ("Read task identities and states in this goal only; absent tasks do not yet exist", {
         "limit": {"type": "integer", "minimum": 1, "maximum": 64}}),
     "read_text": ("Read a file in your assigned task", {"path": _PATH}),
+    "check_calculations": ("Check declared exact arithmetic and units from your JSON worksheet; does not certify source truth, "
+        "formula interpretation, approvals or task acceptance. Worksheet schema: "
+        '{"format":"numerical-review-v1","sources":{"inputs.json":"SHA256"},'
+        '"inputs":{"capital":{"value":"1000000","unit":"HKD"},"fx":{"value":"7.8","unit":"HKD/USD"}},'
+        '"checks":[{"name":"usd_budget","expression":"capital / fx","expected_unit":"USD",'
+        '"claimed_value":"128205.13","absolute_tolerance":"0.01"}]}. '
+        "Sources are one to eight current task-local paths/hashes, read and verified separately from the worksheet. "
+        "Use decimal strings, one to 32 named inputs and one to 20 checks. Expressions allow + - * /, parentheses and "
+        "input names only. Units are case-sensitive labels, * / and bounded ^powers; 1 means dimensionless. "
+        "Declare conversions explicitly: no implicit currency/scale/percent conversion. Worksheet limit is 32 KiB.", {
+        "worksheet_path": _PATH, "expected_sha256": _HASH}),
     "list_files": ("List the files currently in your assigned task with their paths, SHA-256 receipts and sizes", {}),
     "create_text": ("Create a new file without overwriting; returns its current SHA-256 receipt", {"path": _PATH, "content": _CONTENT}),
     "update_text": ("Replace only the exact known task-local version using its current SHA-256 receipt", {
@@ -601,6 +613,21 @@ class ToolGateway:
                 "offer_artifact now, or pass input_files next time (delegate_with_inputs, retry_failed_task).")
 
     def _execute(self, name, args):
+        if name == 'check_calculations':
+            worksheet = self.files.read_text(self.task, self.actor, args['worksheet_path'])
+            if worksheet['sha256'] != args['expected_sha256']:
+                raise ToolRequestError('Numerical worksheet changed; read and bind its exact current version.')
+            data = parse_worksheet(worksheet['content'])
+            sources = []
+            for path, expected in data['sources'].items():
+                if path == args['worksheet_path']:
+                    raise ToolRequestError('Numerical worksheet must reference separate task-local source files.')
+                source = self.files.read_text(self.task, self.actor, path)
+                if source['sha256'] != expected:
+                    raise ToolRequestError('A numerical source changed; inspect its current version before checking.')
+                sources.append({key: source[key] for key in ('path', 'sha256', 'bytes')})
+            return {**review_calculations(data), 'worksheet': {
+                key: worksheet[key] for key in ('path', 'sha256', 'bytes')}, 'sources': sources}
         if name == 'submit_for_verification':
             # Only the runner can apply its separately configured verifier.
             return {'status': 'verification_requested', 'summary': args['summary']}

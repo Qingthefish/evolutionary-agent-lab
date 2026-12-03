@@ -1,11 +1,13 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-02 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-04 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
 
-The latest post-presentation record is in sections 20–23: the retained classroom
-checkpoint, general source-role intake and two new programming tasks, an actual
-single/team pilot, and frozen-experience ON/OFF trials. Earlier dated failures
-and assisted results remain unchanged. [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
+The post-presentation record starts in sections 20–23: the retained classroom
+checkpoint, source-role programming tasks, single/team and frozen-experience
+pilots. Sections 24–25 add December 3 self-service engineering and the closed
+numerical-team diagnostic. Section 26 records the bounded actual GitHub proof.
+Earlier dated failures and assisted results remain unchanged.
+[December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
 ## Current report overview
 
@@ -36,16 +38,21 @@ records where a lesson came from and whether it was selected again.
 | Two new author-created programming tasks with source roles | 2/2; 58 requests; final independent cases 61/61 and 58/58 | Actual specialist work and checked handoffs; technical validation supplied outside the model team |
 | Explicit service-listed `e10` single/team pilot, four paired simple-text cases | Single 4/4 with 12 requests; team 4/4 with 35 | Coordination overhead without an observed completion gain at this scale |
 | Frozen-experience pilot, four probes per arm | OFF 4/4 with 12 requests; ON 4/4 with 18; training costs 16 separately | Own-agent retrieval/selection occurred; useful general learning is not established |
+| New numerical-team diagnostic, original phase plus explicit same-root extension | 0 completed roots of 1 started; 2 further planned roots unrun; 48 requests | Two checked children, internal wrong-to-corrected arithmetic traces, but no final root proposal |
+| Scoped runtime GitHub proof, actual owner authorization | One commit/push; original remote SHA matches; 5 requests | Bounded tool capability and independent technical acceptance; no general Git or official score claim |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
-| Configured December 2 engineering run, including release packaging | 980/980, zero skips | Actual container and headless interface checks, with labelled synthetic provider responses; eight packaging checks |
+| Configured December 3 engineering run | 1014/1014, zero skips | Actual container and headless interface checks, including export integrity, numerical review and archive source identity; zero generation calls |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
 successful runs. The five closed December 2 development batches used 221
 generation requests and 1,251,007 known reported tokens, with zero unknown usage.
-A separate runtime GitHub proof subsequently used three requests and 8,969
-reported tokens to create a scoped commit; its push still awaits genuine exact
-approval. These are separate run conditions, not a pooled accuracy score.
+The retained runtime GitHub proof subsequently completed in five cumulative
+requests / 17,485 reported tokens, after actual owner authorization and a
+confirmed replacement dedicated credential. One platform push, the original
+remote SHA, exact note, consumed approval and exported result were checked.
+The task reached independent technical acceptance on December 4. These are
+separate run conditions, not a pooled accuracy score.
 
 ### Findings and limits
 
@@ -76,7 +83,7 @@ task correctness or official submission acceptance.
 
 The following numbered sections retain the dated technical and experiment
 history. Older counts and readiness statements describe their stated snapshots;
-sections 20–23 contain the December 2 evidence behind this overview.
+sections 20 onward contain the post-presentation evidence behind this overview.
 
 ## 1. Objective and verified scope
 
@@ -1541,3 +1548,179 @@ allowances were not renewed or silently reset. This total is accounting, not a
 combined benchmark score. Final-task protocol/results, runtime GitHub push with
 a dedicated credential and genuine approval, and final submission remain open.
 [Memory and cumulative evidence](../evaluation/evidence/finalization-development-20261202.json)
+
+## 24. Self-service and numerical-review integration, 3 December
+
+Owner-requested maintenance used separate Codex subagents for implementation
+and cross-review, followed by coordinator integration. This is assistant review,
+not independent human or teammate authorship. Native operation remains the
+delivery route: import original task files, run, answer questions, inspect
+current files, make applicable decisions and export through the same backend.
+
+File inspection now clears stale results and binds asynchronous previews to the
+selected task, path and version. Slow review metadata loads outside the UI
+event loop; results for an old selection are discarded. The export helper reads
+saved SQLite records without model credentials, runtime rebinding or Docker.
+It takes a consistent database backup, checks individual source-file receipts
+and atomically publishes complete file copies. Concurrently changed or unsafe
+files are explicitly omitted. The database snapshot and per-file receipts do
+not form a filesystem-wide atomic snapshot. Non-default WAL databases are
+refused before connection to avoid creating sidecars; support is limited to the
+runtime's default rollback-journal format. Moved/rebound archives are not
+silently made runnable. A read-only probe of the retained classroom archive
+correctly refused its changed file-root identity and left its original 24 files
+unchanged; that probe is not counted as a successful export.
+
+The optional `check_calculations` tool evaluates a small, data-only worksheet
+using exact rational arithmetic and declared dimensions. Task-local source
+files and the worksheet have exact SHA-256 receipts. Strict bounds cover file
+size, input/check counts, expression length and AST size, intermediate fractions
+and dimensions. Only arithmetic over declared inputs is allowed; the tool does
+not execute model-written Python. Candidate programs continue to run only in
+the established isolated backend. Numerical review is off by default and
+requires a new explicitly configured scene; existing saved bindings cannot
+silently acquire the capability.
+
+A passing worksheet establishes only its stated arithmetic, declared units and
+source identity. It does not establish that values were faithfully extracted,
+that a formula answers the question, that a source is true or that a financial
+interpretation is valid. Independent review reproduced an intentionally wrong
+extracted input that still passed internally consistent arithmetic. The tool
+does not approve a child, answer a human or grant a critical action. External
+acceptance remains separate.
+
+Review found and corrected partial exported files after copy failures and
+SQLite WAL sidecar creation. The first integrated full run also retained one
+failure and one error because the new tool lacked C07/audit classifications;
+both were fixed before model trials. The configured final run on runtime
+`392d0ee` passed **1012/1012 engineering checks, zero skips**, in 168.461 seconds,
+including actual Docker and headless Textual checks, with zero generation
+calls. Synthetic interface flows are labelled as such and do not establish
+human usability or model accuracy.
+[Sanitized engineering record](../evaluation/evidence/finalization-engineering-20261203.json)
+
+The subsequent archive reproduction exposed one more evidence defect: when an
+unversioned extracted copy sat inside a parent Git repository, setup metadata
+inherited that parent's HEAD and personal edit list. All 16 commands still passed,
+but this was not valid revision evidence. That record remains retained. Source
+discovery now compares the selected directory with Git's top level and refuses
+parent metadata; two actual temporary-Git regressions reproduce and cover it.
+The final configured source `7398129` passed **1014/1014 checks, zero skips**, in
+165.340 seconds, with no generation. A new extracted archive in a fresh venv
+passed **16/16 command checks, 975 core checks and 39 explicit optional skips**.
+The archive manifest binds its revision; the extracted source correctly reports
+itself unversioned instead of borrowing the parent HEAD. This is a coordinator
+Mac reproduction, not another member or machine.
+[Clean archive evidence](../evaluation/evidence/clean-archive-20261203.json)
+
+## 25. Closed numerical-team development diagnostic
+
+Three new author-created fictional tasks supplied all data, a data dictionary
+and three draft claims, including two seeded mistakes and one correct control.
+They cover a currency budget, weighted energy and landed procurement. The
+original draft/check names do not reveal which claims are wrong. The normal
+source-role runtime lets the model choose its decomposition. A distinct
+numerical reviewer must read the original sources, record failed draft checks
+and later corrected checks, and hand exact snapshots to the lead. Memory and
+web are off; numerical review is explicitly on. The service-listed `e10` was
+requested and returned on all 48 actual replies.
+
+External acceptance checks declared values, units, tolerances, final numbers
+and claim classifications separately. Final candidate programs would run in
+the pinned, no-network container on original and three withheld valid input
+variants; expected answers never enter that candidate container. Six actual
+positive/negative container controls passed before generation. A wrong first
+submitted child, uncertain effect, service error or genuine human boundary
+stops the diagnostic without external repair feedback. Structural briefing
+checks do not certify its full meaning. There is no numerical-review-OFF arm.
+
+Only the currency-budget root started. At the original **40 requests / 690,016
+reported tokens** boundary, both specialist children had passed independent
+numerical submission checks, but the root had not proposed completion. The
+reviewer checked original C01/C02/C03 as false/false/true, then successfully
+rechecked C01_corrected and C02_corrected while retaining the correct control.
+Declared source scalar/unit pairs and half-display-unit tolerances were checked
+independently. The early failed AST-length and unit checks remain in the trace.
+
+After inspecting this retained progress, the coordinator explicitly extended
+only the same root's shared attempt allowance from 40 to 48. The full original
+71-file session was first archived with per-file hashes as evidence, never
+rebound or executed as a copy. Role caps of 40, the 1,800-second duration,
+prompts, tools, original data, oracle and acceptance stayed unchanged. The new
+phase kept separate results and accounting. Its conditional 88-new-request
+ceiling included the two remaining 40-call cases, but those could start only if
+the continued currency root succeeded. They did not start.
+
+The eight additional requests used **304,292 reported tokens**. The root fixed
+its eight worksheet checks, counted the 218-word briefing and ran further
+isolated self-checks, but still did not submit before the new boundary. A missing
+word-count script was refused before execution; later created scripts ran with
+confirmed cleanup. Its three delivery files remained byte-identical to the
+40-request checkpoint. Independent read-only review found their eight numbers,
+currency direction and correction narrative consistent with supplied inputs;
+the final lead worksheet nevertheless used declared derived intermediates, so
+its green checks alone do not prove the source-to-intermediate derivation.
+
+The closed outcome is **zero accepted roots of one started, with two further
+planned roots unrun**: **48 requests / 994,308 known reported tokens**, zero
+unknown usage or provider failures, two technical child releases, no human
+review and no external repair feedback. Five agent container records confirm
+cleanup. Original assignment to the last settled turn was **1,461.22 seconds**,
+including inspection/idle between phases; the root has no final acceptance time.
+The two controller-active intervals were 178.316 and 25.461 seconds, not pure
+inference time. No further extension or replacement root was launched.
+
+This shows internal source-bound numerical checking on a deliberately supplied
+diagnostic, alongside inefficient integration and completion. It establishes
+neither general numerical reasoning, causal tool benefit, held-out accuracy nor
+successful end-to-end delivery. Source hashes, arithmetic and local self-tests
+are distinct from a completed root. The selected post-presentation maintenance
+ledger, including the five December 2 batches and separate three-call Git
+preparation, now totals **272 requests / 2,254,284 known reported tokens**; it is
+not all-time billing, a remaining balance or a combined benchmark score.
+[Sanitized phase results and receipts](../evaluation/evidence/numerical-team-development-20261203.json)
+
+## 26. Actual scoped runtime GitHub proof, accepted 4 December
+
+The retained `d04faf0` runtime task created and committed the exact supplied
+development note with platform tools in three HKGAI requests / 8,969 reported
+tokens, then waited for the real owner. On December 3 the owner authorized the
+exact project operation and confirmed a replacement for the expired dedicated
+credential: one repository, Contents read/write, mandatory Metadata read-only,
+December 4 expiry and private local storage. The final browser permission
+summary and resulting credential settings were checked. No developer publishing
+credential entered the agent runtime.
+
+After a recorded time-only continuation, the platform consumed that exact human
+approval and pushed once to `runtime-proof/20261202-finalization`. Anonymous
+observation of the original remote independently matched
+`a2a51034253b1c70744e72a867d2bcee07ce097b`. Only `runtime-proof/proof.md` changed;
+the committed blob and current task file share the expected SHA-256. Two more
+HKGAI requests read the real result and proposed completion. A later,
+verification-only continuation after coordinator interruption made no new
+generation or Git effect. Strict independent technical checks accepted the task
+and a credential-free export retained its succeeded state and exact note.
+
+The complete proof used **five requests / 17,485 reported tokens**, zero unknown
+usage and **one actual push**. Owner action authorization and technical acceptance
+are separate; no per-file human review is invented. Original attempt, token,
+tool, role, remote and path restrictions were retained. The selected maintenance
+total, adding the two new Git requests to section 25, is **274 requests /
+2,262,800 known reported tokens**, not all-time account billing or a pooled score.
+
+Coordinator helpers first selected a fixture Git backend during read-only
+preflight, attempted a nested transactional read during acceptance, and returned
+rich metadata where the core required boolean checks. These failures were
+retained; acceptance refusals rolled back and no push was repeated. A final
+export metadata serialization error was corrected by inspecting the already
+created export, also without replay. Original assignment to final technical
+acceptance took **93,655.34 seconds**, including **82,304.87 seconds** of recorded
+human waiting and additional coordinator interruption/review. This is not model
+latency or an official speed result.
+
+The actual Git backend and relevant core/file/execution-control modules are
+byte-identical to those in the current reviewed source. This closes B03's
+bounded actual-tool demonstration; a small test note proves neither arbitrary
+repository reliability, the combined A05 workflow nor final instructor results.
+[Sanitized proof and receipts](../evaluation/evidence/runtime-github-proof-20261204.json)
+· [Actual test-branch note](https://github.com/Qingthefish/evolutionary-agent-lab/blob/runtime-proof/20261202-finalization/runtime-proof/proof.md)

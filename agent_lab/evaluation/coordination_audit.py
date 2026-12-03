@@ -28,7 +28,7 @@ from .memory_protocol import tree_usage
 SCHEMA = "c07-coordination-audit-v1"
 CLASSES = {
     "productive": {"create_text", "update_text", "append_text", "replace_text", "read_text", "list_files", "delete_text", "run_python", "search_web",
-                   "retrieve_text", "git_status", "git_diff", "git_log", "git_commit", "git_push"},
+                   "retrieve_text", "git_status", "git_diff", "git_log", "git_commit", "git_push", "check_calculations"},
     "coordination": {"delegate_task", "delegate_with_inputs", "post_message", "read_messages", "list_tasks"},
     "handoff": {"offer_artifact", "accept_artifact"},
     "completion": {"submit_for_verification", "report_blocker"},

@@ -4,6 +4,7 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, DataTable, Label, Markdown, Select, Static
 
+from ...core import WorkflowError
 from ..models import clock, short, state_label
 from .base import Pane, banner
 
@@ -36,6 +37,8 @@ class ArtifactsPane(Pane):
         self.query_one("#artifact-markdown", Markdown).display = False
         self.task_options, self.files, self.history, self.transfer_rows = [], {}, {}, {}
         self.selected_transfer = None
+        self.shown_task, self.preview = None, None
+        self.preview_token = 0
 
     def fetch(self):
         tasks = self.controller.tasks()
@@ -45,7 +48,22 @@ class ArtifactsPane(Pane):
                 "history": self.controller.file_history(task) if task else {},
                 "transfers": self.controller.transfers(task) if task else self.controller.transfers()}
 
+    def load_failed(self, message):
+        self._clear_preview('File list unavailable; refresh before inspecting this task')
+        self.files, self.history = {}, {}
+        with self.query_one('#artifact-files', DataTable).prevent(DataTable.RowHighlighted):
+            self.query_one('#artifact-files', DataTable).clear()
+        self.query_one('#artifact-history', Static).update('')
+        super().load_failed(message)
+
     def show(self, data):
+        if data['task'] != self.app.selected_task:
+            return  # An older background fetch cannot relabel a newer selection.
+        if self.shown_task != data['task']:
+            self.shown_task = data['task']
+            self.selected_transfer = None
+            self._clear_preview('Select a file from this task')
+            self.query_one('#artifact-history', Static).update('')
         options = [(f"{state_label(t['state'])} · {t['assignee']}: {t['title'][:40]} ({short(t['id'], 6)})", t["id"])
                    for t in data["tasks"]]
         select = self.query_one("#artifact-task", Select)
@@ -56,14 +74,25 @@ class ArtifactsPane(Pane):
             select.value = data["task"]
         self.files = {f["path"]: f for f in data["files"]}
         self.history = data["history"]
+        if self.preview:
+            _, path, digest = self.preview
+            current = self.files.get(path, {}).get('current')
+            if current is None or current['sha256'] != digest:
+                self._clear_preview('File absent or changed; select its current version to inspect')
         table = self.query_one("#artifact-files", DataTable)
-        table.clear()
-        for item in data["files"]:
-            current = item["current"]
-            receipt = ("✓ matches" if item["matches_receipt"] else "⚠ disk differs from receipt") if not item["error"] else "✗ " + item["error"][:30]
-            table.add_row(item["path"], item["language"], item["last_operation"],
-                          short(current["sha256"], 12) if current else "absent",
-                          str(current["bytes"]) if current else "—", receipt, key=item["path"])
+        selected_path = self.preview[1] if self.preview else None
+        # Periodic refresh must not select row zero and replace the file the
+        # supervisor was inspecting. Only a real highlight opens a new preview.
+        with table.prevent(DataTable.RowHighlighted):
+            table.clear()
+            for item in data["files"]:
+                current = item["current"]
+                receipt = ("✓ matches" if item["matches_receipt"] else "⚠ disk differs from receipt") if not item["error"] else "✗ " + item["error"][:30]
+                table.add_row(item["path"], item["language"], item["last_operation"],
+                              short(current["sha256"], 12) if current else "absent",
+                              str(current["bytes"]) if current else "—", receipt, key=item["path"])
+            if selected_path in self.files:
+                table.move_cursor(row=table.get_row_index(selected_path))
         transfers = self.query_one("#artifact-transfers", DataTable)
         transfers.clear()
         self.transfer_rows = {t["artifact_id"]: t for t in data["transfers"]}
@@ -78,6 +107,7 @@ class ArtifactsPane(Pane):
         if event.select.id == "artifact-task" and event.value not in (Select.NULL, Select.BLANK) \
                 and event.value != self.app.selected_task:
             self.app.selected_task = event.value
+            self._clear_preview('Loading selected task files…')
             self.refresh_data()
 
     def on_data_table_row_highlighted(self, event):
@@ -97,13 +127,42 @@ class ArtifactsPane(Pane):
 
     def _open(self, path):
         task = self.app.selected_task
-        if self.files.get(path, {}).get("current") is None:
-            self._display(f"[b]{escape(path)}[/]: no current file (deleted or absent)", None, None)
+        if task != self.shown_task:
+            self._clear_preview('Refresh the selected task before opening a file')
             return
-        self.app.run_backend(lambda: self.controller.read_file(task, path), quiet=True,
-                             then=lambda f: self._display(
-                                 f"[b]{escape(f['path'])}[/]  sha256 {f['sha256']}  {f['bytes']} bytes  ({f['language']})",
-                                 f["content"], f["language"]))
+        if self.files.get(path, {}).get("current") is None:
+            self._clear_preview(f"[b]{escape(path)}[/]: no current file (deleted or absent)")
+            return
+        digest = self.files[path]['current']['sha256']
+        self._clear_preview(f'Loading [b]{escape(path)}[/] for task {short(task, 12)}…')
+        token = self.preview_token
+        self.preview = (task, path, digest)
+
+        def read():
+            try:
+                return {'file':self.controller.read_file(task, path)}
+            except (WorkflowError, OSError) as error:
+                return {'error':str(error)}
+            except Exception as error:
+                return {'error':f'Unexpected file read error ({type(error).__name__})'}
+
+        def loaded(result):
+            if (token != self.preview_token or self.preview != (task,path,digest)
+                    or self.app.selected_task != task or self.shown_task != task):
+                return
+            value = result.get('file')
+            if not value or value['sha256'] != digest:
+                self._clear_preview(escape(result.get('error') or 'File changed while loading; refresh and inspect the current version'))
+                return
+            warning = '' if self.files.get(path,{}).get('matches_receipt') else '  [b]⚠ differs from recorded receipt[/]'
+            self._display(f"[b]Task {short(task,12)} · {escape(path)}[/]  sha256 {value['sha256']}  "
+                          f"{value['bytes']} bytes  ({value['language']}){warning}", value['content'], value['language'])
+        self.app.run_backend(read, quiet=True, then=loaded)
+
+    def _clear_preview(self, message):
+        self.preview_token += 1
+        self.preview = None
+        self._display(message, None, None)
 
     def _display(self, meta, content, language):
         self.query_one("#artifact-meta", Static).update(meta)
@@ -112,6 +171,7 @@ class ArtifactsPane(Pane):
         if content is None:
             viewer.update("")
             markdown.display = False
+            markdown.update('')
         elif language == "markdown":
             viewer.update("")
             markdown.display = True
@@ -130,7 +190,13 @@ class ArtifactsPane(Pane):
                 self.app.notify("Highlight a transfer first", severity="warning")
                 return
 
+            task = self.app.selected_task
+            self._clear_preview('Loading selected transfer comparison…')
+            token = self.preview_token
             def show(result):
+                if (token != self.preview_token or task != self.app.selected_task
+                        or artifact != self.selected_transfer):
+                    return
                 meta = f"[b]Transfer {short(artifact, 12)}[/]: {escape(result['status'])}"
                 self._display(meta, result["diff"] or "(no differences)", "diff")
             self.app.run_backend(lambda: self.controller.compare_transfer(artifact), quiet=True, then=show)

@@ -24,6 +24,13 @@ Source: instructor announcement supplied by the user, “Final Project Specifica
 
 ## Dates and unresolved wording
 
+**Bounded R09 evidence, accepted December 4:** an actual HKGAI task committed and
+pushed one exact test note through the platform after real owner authorization;
+independent observation of the original GitHub remote matched the approved SHA.
+Its five cumulative requests, one push, private dedicated credential and
+technical acceptance remain separate from official task scoring.
+[Proof and limitations](../evaluation/evidence/runtime-github-proof-20261204.json)
+
 - Preferred team size: 2–4. Announcement says members finalized by the end of next week; exact date is not specified.
 - Final test set: one paragraph says exactly three weeks before final submission.
 - Report paragraph instead refers to mid/final test sets released in the last “3/1 weeks”. Clarify the schedule.

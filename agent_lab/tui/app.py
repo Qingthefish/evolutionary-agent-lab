@@ -60,7 +60,7 @@ class ControlCenterApp(App):
         self.selected_chat = None
         self.selected_task = None
         self.refresh_seconds = refresh_seconds
-        self.export_callback = export_callback
+        self.export_callback = export_callback if export_callback is not None else controller.export
 
     def compose(self) -> ComposeResult:
         # Keep direct references: queries on `self` target the active screen,

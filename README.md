@@ -13,9 +13,14 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest source-delivery regression passed **980/980 checks, zero skips**,
-including the existing container/interface checks and eight new packaging checks.
+The latest configured engineering regression passed **1014/1014 checks, zero
+skips**, including actual isolated execution, interface interaction, saved-state
+export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
+The separately extracted archive passed all 16 setup command checks in a fresh
+no-package venv: 975 core checks passed and 39 optional checks were explicitly
+skipped. It did not inherit a parent repository's identity.
+[Clean archive record](evaluation/evidence/clean-archive-20261203.json)
 
 ## Supported environment and clean setup
 
@@ -63,6 +68,43 @@ The [setup reproduction script](scripts/check_setup.py) checks the six existing 
 The cumulative record is **nine actual requests, 21,701 known reported tokens plus unknown usage for the earlier rejected response**, within the original 20-request ceiling. Original failures and database hashes were preserved. [Whitelisted setup evidence](evaluation/evidence/d04-setup-reproduction.json) records the separate outcomes. D04's independent setup, allowed-provider and actual Docker reproduction was accepted through PR #52. [D04 review](docs/team-roadmap.md#d04)
 
 ## Status
+
+**December 4 runtime GitHub evidence.** The retained HKGAI task completed an
+actual platform commit and one owner-authorized push to the independent
+`runtime-proof/20261202-finalization` branch. Anonymous observation of the
+original remote matched commit `a2a5103`; exact note content, allowed path,
+consumed approval and saved export also matched. The task reached independent
+technical acceptance in **five total requests / 17,485 reported tokens**, including
+two new requests after the original human pause. The dedicated repository-only
+credential was confirmed by the owner and kept private. This closes the bounded
+R09 tool demonstration, not arbitrary Git reliability or official evaluation.
+[Actual proof and limits](evaluation/evidence/runtime-github-proof-20261204.json)
+
+**December 3 reliability and numerical-review integration.** File previews now
+follow the selected task and exact version; slow review loading runs in the
+background. Saved-state export works without model credentials or Docker, writes
+complete artifacts atomically and lists omissions. The exporter refuses
+non-default WAL databases before opening them, rather than creating journal
+sidecars or silently ignoring uncheckpointed records. This is a snapshot of
+saved records and individually checked files, not an atomic filesystem snapshot.
+
+Fresh scenes can explicitly enable `check_calculations`: bounded exact arithmetic
+and declared units, with worksheet and task-local source hashes recorded. It
+neither certifies correct extraction from those sources nor approves the task.
+Default and old scenes keep the capability off. Separate real-model development
+outcomes are reported with their paused and unrun cases.
+[Engineering evidence](evaluation/evidence/finalization-engineering-20261203.json)
+· [Report and limitations](docs/final-report.md#24-self-service-and-numerical-review-integration-3-december)
+
+The first new numerical-team diagnostic reached two checked child submissions
+but no root proposal. An explicit same-root extension preserved the original
+40-request checkpoint and added eight requests: **48 requests / 994,308 reported
+tokens**, still paused, with the other two planned cases unrun. The reviewer
+recorded two wrong draft claims, later corrected checks and a correct control;
+the lead eventually passed its own worksheet but continued local checks without
+submitting. This is evidence of internal numerical checking and an integration
+efficiency limitation, not a completed task or demonstrated completion gain.
+[Closed diagnostic and limits](evaluation/evidence/numerical-team-development-20261203.json)
 
 **Post-presentation evidence, December 2.** Two new author-created programming
 tasks completed technical acceptance in **58 HKGAI requests**, with independently
@@ -308,7 +350,8 @@ December 19, 2026**; the cutoff time is not stated. This replaces the previous
 ten-minute/live-start arrangement. November 25 remains the week-13 planning
 target; the exact group slot is unconfirmed. A separate five-slide presentation
 draft and [speaking notes](docs/presentation-speaking-notes.txt) are prepared;
-the classroom-result page and manual timed rehearsal remain open.
+at that preparation snapshot, the classroom-result page and manual timed
+rehearsal were still open. The later presentation outcome is recorded above.
 [Requirements](docs/requirements.md#current-presentation-and-submission-requirements) · [Runbook](docs/final-report.md#9-proposed-presentation-outline)
 
 The connected Outlook notification independently confirms the replacement
@@ -325,14 +368,14 @@ The [input-to-output walkthrough](docs/presentation-sop.md#从收到题到看到
 explains the current TXT/ZIP inputs, clickable Terminal interface and exported results.
 
 **Remaining gates.** Finish final-dataset mapping and evaluation under its issued
-protocol, broader learning/collaboration evaluation, release reproduction and
+protocol, broader learning/collaboration evaluation and final
 submission materials. The owner reports delivering the November 25 presentation;
 the actual classroom root remains pending final review and is preserved as such.
 Earlier source/role-package rehearsals and the new general intake do not establish
-success on unknown final tasks. R09's actual agent-
-runtime GitHub push still needs its designated test branch, scoped credential
-and genuine action-bound approval; coordinator pushes/local-remote fixtures do
-not establish it. The owner relays permission for reasonable HKGAI coursework
+success on unknown final tasks. R09 now has a bounded actual agent-runtime
+GitHub push, exact owner approval and independent original-remote verification;
+earlier coordinator pushes/local-remote fixtures remain separate evidence.
+The owner relays permission for reasonable HKGAI coursework
 use; operating checkpoints are local controls, not teacher limits or measured
 account balance. The [Terminal operating guide](docs/official-mid-test.md#operating-from-the-presentation-mac)
 distinguishes the local platform from remote model inference. Use the [Roadmap](docs/team-roadmap.md) as the sole task,

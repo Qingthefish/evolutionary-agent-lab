@@ -299,7 +299,7 @@ Model-facing tools are `git_status`, `git_diff`, `git_log`, `git_commit`, and `g
 
 Remote observations accept either an empty successful ref query (branch absent) or exactly one matching SHA-1/SHA-256 ref record. Invalid encoding, malformed/zero object IDs, duplicate records, wrong refs and interrupted/nonzero queries are unknown/error states, never fabricated absence. A push whose observation cannot be parsed remains uncertain even if its process exited successfully. Reconciliation checks that the current configured remote URL still matches the original push binding, rechecks local remote trust/path constraints, and refuses changed targets before a network/local-ref observation. It does not rewrite the original uncertain operation or retry a push; a later matching ref is only the current observation.
 
-Local bare remotes need no network permission. HTTPS remotes require an explicit boolean `allow_network` and an exact trusted URL. Optional `credential_env` reads only a deliberately named environment variable, restricted to one explicit `github.com/owner/repository` URL; no developer credential helper or ambient login is used. The token enters only the Git subprocess environment through a URL-scoped extra header, never command arguments, saved configuration, model context or the Python sandbox. Redirects stay disabled; diagnostics redact the token and its encoded header. Configuration rejects inline URL credentials and literal token fields. Actual GitHub runtime pushing remains unvalidated until a designated remote/branch and narrow credential are provisioned. Repository content and same-user host processes outside these commands are not constrained by this module. `git_operations` persists commit, push, and reconciliation evidence; read-only dashboard queries are not recorded.
+Local bare remotes need no network permission. HTTPS remotes require an explicit boolean `allow_network` and an exact trusted URL. Optional `credential_env` reads only a deliberately named environment variable, restricted to one explicit `github.com/owner/repository` URL; no developer credential helper or ambient login is used. The token enters only the Git subprocess environment through a URL-scoped extra header, never command arguments, saved configuration, model context or the Python sandbox. Redirects stay disabled; diagnostics redact the token and its encoded header. Configuration rejects inline URL credentials and literal token fields. A bounded actual GitHub proof now verifies one owner-authorized test-branch push with a dedicated repository-only credential, exact consumed approval and an independent observation of the original remote; it does not establish arbitrary Git reliability. See the [December 4 record](../evaluation/evidence/runtime-github-proof-20261204.json). Repository content and same-user host processes outside these commands are not constrained by this module. `git_operations` persists commit, push, and reconciliation evidence; read-only dashboard queries are not recorded.
 
 The evaluator uses the configured runtime Git backend for live cases. A remote-branch check follows the most recent verified push in the evaluated task tree to the exact consumed approval and its recorded effect. It then reads the current branch SHA from the original configured URL. An unavailable ref, a changed target or incomplete approval evidence fails the check. The check issues a read-only Git operation.
 
@@ -334,6 +334,35 @@ The UI API accepts task-specific `constraints` and `expected_artifacts`; the eva
 The console, TUI and evaluator share explicit `--live`, provider/model/key-variable, constraint and attempt/output-limit flags, plus opt-in web/memory, namespace, paired Docker socket/image and trusted repository settings. Neither discovers a key implicitly or falls back to a fixture. Programmatic configuration keeps network disabled until `allow_network=True`; constructing the configuration/scheduler does not make a model call. Keys are excluded from configuration repr and persisted scheduler/policy records. Limits bound attempts and observed usage but are not a strict monetary cap. Live configuration equality, restart, membership, legacy-policy, actual root text and disabled-backend checks require no real API request. Programmatic runtime memory is available. The ordinary batch entry retains its fresh-memory contract and refuses memory-on labels; frozen-experience comparisons use the separate versioned entry below.
 
 `LiveConfig.enable_delete` defaults to `False`; the shared `--enable-delete` option adds only the existing `delete_text` tool and its approval guidance to configured roles. It needs no extra backend. The task-bound gateway reads the exact file version before creating an addressed approval; only the trusted controller may release it through the existing hash/ownership/revision checks. Approval alone performs no deletion. A consumed but unverified effect cannot be replayed. Enabled roles/tools are persisted in the scheduler/runner configuration, so toggling the flag on an existing run is refused; disabled role/tool records remain unchanged. Evaluation manifests record enabled deletion as `task-local-exact-version-human-release-v1`, and the minimal runtime view shows its authorization boundary. Version-1 development/experience runtime plans deliberately keep their existing schema and deletion disabled; adding a hidden capability field is rejected. Those plan formats need an explicit later schema decision before configuring deletion through them. Mocked-provider checks validate this wiring and real private-file effects, not real-model decisions.
+
+## Source-bound numerical review
+
+`LiveConfig.enable_numerical_review` defaults to false. Explicitly enabled fresh
+roles receive `check_calculations`, with the source role text retained and a
+separate effective instruction explaining the check. The gateway reads a
+task-local JSON worksheet and independently verifies its SHA-256 and every
+referenced source through the existing broker. Source and worksheet must be
+separate files. Existing tool-call records persist arguments, exact source
+receipts, declared inputs, formula, expected unit, tolerance and each result.
+
+The trusted checker interprets a small arithmetic AST over exact fractions:
+decimal literals, declared names, unary signs and `+ - * /`. It never evaluates
+Python input or runs generated code. Unit labels are case-sensitive dimensions;
+scales, percentages and currency directions need explicit conversion factors.
+The worksheet is limited to 32 KiB, eight sources, 32 inputs and 20 checks;
+expressions have character/node bounds and intermediate fractions/dimensions are
+bounded. A failed numerical check is a recorded tool result, not task failure or
+approval. Passing checks do not mark work accepted.
+
+Source hashes establish versions, not faithful extraction. A worksheet can
+quote the right source hash while declaring a wrong input value and obtaining
+arithmetically consistent output. The tool therefore makes no claim about source
+truth, extraction, formula applicability or a financial interpretation. The new
+author-created diagnostics separately check that declared scalar/unit pairs
+occur in the supplied data, specific draft-claim traces, final values and
+withheld input variants. This does not certify the semantic mapping of input
+fields to a formula. Their
+external oracle is distinct from the team's internal check.
 
 ## Terminal control center
 

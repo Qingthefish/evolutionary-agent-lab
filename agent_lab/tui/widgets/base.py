@@ -30,12 +30,15 @@ class Pane(Vertical):
         try:
             data = self.fetch()
         except WorkflowError as error:
-            self._from_thread(self.app.report_error, f"{type(self).__name__}: {error}")
+            self._from_thread(self.load_failed, f"{type(self).__name__}: {error}")
             return
         except Exception as error:  # Recoverable UI failure: report and keep running.
-            self._from_thread(self.app.report_error, f"{type(self).__name__} failed to load: {error!r}")
+            self._from_thread(self.load_failed, f"{type(self).__name__} failed to load: {error!r}")
             return
         self._from_thread(self._safe_show, data)
+
+    def load_failed(self, message):
+        self.app.report_error(message)
 
     def _safe_show(self, data):
         try:

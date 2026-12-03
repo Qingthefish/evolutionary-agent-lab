@@ -259,6 +259,13 @@ class ControlCenter:
     def metrics(self):
         return self.call(lambda b: b.queries.metrics(b.human))
 
+    def export(self, output=None):
+        """Read-only saved-state export, without waiting for or changing the live runtime."""
+        from .export import export_session
+        target = Path(output) if output is not None else self.state_dir.parent / (
+            self.state_dir.name+'-export-'+str(time.time_ns()))
+        return export_session(self.state_dir, target, human=self.human)
+
     def recent_events(self, limit=200):
         def collect(b):
             chats = [c["id"] for c in b.queries.conversations(b.human)]

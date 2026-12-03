@@ -48,6 +48,9 @@ def build_manifest(cases, live, memory):
                                     "repositories_sha256": digest([asdict(r) for r in live.repositories]) if live.repositories else None}}
         if live.enable_delete:
             runtime["capabilities"]["delete"] = "task-local-exact-version-human-release-v1"
+        if live.enable_numerical_review:
+            from ..numerical_review import PROTOCOL
+            runtime['capabilities']['numerical_review'] = PROTOCOL
         if live.enable_collaboration:
             runtime["capabilities"]["collaboration"] = "scoped-specialist-delegation-messages-v1"
         if live.enable_python_docs_search:

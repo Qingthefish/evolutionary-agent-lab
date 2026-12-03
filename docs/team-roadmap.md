@@ -27,8 +27,8 @@ Deliver a runnable general multi-agent platform and an evaluation entry point: a
 | M0 — coordinate | Common baseline, visible claims and agreed boundaries | Register ready; individual claims recorded below |
 | M1 — foundation integration | Existing platform plus #7/#8/#9 reviewed and integrated with honest evidence labels | Done; I01–I03 record that integration |
 | M2 — first live slice | Issued model, live delegation, human interaction and independently checked output with model/time/usage evidence | Earlier bounded text and two code/report roots are accepted; actual draft acceptance is retained. Two later required-action JSONL probe roots completed; earlier failed roots remain. A live writer-to-editor assignment and verified relay now pass under declared contracts. Open-ended negotiation remains open. D01/D02 accept the bounded real private clarification and group approval/release paths |
-| M3 — required coverage | Every R01–R13 capability has actual evidence or an explicit unresolved instructor dependency | Bounded code/handoff, private experience use and HKGAI Python documentation search audited. General web relevance, runtime GitHub push and demonstrated learning benefit remain pending |
-| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 setup, I04 CI and C07 harness accepted. December 2 runtime passed 972 configured checks; matched topology and memory pilots are recorded with null completion gains. Final release reproduction and official task mapping remain open |
+| M3 — required coverage | Every R01–R13 capability has actual evidence or an explicit unresolved instructor dependency | Bounded code/handoff, private experience use and HKGAI Python documentation search audited. A scoped actual runtime GitHub push now passes B03. General web relevance and demonstrated learning benefit remain pending |
+| M4 — stabilize/evaluate | Reproducible setup, pinned configuration, development comparisons/failure analysis and official adapter | D04 setup, I04 CI and C07 harness accepted. December 3 source passed 1014 configured checks and clean-archive reproduction. Matched topology/memory pilots show no completion gain; the numeric root stays paused. Official task mapping remains open |
 | M5 — official delivery | Issued test protocol/results and required submission materials | Owner reports November 25 presentation delivered; original classroom root stays pending review. Architecture/report and current development evidence are prepared. Official protocol/results, final delivery and complete contribution evidence remain open |
 
 These are gates, not claimed percentages. Independent cards can proceed in parallel; external model access need not block offline implementation. Draft the architecture/presentation during M3/M4. The announcement says presentation in week 13, report after week 13, and has conflicting “3 weeks” / “3/1 weeks” dataset wording: confirm exact dates and memory/intervention/repeat rules. Optional extensions and UI styling must not delay mandatory coverage.
@@ -337,7 +337,7 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 **Connect a real GitHub push**
 
-- **Stage / status:** M3 / In progress (scoped runtime commit created; genuine push approval pending)
+- **Stage / status:** M3 / Done (bounded actual platform push and original-remote verification)
 - **Owner:** Qingthefish (Codex-assisted)
 - **2026-12-02 owner-requested continuation:** Prepared a separate local clone and
   validated configuration for `runtime-proof/20261202-finalization` in the project
@@ -350,6 +350,32 @@ One accountable owner per claimed card; multiple people may review or help. Shar
   adding `runtime-proof/proof.md`. The exact push request still awaits the actual
   owner response; no developer credential was forwarded or remote runtime effect
   claimed. Final acceptance remains open.
+- **2026-12-03 authorization and credential follow-up:** The owner explicitly
+  authorized project-scoped Git operations, including the retained test-branch
+  push. That authorization is recorded against its exact remote, branch and
+  commit; no further Git-action permission is requested. The original dedicated
+  credential expired and an authenticated preflight returned HTTP 401. A new
+  one-repository Contents read/write credential is prepared, with generation
+  awaiting its separate final owner confirmation. Developer publication
+  credentials are not forwarded into the agent runtime. The expired execution
+  duration also requires an inspected time-only extension before continuation;
+  original attempt counters and all earlier records remain intact. No push or
+  B03 completion is inferred from the authorization or prepared form.
+- **2026-12-04 bounded actual acceptance:** The owner confirmed the replacement
+  repository-only credential and completed renewed GitHub login. The same
+  retained task used its real exact approval, released one platform push and
+  independently observed the original remote at `a2a5103`, only adding
+  `runtime-proof/proof.md`. Two additional HKGAI requests read the result and
+  proposed completion: **five total requests / 17,485 reported tokens**, no unknown
+  usage. Exact file/commit/path, consumed approval, unique verified push and
+  saved export passed independent technical checks; this is not per-file human
+  review. Time-only execution and later verification-only continuations preserve
+  original counters and permissions. Coordinator preflight/transaction/check-format
+  errors remain retained and caused no duplicate push or candidate repair.
+  The frozen Git backend and relevant core files match the current reviewed
+  source. B03's scoped real-tool acceptance is closed; broader combined/official
+  results and final submission remain separate.
+  [Actual proof](../evaluation/evidence/runtime-github-proof-20261204.json)
 - **Dependencies / configuration:** I02; explicitly authorized test repository/branch and narrow runtime credential scope.
 - **Scope:** Git credential provisioning and remote verification in git_tools.py; preserve existing approval/allowlist boundaries.
 - **Acceptance:** The runtime commits and pushes to the authorized GitHub branch after applicable approval; an independent remote lookup confirms the expected commit SHA. Local bare-remote success alone is insufficient.
@@ -888,6 +914,53 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 
 **Finish submission materials**
+
+- **2026-12-03 large-round owner-requested claim:** Qingthefish, Codex-assisted,
+  branch `integration/finalization-20261203`, from `6570848`. The owner explicitly
+  requested parallel assistant work and authorized project-scoped Git operations.
+  Separate branches audit self-service import/review/recovery/export, develop
+  opt-in exact arithmetic with declared-unit and task-local source checks, and
+  prepare three new fully supplied numerical team tasks. The coordinator owns
+  integration and real-model execution. Keep original teacher prompts, default
+  permissions, old trial conditions, failures and actual human provenance.
+  Each new live batch needs its own recorded finite allowance; candidate Python
+  runs only in the established isolated backend. No official final result or
+  submission is inferred. Existing operator presentation edits stay outside
+  these changes. Reusable acceptance evidence and publication follow once run.
+- **Observed implementation and review:** Integrated the three assistant slices
+  on runtime `392d0ee`: stale-safe file/review loading, credential-free saved-state
+  export with atomic file copies and explicit WAL refusal, opt-in exact
+  arithmetic/declared-unit/source receipt checks, and source-role numeric-team
+  fixtures. Independent assistant review corrected export failure leftovers and
+  WAL side effects. A retained initial integrated run exposed missing new-tool
+  classifications (one failure, one error); the corrected configured suite passed
+  **1012/1012 with zero skips**, actual containers/headless UI, zero generation
+  calls. Old-scene/default capability binding is preserved.
+- **Observed live diagnostic and closure:** The new currency root produced two
+  independently checked specialist submissions and recorded original false/
+  false/true claim checks followed by corrected passes. Its original 40-call
+  boundary remained sealed. After inspection, one explicit same-root extension
+  raised only shared attempts to 48, preserving 71 archived files, role caps,
+  duration, inputs and acceptance. The root passed its own later arithmetic checks
+  but kept self-checking without submitting: **48 requests / 994,308 reported
+  tokens**, no accepted root, two remaining cases unrun. No external repair,
+  unknown usage, human review, automatic renewal or new-root retry is claimed.
+  Separate assistant audits verified source/old-record identity and counters.
+  [Engineering](../evaluation/evidence/finalization-engineering-20261203.json)
+  · [Closed numerical diagnostic](../evaluation/evidence/numerical-team-development-20261203.json)
+  · [Report](final-report.md#25-closed-numerical-team-development-diagnostic)
+- **Source-delivery closeout:** The first archive's 16 commands passed but its
+  setup metadata incorrectly borrowed the enclosing checkout's Git identity.
+  Retained that attempt, reproduced the metadata failure, and fixed source-root
+  discovery with two real temporary-Git regressions. Source `7398129` passed the
+  configured **1014/1014 checks with zero skips**. Its new extracted archive
+  passed **16 setup commands, 975 core checks and 39 explicit optional skips**
+  in a fresh no-package venv; the parent Git metadata is now refused. This is
+  coordinator reproduction, not a new independent teammate/machine. Runtime
+  numeric results remain bound to `392d0ee`. Changes are reviewed in
+  [PR #108](https://github.com/Qingthefish/evolutionary-agent-lab/pull/108);
+  required checks must pass at the final published head before merge.
+  [Archive record](../evaluation/evidence/clean-archive-20261203.json)
 
 - **2026-12-02 source-delivery continuation:** Qingthefish, owner-requested and
   Codex-assisted, branch `feat/S02-reproducible-release-20261202`, from `d04faf0`.

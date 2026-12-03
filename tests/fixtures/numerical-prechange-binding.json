@@ -1,0 +1,40 @@
+{
+  "source_revision": "65708488fa57eea6b665418045a33d67ad695631",
+  "scope": "Actual pre-numerical-feature default writer scheduler binding; synthetic model identity, zero model requests.",
+  "scheduler_config": {
+    "acceptance_id": "runtime-text-or-human-v1-3b1e91bb2842b908e0a15cb4612f518126d5b22fa2dc477c02d4b4bde22ed2f3",
+    "clients": {
+      "writer": {
+        "max_output_tokens": 2048,
+        "model": "synthetic"
+      }
+    },
+    "constraints": [],
+    "executor": null,
+    "human": "operator",
+    "memory_namespace": null,
+    "mode": "live",
+    "roles": {
+      "writer": {
+        "delegates": [],
+        "instructions": "Draft Markdown or plain-text deliverables and offer them to your parent task.",
+        "limits": {
+          "duration_seconds": 300,
+          "model_attempts": 8,
+          "repeated_outcomes": 3,
+          "reported_tokens": 32000
+        },
+        "tool_calls": 32,
+        "tools": [
+          "create_text",
+          "read_text",
+          "update_text",
+          "offer_artifact",
+          "accept_artifact",
+          "ask_human",
+          "post_message"
+        ]
+      }
+    }
+  }
+}

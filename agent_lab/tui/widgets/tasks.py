@@ -50,6 +50,7 @@ class TasksPane(Pane):
         self.query_one("#task-tools", DataTable).add_columns("Call", "Tool", "Status", "Result")
         self.detail = None
         self.records = {}
+        self.review_token = 0
         self._agent_options, self._event_options, self._snapshot = [], [], None
 
     def fetch(self):
@@ -218,37 +219,10 @@ class TasksPane(Pane):
                                  describe=lambda result: f"Scheduler state: {result.get('state')} (root {result.get('task_state')})",
                                  then=self.app.follow_execution)
         elif event.button.id == 'task-export':
-            if self.app.export_callback is None:
-                self.app.notify('Export is available when opened through the platform launcher.',severity='warning')
-            else:
-                self.app.run_backend(self.app.export_callback,
-                    describe=lambda path:f'Exported current state and files to {path}')
+            self.app.run_backend(self.app.export_callback,
+                describe=lambda path:f'Exported current state and files to {path}')
         elif event.button.id == "task-review":
-            def decided(feedback):
-                if feedback is None:
-                    return
-                accept = feedback.strip().lower() == "accept"
-                self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback),
-                                     success="Review recorded",advance=task if self.controller.mode=='live' else None)
-            try:
-                missing = self.controller.proposal_warnings(task)["mentioned_files_missing"]
-            except Exception:
-                missing = []
-            warning = ("\n\nNote: the proposal summary mentions files this task does not hold: "
-                       + ", ".join(missing) + ". Check them in Artifacts before accepting." if missing else "")
-            checks=self.controller.document_checks(task)
-            counted=[r for r in checks if 'all_whitespace_fields' in r]
-            if counted:
-                warning+='\n\nFile counts (whitespace fields):\n\n| File | Prose | All fields |\n|---|---:|---:|\n'
-                warning+='\n'.join(f"| {r['path'].replace('|','/')} | {r['prose_whitespace_fields']} | {r['all_whitespace_fields']} |" for r in counted)
-                warning+='\n\nProse excludes headings, pipe tables and fenced code. Check the requested counting scope and the content itself.'
-            bad=[r['path'] for r in checks if r.get('error')]
-            if bad:warning+='\n\nInspect missing or changed files: '+', '.join(bad)
-            self.app.push_screen(TextPromptScreen(
-                "Trusted human review",
-                "Type 'accept' to record a passing human review check, or describe what is wrong to return "
-                "the proposal for repair. Only use this for proposals awaiting independent verification." + warning,
-                placeholder="accept  |  feedback for repair"), decided)
+            self._review(task)
         elif event.button.id == "task-resend":
             def resend(reason):
                 if reason is None or not reason.strip():
@@ -271,3 +245,41 @@ class TasksPane(Pane):
                 "Only do this after confirming no other control center is running this task tree. It clears the "
                 "claim only; interrupted provider/tool effects are not replayed and still need inspection.",
                 parameters={"task": task}, confirm_label="Clear claim", danger=True), confirmed)
+
+    def _review(self, task):
+        # Reading the backend can wait behind an in-flight model call. Keep it
+        # off the event loop, and discard a dialog for an old task selection.
+        self.review_token += 1
+        token = self.review_token
+        def load():
+            return {'missing':self.controller.proposal_warnings(task)['mentioned_files_missing'],
+                    'checks':self.controller.document_checks(task),
+                    'task':self.controller.task_detail(task)['task']}
+
+        def loaded(data):
+            if token != self.review_token or self.app.selected_task != task:
+                self.app.notify('Task selection changed; choose Review again for the current task.',severity='warning')
+                return
+            missing, checks, row = data['missing'], data['checks'], data['task']
+            warning = ("\n\nNote: the proposal summary mentions files this task does not hold: "
+                       + ", ".join(missing) + ". Check them in Artifacts before accepting." if missing else "")
+            counted=[r for r in checks if 'all_whitespace_fields' in r]
+            if counted:
+                warning+='\n\nFile counts (whitespace fields):\n\n| File | Prose | All fields |\n|---|---:|---:|\n'
+                warning+='\n'.join(f"| {r['path'].replace('|','/')} | {r['prose_whitespace_fields']} | {r['all_whitespace_fields']} |" for r in counted)
+                warning+='\n\nProse excludes headings, pipe tables and fenced code. Check the requested counting scope and the content itself.'
+            bad=[r['path'] for r in checks if r.get('error')]
+            if bad:warning+='\n\nInspect missing or changed files: '+', '.join(bad)
+            def decided(feedback):
+                if feedback is None:
+                    return
+                accept = feedback.strip().lower() == "accept"
+                self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback),
+                                     success="Review recorded",advance=task if self.controller.mode=='live' else None)
+            self.app.push_screen(TextPromptScreen(
+                "Trusted human review",
+                f"Task {task} · {row['assignee']} · {row['title']}\n\n"
+                "Type 'accept' to record a passing human review check, or describe what is wrong to return "
+                "the proposal for repair. Only use this for proposals awaiting independent verification." + warning,
+                placeholder="accept  |  feedback for repair"), decided)
+        self.app.run_backend(load, quiet=True, then=loaded)

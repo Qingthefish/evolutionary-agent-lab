@@ -62,7 +62,10 @@ def text_input(path, *, limit=1024*1024):
 def settings(path):
     value=read(path)
     required={'model','key_env','credential_file','docker_host','python_image'}
-    if set(value)!=required or not all(isinstance(v,str) and v for v in value.values()):
+    if (not isinstance(value,dict) or not required <= set(value)
+            or set(value)-required-{'enable_numerical_review'}
+            or not all(isinstance(value[k],str) and value[k] for k in required)
+            or ('enable_numerical_review' in value and type(value['enable_numerical_review']) is not bool)):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
     return value
 
@@ -89,6 +92,7 @@ def live(config):
         tree_limits=TreeLimits(tasks=16,depth=4,model_attempts=256,reported_tokens=32768000,
                                duration_seconds=14400,tool_calls=1536),
         tool_calls=1000,child_retries=8,enable_collaboration=True,require_tool_actions=True,
+        enable_numerical_review=config.get('enable_numerical_review',False),
         docker_host=config['docker_host'],python_image=config['python_image'])
 
 def fresh(kind):
@@ -346,21 +350,8 @@ def official_decision(config,d,sequence,root,request,action):
         files.close();w.close()
 
 def export_text(config,directory):
-    output=directory/('export-'+stamp());output.mkdir(mode=0o700)
-    center=ControlCenter(directory/'state',human='operator',live=session_live(config,directory))
-    try:
-        tasks=center.tasks();records=[]
-        for task in tasks:
-            identifier=task['id'];folder=output/'files'/identifier;folder.mkdir(parents=True,mode=0o700)
-            for f in center.files(identifier):
-                if f['current'] and f['matches_receipt'] and not f['error']:
-                    value=center.read_file(identifier,f['path']);target=folder/value['path'];target.parent.mkdir(parents=True,exist_ok=True)
-                    target.write_text(value['content'])
-            records.append(center.task_detail(identifier))
-        write(output/'results.json',{'tasks':records,'metrics':center.metrics(),'note':'Intermediate/partial outputs retain their actual states; export is not acceptance.'})
-        write(output/'conversations.json',[{'conversation':c,'feed':center.feed(c['id'])} for c in center.conversations()])
-    finally:center.close()
-    return output
+    from agent_lab.tui.export import export_session
+    return export_session(directory/'state',directory/('export-'+stamp()),human='operator')
 
 def api_reachable(config,*,timeout=10):
     """Reach the course HKGAI service without a model request (proposed 2026-11-29).
@@ -442,7 +433,12 @@ def main():
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
     p.add_argument('--package',type=Path)
-    a=p.parse_args();config=settings(a.settings)
+    a=p.parse_args()
+    if a.action=='export':
+        if not a.directory:p.error('需要 --directory，避免打开错误现场')
+        if read(a.directory/'session.json')['kind']!='roles':
+            print(export_text(None,a.directory));return
+    config=settings(a.settings)
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':

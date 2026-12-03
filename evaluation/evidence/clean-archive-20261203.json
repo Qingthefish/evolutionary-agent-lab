@@ -1,0 +1,196 @@
+{
+  "date": "2026-12-03",
+  "evidence_class": "coordinator_offline_archive_reproduction",
+  "revision": "73981294b9790eb484a37bbd4618916c465628ee",
+  "archive_sha256": "683482ff4670dcc288067f581bb8ebfd08a77eac849fab3bf6f37ce70e70d590",
+  "archive_files": 298,
+  "summary_sha256": "8420a2047d2364d1918bfb7cb67090ab09c236295debefa9485c1d97bedf13c8",
+  "python": "3.12.12",
+  "platform": "macOS",
+  "clean_venv": true,
+  "textual_installed": false,
+  "docker_opt_in": false,
+  "command_checks": {
+    "passed": 16,
+    "failed": 0,
+    "blocked": 0
+  },
+  "suite": {
+    "discovered": 1014,
+    "skipped": 39,
+    "failures": 0,
+    "errors": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "passed": 975,
+    "skip_details": [
+      {
+        "test": "test_resend_needs_a_typed_reason_then_resends_once_and_advances (test_classroom_robustness.ResendButtonTests.test_resend_needs_a_typed_reason_then_resends_once_and_advances)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_late_file_reads_cannot_replace_a_newer_path_or_task_and_failures_clear_content (test_delivery_ui.SourceRoleDeliveryUITests.test_late_file_reads_cannot_replace_a_newer_path_or_task_and_failures_clear_content)",
+        "reason": "'Optional Textual UI is not installed'"
+      },
+      {
+        "test": "test_review_loading_keeps_ui_responsive_and_discards_a_changed_task_selection (test_delivery_ui.SourceRoleDeliveryUITests.test_review_loading_keeps_ui_responsive_and_discards_a_changed_task_selection)",
+        "reason": "'Optional Textual UI is not installed'"
+      },
+      {
+        "test": "test_run_show_counts_human_review_resume_and_export_with_no_typed_task_ids (test_delivery_ui.SourceRoleDeliveryUITests.test_run_show_counts_human_review_resume_and_export_with_no_typed_task_ids)",
+        "reason": "'Optional Textual UI is not installed'"
+      },
+      {
+        "test": "test_switch_to_an_empty_task_clears_the_previous_file_preview (test_delivery_ui.SourceRoleDeliveryUITests.test_switch_to_an_empty_task_clears_the_previous_file_preview)",
+        "reason": "'Optional Textual UI is not installed'"
+      },
+      {
+        "test": "test_synthetic_question_approval_review_restart_and_actual_export_remain_distinct (test_delivery_ui.SourceRoleDeliveryUITests.test_synthetic_question_approval_review_restart_and_actual_export_remain_distinct)",
+        "reason": "'Optional Textual UI is not installed'"
+      },
+      {
+        "test": "test_html_joined_in_the_real_sandbox_is_handed_off_and_read_unchanged (test_html_delivery_pipeline.HtmlDeliveryPipeline.test_html_joined_in_the_real_sandbox_is_handed_off_and_read_unchanged)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_source_inputs_actual_execution_approval_restart_push_and_memory (test_integrated_workflow.IntegratedWorkflowTests.test_source_inputs_actual_execution_approval_restart_push_and_memory)",
+        "reason": "'Set explicit Docker socket and pinned image for combined actual-tool checks'"
+      },
+      {
+        "test": "test_wrong_executed_result_never_reaches_commit_or_false_success (test_integrated_workflow.IntegratedWorkflowTests.test_wrong_executed_result_never_reaches_commit_or_false_success)",
+        "reason": "'Set explicit Docker socket and pinned image for combined actual-tool checks'"
+      },
+      {
+        "test": "test_multi_line_tables_render_without_raw_pipes (test_markdown_display.AgentTextTests.test_multi_line_tables_render_without_raw_pipes)",
+        "reason": "'Rich is installed with the optional console UI; install requirements-tui.txt'"
+      },
+      {
+        "test": "test_single_line_text_and_markup_stay_literal (test_markdown_display.AgentTextTests.test_single_line_text_and_markup_stay_literal)",
+        "reason": "'Rich is installed with the optional console UI; install requirements-tui.txt'"
+      },
+      {
+        "test": "test_group_message_table_is_rendered_in_the_feed (test_markdown_display.ConversationFeedTests.test_group_message_table_is_rendered_in_the_feed)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_actual_multi_file_tests_and_export_require_independent_acceptance (test_sandbox_integration.DockerIntegrationTests.test_actual_multi_file_tests_and_export_require_independent_acceptance)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_actual_reexecution_replaces_only_the_expected_output_version (test_sandbox_integration.DockerIntegrationTests.test_actual_reexecution_replaces_only_the_expected_output_version)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_another_agents_workspace_is_not_visible_and_inputs_are_private (test_sandbox_integration.DockerIntegrationTests.test_another_agents_workspace_is_not_visible_and_inputs_are_private)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_bad_code_has_real_nonzero_exit_and_no_export (test_sandbox_integration.DockerIntegrationTests.test_bad_code_has_real_nonzero_exit_and_no_export)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_independent_watchdog_stops_container_without_host_execution_loop (test_sandbox_integration.DockerIntegrationTests.test_independent_watchdog_stops_container_without_host_execution_loop)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_memory_limit_terminates_oversized_allocation (test_sandbox_integration.DockerIntegrationTests.test_memory_limit_terminates_oversized_allocation)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_missing_declared_output_is_diagnosed_after_successful_execution (test_sandbox_integration.DockerIntegrationTests.test_missing_declared_output_is_diagnosed_after_successful_execution)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_network_host_files_secrets_root_writes_and_supervisor_signals_are_blocked (test_sandbox_integration.DockerIntegrationTests.test_network_host_files_secrets_root_writes_and_supervisor_signals_are_blocked)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_output_flood_is_bounded_then_container_is_removed (test_sandbox_integration.DockerIntegrationTests.test_output_flood_is_bounded_then_container_is_removed)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_process_limit_rejects_additional_children (test_sandbox_integration.DockerIntegrationTests.test_process_limit_rejects_additional_children)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_provided_input_rejected_result_repair_and_batched_submission_use_real_containers (test_sandbox_integration.DockerIntegrationTests.test_provided_input_rejected_result_repair_and_batched_submission_use_real_containers)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_required_actions_reject_repair_and_complete_with_actual_containers (test_sandbox_integration.DockerIntegrationTests.test_required_actions_reject_repair_and_complete_with_actual_containers)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_scheduler_delegates_actual_python_and_verifies_handoff (test_sandbox_integration.DockerIntegrationTests.test_scheduler_delegates_actual_python_and_verifies_handoff)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_scheduler_rejects_matching_file_after_failed_actual_execution (test_sandbox_integration.DockerIntegrationTests.test_scheduler_rejects_matching_file_after_failed_actual_execution)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_shared_execution_criterion_rejects_changed_code_after_actual_success (test_sandbox_integration.DockerIntegrationTests.test_shared_execution_criterion_rejects_changed_code_after_actual_success)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_symlink_fifo_and_binary_exports_are_rejected (test_sandbox_integration.DockerIntegrationTests.test_symlink_fifo_and_binary_exports_are_rejected)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_task_cancellation_stops_actual_execution (test_sandbox_integration.DockerIntegrationTests.test_task_cancellation_stops_actual_execution)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_timeout_kills_the_container_and_its_descendants (test_sandbox_integration.DockerIntegrationTests.test_timeout_kills_the_container_and_its_descendants)",
+        "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+      },
+      {
+        "test": "test_approve_release_and_reject_through_modals (test_tui_app.ControlCenterAppTests.test_approve_release_and_reject_through_modals)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_evaluation_tab_runs_cases_and_labels_results (test_tui_app.ControlCenterAppTests.test_evaluation_tab_runs_cases_and_labels_results)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_git_dashboard_shows_repository_and_verified_push (test_tui_app.ControlCenterAppTests.test_git_dashboard_shows_repository_and_verified_push)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_history_is_visible_after_restart (test_tui_app.ControlCenterAppTests.test_history_is_visible_after_restart)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_invalid_action_is_reported_and_app_keeps_running (test_tui_app.ControlCenterAppTests.test_invalid_action_is_reported_and_app_keeps_running)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_launch_shows_offline_mode_and_keyboard_navigation (test_tui_app.ControlCenterAppTests.test_launch_shows_offline_mode_and_keyboard_navigation)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_new_conversation_message_and_task_dialogs (test_tui_app.ControlCenterAppTests.test_new_conversation_message_and_task_dialogs)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_run_scenario_and_answer_clarification_from_ui (test_tui_app.ControlCenterAppTests.test_run_scenario_and_answer_clarification_from_ui)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      },
+      {
+        "test": "test_ui_stays_responsive_during_slow_backend_work (test_tui_app.ControlCenterAppTests.test_ui_stays_responsive_during_slow_backend_work)",
+        "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+      }
+    ]
+  },
+  "source_discovery": {
+    "version_control": "unversioned",
+    "git_discovery": "parent-repo-refused"
+  },
+  "model_generation_calls": 0,
+  "retained_first_attempt": {
+    "revision_bound_by_archive": "ecb43ca4f8cf2dc9c42ba9dbc67e6aad45f631cb",
+    "commands_passed": 16,
+    "source_identity": "Incorrectly inherited parent Git metadata; not valid source-revision evidence. Retained unchanged, then fixed and reproduced separately."
+  },
+  "scope": "Fresh no-package venv and a separately extracted committed archive on the coordinator Mac; not another human/machine, optional Docker/UI validation, model performance or official acceptance."
+}

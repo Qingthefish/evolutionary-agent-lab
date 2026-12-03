@@ -1,0 +1,61 @@
+{
+  "date": "2026-12-03",
+  "runtime_revision": "73981294b9790eb484a37bbd4618916c465628ee",
+  "scope": "Self-service inspection, credential-free snapshot export, source-bound exact arithmetic/unit checks, and independent numeric-team diagnostics.",
+  "suite": {
+    "discovered": 1014,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "expected_failures": 0,
+    "unexpected_successes": 0,
+    "passed": 1014,
+    "skip_details": []
+  },
+  "seconds": 165.34,
+  "actual_docker": true,
+  "headless_textual": true,
+  "model_generation_requests": 0,
+  "log_sha256": "103f464dfa618e84a447fd03952a8c0447534e98ce7b4374ea8b5cbf75749d96",
+  "retained_first_integrated_run": {
+    "discovered": 1012,
+    "failures": 1,
+    "errors": 1,
+    "reason": "New check_calculations missing the unique C07 and coordination-audit tool classifications; corrected before any model trial.",
+    "log_sha256": "6f63ff6141eae56987c96104166a8c93368bd49fe4f290523d47263d9b60f111"
+  },
+  "corrections": [
+    "Discard stale task/path/version previews and clear failed inspection results.",
+    "Load review details asynchronously and discard stale task dialogs.",
+    "Export saved records without credentials, model configuration or Docker.",
+    "Write exported artifacts atomically; failed copies leave explicit omissions and no partial payload.",
+    "Refuse non-default WAL before SQLite open rather than creating sidecars or ignoring uncheckpointed records.",
+    "Refuse parent Git metadata when reproducing an extracted unversioned archive; original 16-command pass and mistaken metadata are retained."
+  ],
+  "review_provenance": "Separate Codex subagents implemented and cross-reviewed slices; coordinator integrated and verified. No independent human review or model capability claim.",
+  "numerical_scope": "Declared exact arithmetic and unit consistency with source snapshot receipts; no source-truth, extraction or semantic certification.",
+  "legacy_binding": "A saved scene built from actual pre-change source reopens with numerical review off; enabling it refuses a silent configuration change.",
+  "earlier_passed_integrated_run": {
+    "runtime_revision": "392d0eed598688bb5864ec3c1200f322cb0986a9",
+    "suite": {
+      "discovered": 1012,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "expected_failures": 0,
+      "unexpected_successes": 0,
+      "passed": 1012,
+      "skip_details": []
+    },
+    "seconds": 168.461,
+    "log_sha256": "d61e02f8ed9519ab9bfe86ea9cd2438d87376163e10aa186872c0260abcba876"
+  },
+  "numerical_trial_runtime_revision": "392d0eed598688bb5864ec3c1200f322cb0986a9",
+  "source_identity_regression": {
+    "tests": 2,
+    "retained_before_failures": 1,
+    "after_failures": 0,
+    "before_log_sha256": "aa61d73195445977e4fb8f2f5a2c93b73fab35e22861bd8ef67dbc8c01f740c6",
+    "after_log_sha256": "8dbbbabf2dc48c301a036fdebc9b6f73e98d42e83796b76c1c71e1906a78682d"
+  }
+}
