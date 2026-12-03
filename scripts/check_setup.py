@@ -92,6 +92,14 @@ class Reproduction:
             return subprocess.run(["git", *args], cwd=self.repo, env=self.env,
                                   capture_output=True, timeout=15, check=True).stdout
         try:
+            top = Path(git("rev-parse", "--show-toplevel").decode().strip()).resolve()
+            if top != self.repo.resolve():
+                self.summary["source"] = {
+                    "repository": str(self.repo.resolve()), "version_control": "unversioned",
+                    "git_discovery": "parent-repo-refused",
+                    "scope": "Selected source is not the Git root; parent metadata is not its identity. Bind archives with their package manifest.",
+                }
+                return
             status = git("status", "--porcelain").decode("utf-8", errors="replace")
             self.summary["source"] = {
                 "repository": str(self.repo), "head": git("rev-parse", "HEAD").decode().strip(),
