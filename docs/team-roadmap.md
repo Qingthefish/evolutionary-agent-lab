@@ -934,6 +934,18 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   [Engineering](../evaluation/evidence/finalization-engineering-20261203.json)
   · [Closed numerical diagnostic](../evaluation/evidence/numerical-team-development-20261203.json)
   · [Report](final-report.md#25-closed-numerical-team-development-diagnostic)
+- **Source-delivery closeout:** The first archive's 16 commands passed but its
+  setup metadata incorrectly borrowed the enclosing checkout's Git identity.
+  Retained that attempt, reproduced the metadata failure, and fixed source-root
+  discovery with two real temporary-Git regressions. Source `7398129` passed the
+  configured **1014/1014 checks with zero skips**. Its new extracted archive
+  passed **16 setup commands, 975 core checks and 39 explicit optional skips**
+  in a fresh no-package venv; the parent Git metadata is now refused. This is
+  coordinator reproduction, not a new independent teammate/machine. Runtime
+  numeric results remain bound to `392d0ee`. Changes are reviewed in
+  [PR #108](https://github.com/Qingthefish/evolutionary-agent-lab/pull/108);
+  required checks must pass at the final published head before merge.
+  [Archive record](../evaluation/evidence/clean-archive-20261203.json)
 
 - **2026-12-02 source-delivery continuation:** Qingthefish, owner-requested and
   Codex-assisted, branch `feat/S02-reproducible-release-20261202`, from `d04faf0`.

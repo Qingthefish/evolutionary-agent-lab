@@ -13,10 +13,14 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest configured engineering regression passed **1012/1012 checks, zero
+The latest configured engineering regression passed **1014/1014 checks, zero
 skips**, including actual isolated execution, interface interaction, saved-state
 export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
+The separately extracted archive passed all 16 setup command checks in a fresh
+no-package venv: 975 core checks passed and 39 optional checks were explicitly
+skipped. It did not inherit a parent repository's identity.
+[Clean archive record](evaluation/evidence/clean-archive-20261203.json)
 
 ## Supported environment and clean setup
 
@@ -335,7 +339,8 @@ December 19, 2026**; the cutoff time is not stated. This replaces the previous
 ten-minute/live-start arrangement. November 25 remains the week-13 planning
 target; the exact group slot is unconfirmed. A separate five-slide presentation
 draft and [speaking notes](docs/presentation-speaking-notes.txt) are prepared;
-the classroom-result page and manual timed rehearsal remain open.
+at that preparation snapshot, the classroom-result page and manual timed
+rehearsal were still open. The later presentation outcome is recorded above.
 [Requirements](docs/requirements.md#current-presentation-and-submission-requirements) · [Runbook](docs/final-report.md#9-proposed-presentation-outline)
 
 The connected Outlook notification independently confirms the replacement

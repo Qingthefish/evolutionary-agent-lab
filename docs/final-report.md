@@ -40,7 +40,7 @@ records where a lesson came from and whether it was selected again.
 | Frozen-experience pilot, four probes per arm | OFF 4/4 with 12 requests; ON 4/4 with 18; training costs 16 separately | Own-agent retrieval/selection occurred; useful general learning is not established |
 | New numerical-team diagnostic, original phase plus explicit same-root extension | 0 completed roots of 1 started; 2 further planned roots unrun; 48 requests | Two checked children, internal wrong-to-corrected arithmetic traces, but no final root proposal |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
-| Configured December 3 engineering run | 1012/1012, zero skips | Actual container and headless interface checks, including export integrity and opt-in numerical review; zero generation calls |
+| Configured December 3 engineering run | 1014/1014, zero skips | Actual container and headless interface checks, including export integrity, numerical review and archive source identity; zero generation calls |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -1597,6 +1597,20 @@ including actual Docker and headless Textual checks, with zero generation
 calls. Synthetic interface flows are labelled as such and do not establish
 human usability or model accuracy.
 [Sanitized engineering record](../evaluation/evidence/finalization-engineering-20261203.json)
+
+The subsequent archive reproduction exposed one more evidence defect: when an
+unversioned extracted copy sat inside a parent Git repository, setup metadata
+inherited that parent's HEAD and personal edit list. All 16 commands still passed,
+but this was not valid revision evidence. That record remains retained. Source
+discovery now compares the selected directory with Git's top level and refuses
+parent metadata; two actual temporary-Git regressions reproduce and cover it.
+The final configured source `7398129` passed **1014/1014 checks, zero skips**, in
+165.340 seconds, with no generation. A new extracted archive in a fresh venv
+passed **16/16 command checks, 975 core checks and 39 explicit optional skips**.
+The archive manifest binds its revision; the extracted source correctly reports
+itself unversioned instead of borrowing the parent HEAD. This is a coordinator
+Mac reproduction, not another member or machine.
+[Clean archive evidence](../evaluation/evidence/clean-archive-20261203.json)
 
 ## 25. Closed numerical-team development diagnostic
 
