@@ -64,6 +64,7 @@ class LiveConfig:
     pause_on_limits: bool = False
     stream_responses: bool = False  # Opt-in: avoids HKGAI's ~120 s gateway 504 on long replies (2026-11-23).
     role_prompts: tuple = ()  # Explicit source roles for fresh sessions; no tool authority in input text.
+    enable_numerical_review: bool = False  # Explicit fresh-session arithmetic/unit worksheet tool.
 
     def __post_init__(self):
         if (not isinstance(self.role_prompts, tuple) or len(self.role_prompts) > 16
@@ -76,6 +77,8 @@ class LiveConfig:
             raise RuntimeSetupError('Supply distinct bounded role IDs and source prompts, separate from tool permissions')
         if type(self.stream_responses) is not bool:
             raise RuntimeSetupError("Select streaming explicitly")
+        if type(self.enable_numerical_review) is not bool:
+            raise RuntimeSetupError("Select numerical review explicitly")
         if self.execution_profile not in {'legacy', 'quality'} or type(self.pause_on_limits) is not bool:
             raise RuntimeSetupError("Select an explicit execution profile and budget pause policy")
         if not isinstance(self.provider, str) or self.provider not in {"deepseek", "hkgai"}:
@@ -379,6 +382,13 @@ def live_roles(members, config=None):
         if config and config.enable_memory:
             tools = (*tools, "search_memory", "select_memory", "record_lesson")
             instructions += MEMORY_GUIDANCE
+        if config and config.enable_numerical_review:
+            tools = (*tools, 'check_calculations')
+            instructions += (" For quantitative claims, read the original task-local sources and create a numerical-review-v1 "
+                "JSON worksheet with their exact receipts, explicit numeric inputs/units, formula, claimed result and tolerance. "
+                "Use check_calculations before relying on the claim; inspect failures and recompute. Bind each source snapshot "
+                "separately from the worksheet. The tool checks declared arithmetic and units only: independently justify "
+                "source extraction, formula interpretation and assumptions. Passing it neither accepts the task nor grants permission.")
         if expanded:
             tools = tuple(dict.fromkeys((*tools, "delegate_task", "delegate_with_inputs", "post_message", "read_messages")))
             instructions += " Negotiate scope using conversation messages and delegate to eligible specialists when needed; do not discard the global constraints."
@@ -545,6 +555,7 @@ def add_live_arguments(parser):
                         help="Enable Python module-index queries with --enable-web")
     parser.add_argument("--enable-memory", action="store_true", help="Enable private candidate experience retrieval and outcome capture")
     parser.add_argument("--enable-delete", action="store_true", help="Permit task-local exact-version deletion requests; human approval and release are still required")
+    parser.add_argument("--enable-numerical-review", action="store_true", help="Enable bounded source-bound arithmetic/unit worksheets; no automatic task acceptance")
     parser.add_argument("--enable-collaboration", action="store_true", help="Permit eligible specialists to delegate and read scoped coordination messages without enabling external tools")
     parser.add_argument("--require-tool-actions", action="store_true", help="Opt in to provider-required tool calls and explicit independent-verification proposals; unsupported responses stop without fallback")
     parser.add_argument("--memory-namespace", default="runtime-development")
@@ -558,6 +569,7 @@ def live_config_from_args(args):
         if (args.model or args.api_key_env or args.constraint or args.provider != "deepseek"
                 or args.max_output_tokens != 2048 or args.socket_timeout != 30 or args.task_attempts != 8 or args.tree_attempts != 48
                 or args.enable_web or args.enable_memory or args.enable_delete or args.enable_collaboration or args.memory_namespace != "runtime-development"
+                or getattr(args, 'enable_numerical_review', False)
                 or getattr(args, 'require_tool_actions', False)
                 or getattr(args, 'enable_python_docs_search', False)
                 or getattr(args, 'execution_profile', 'legacy') != 'legacy'
@@ -583,5 +595,6 @@ def live_config_from_args(args):
         docker_host=args.docker_host, python_image=args.python_image,
         repositories=tuple(load_trusted_repositories(args.git_config)) if args.git_config else (), child_retries=args.child_retries,
         enable_delete=args.enable_delete, enable_collaboration=args.enable_collaboration,
+        enable_numerical_review=getattr(args, 'enable_numerical_review', False),
         require_tool_actions=getattr(args, 'require_tool_actions', False),
         enable_python_docs_search=getattr(args, 'enable_python_docs_search', False))
