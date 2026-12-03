@@ -889,6 +889,19 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-03 large-round owner-requested claim:** Qingthefish, Codex-assisted,
+  branch `integration/finalization-20261203`, from `6570848`. The owner explicitly
+  requested parallel assistant work and authorized project-scoped Git operations.
+  Separate branches audit self-service import/review/recovery/export, develop
+  opt-in exact arithmetic with declared-unit and task-local source checks, and
+  prepare three new fully supplied numerical team tasks. The coordinator owns
+  integration and real-model execution. Keep original teacher prompts, default
+  permissions, old trial conditions, failures and actual human provenance.
+  Each new live batch needs its own recorded finite allowance; candidate Python
+  runs only in the established isolated backend. No official final result or
+  submission is inferred. Existing operator presentation edits stay outside
+  these changes. Reusable acceptance evidence and publication follow once run.
+
 - **2026-12-02 source-delivery continuation:** Qingthefish, owner-requested and
   Codex-assisted, branch `feat/S02-reproducible-release-20261202`, from `d04faf0`.
   Add a reproducible committed-snapshot source candidate and verification command,

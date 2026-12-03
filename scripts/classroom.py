@@ -62,7 +62,10 @@ def text_input(path, *, limit=1024*1024):
 def settings(path):
     value=read(path)
     required={'model','key_env','credential_file','docker_host','python_image'}
-    if set(value)!=required or not all(isinstance(v,str) and v for v in value.values()):
+    if (not isinstance(value,dict) or not required <= set(value)
+            or set(value)-required-{'enable_numerical_review'}
+            or not all(isinstance(value[k],str) and value[k] for k in required)
+            or ('enable_numerical_review' in value and type(value['enable_numerical_review']) is not bool)):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
     return value
 
@@ -89,6 +92,7 @@ def live(config):
         tree_limits=TreeLimits(tasks=16,depth=4,model_attempts=256,reported_tokens=32768000,
                                duration_seconds=14400,tool_calls=1536),
         tool_calls=1000,child_retries=8,enable_collaboration=True,require_tool_actions=True,
+        enable_numerical_review=config.get('enable_numerical_review',False),
         docker_host=config['docker_host'],python_image=config['python_image'])
 
 def fresh(kind):

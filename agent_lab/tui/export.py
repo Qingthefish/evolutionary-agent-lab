@@ -11,6 +11,7 @@ from pathlib import Path
 import shutil
 import sqlite3
 import stat
+import tempfile
 import time
 
 from ..core import Workflow, WorkflowError
@@ -24,12 +25,42 @@ def _write(path, value):
     path.chmod(0o600)
 
 
+def _copy_bytes(path, data):
+    """Publish a whole file or no file; omitted artifacts must not look usable."""
+    fd, temporary = tempfile.mkstemp(prefix='.export-', dir=path.parent)
+    try:
+        with os.fdopen(fd, 'wb') as stream:
+            if stream.write(data) != len(data):
+                raise OSError('Incomplete export write')
+        os.replace(temporary, path)
+    finally:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+
+
+def _check_journal_mode(database):
+    # mode=ro alone can create -wal/-shm. immutable=1 could silently omit a
+    # committed WAL, so refuse that non-default mode before opening SQLite.
+    fd = os.open(database, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, 'rb') as stream:
+        if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
+            raise WorkflowError('Saved database must be a regular file')
+        header = stream.read(100)
+    if header[:16] != b'SQLite format 3\x00' or header[18:20] != b'\x01\x01':
+        raise WorkflowError('Read-only export supports the default rollback-journal database. '
+                            'WAL or unknown journal modes require a separately checked snapshot; '
+                            'the source is left unchanged.')
+
+
 def export_session(state_dir, output, *, human='operator'):
     """Export recorded states and exact current snapshots, without changing source state."""
     state_dir, output = Path(state_dir), Path(output)
     state_path, output_path = state_dir.resolve(), output.resolve()
     if output_path == state_path or state_path in output_path.parents:
         raise WorkflowError('Write the export outside the source state directory')
+    _check_journal_mode(state_dir/'workflow.sqlite3')
     output.mkdir(parents=True, mode=0o700, exist_ok=False)
     try:
         with closing(sqlite3.connect((state_dir/'workflow.sqlite3').resolve().as_uri()+'?mode=ro', uri=True)) as source, \
@@ -78,7 +109,7 @@ def export_session(state_dir, output, *, human='operator'):
                                 target = output/'files'/identifier/item['path']
                                 target.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
                                 data = value['content'].encode('utf-8')
-                                target.write_bytes(data);target.chmod(0o600)
+                                _copy_bytes(target, data)
                                 record.update(exported=True, sha256=hashlib.sha256(data).hexdigest(), bytes=len(data))
                             except (OSError, WorkflowError) as error:
                                 record['reason'] = str(error)
