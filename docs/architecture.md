@@ -37,6 +37,13 @@ The standard-library Python package `agent_lab` owns local SQLite-backed workflo
 
 The tool gateway keeps identity, transition authority, and completion validation outside model-controlled arguments. Never expose `register_actor`, `respond`, or arbitrary passing `checks` as tools a model can call to impersonate a user or certify its own result.
 
+Fresh ordinary/source-role sessions may explicitly bind
+`accepted-children-delivery-v1`. Once all effective direct children are accepted,
+the runner supplies one delivery-decision cue alongside the new child results.
+The parent still integrates exact offers and proposes verification. This policy
+changes no state, tools, budgets or human authority; default/old bindings are
+unchanged. It is separate from the experimental forced-finish protocol.
+
 ## Durable records
 
 - Actors have an immutable human/agent kind. Registration is a trusted setup operation.

@@ -928,6 +928,22 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   before generation; no automatic extensions or official-score claim.
 
 
+- **2026-12-06 observed checks and live outcome:** Runtime `063b7b8` passed
+  1026 configured checks, zero skips, and 67 focused checks; its extracted source
+  passed 16 clean-venv setup commands, 987 core checks and 39 explicit optional
+  skips. The fresh energy-review root reached technical acceptance at 40 HKGAI
+  requests / 537,692 reported tokens, with nine metrics and four independent
+  isolated-code variants passing. Its 32-call pause was fully archived, then a
+  separately inspected shared extension to 48 used eight more calls. Role caps,
+  inputs, source, tools, checks and counters stayed fixed; procurement remains
+  unrun. Actual reviewer false/false/true draft checks and later corrections are
+  retained. No external repair, genuine human review, independent whole-operator
+  use, causal improvement, official final result or submission is claimed.
+  Nine owner presentation files are unchanged. Publication and final candidate
+  identity are recorded after review; this does not mark S01/S02 finally Done.
+  [Evidence](../evaluation/evidence/closeout-development-20261206.json)
+  · [Report](final-report.md#27-instructor-requirement-closeout-6-december)
+
 - **2026-12-03 large-round owner-requested claim:** Qingthefish, Codex-assisted,
   branch `integration/finalization-20261203`, from `6570848`. The owner explicitly
   requested parallel assistant work and authorized project-scoped Git operations.

@@ -13,14 +13,14 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest configured engineering regression passed **1014/1014 checks, zero
+The latest configured engineering regression passed **1026/1026 checks, zero
 skips**, including actual isolated execution, interface interaction, saved-state
 export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
 The separately extracted archive passed all 16 setup command checks in a fresh
-no-package venv: 975 core checks passed and 39 optional checks were explicitly
+no-package venv: 987 core checks passed and 39 optional checks were explicitly
 skipped. It did not inherit a parent repository's identity.
-[Clean archive record](evaluation/evidence/clean-archive-20261203.json)
+[Clean archive record](evaluation/evidence/closeout-development-20261206.json)
 
 ## Supported environment and clean setup
 
@@ -68,6 +68,23 @@ The [setup reproduction script](scripts/check_setup.py) checks the six existing 
 The cumulative record is **nine actual requests, 21,701 known reported tokens plus unknown usage for the earlier rejected response**, within the original 20-request ceiling. Original failures and database hashes were preserved. [Whitelisted setup evidence](evaluation/evidence/d04-setup-reproduction.json) records the separate outcomes. D04's independent setup, allowed-provider and actual Docker reproduction was accepted through PR #52. [D04 review](docs/team-roadmap.md#d04)
 
 ## Status
+
+**December 6 closeout development.** Fresh ordinary/source-role sessions can
+explicitly enable version-bound accepted-child delivery guidance. It prompts a
+completion decision without forced tool restrictions, automatic acceptance or
+new permissions. Old scenes retain their original binding. Saved intake metadata
+now reports the actual configured request allowance.
+
+One new fictional energy-review task reached independent technical acceptance
+in **40 HKGAI requests / 537,692 reported tokens**. The numerical reviewer retained
+two false draft claims, corrected checks and a true control; the lead delivered
+all nine metrics, a source-bound briefing and code checked on four input variants.
+An archived 32-call pause was followed by an explicitly inspected 16-call shared
+extension, of which eight calls were used. The other planned case remains unrun.
+This is Codex-assisted development, not independent whole human use, a causal
+comparison or an official result. The closed December 3 failure stays unchanged.
+[Evidence and limits](evaluation/evidence/closeout-development-20261206.json)
+· [Current requirement map](docs/requirements.md#implementation-evidence-audit-2026-10-21)
 
 **December 4 runtime GitHub evidence.** The retained HKGAI task completed an
 actual platform commit and one owner-authorized push to the independent
