@@ -127,6 +127,37 @@ class RolePackageTests(unittest.TestCase):
             self.assertNotEqual(meta['chat'],c.read(second/'session.json')['chat'])
             http.assert_not_called()
 
+    def test_delivery_setting_is_explicit_and_cannot_change_an_existing_role_scene(self):
+        with patch.object(HKGAIHTTP,'__call__',side_effect=AssertionError('No model call during intake')):
+            for enabled in (False, True):
+                config={**self.config,'delivery_guidance':enabled}
+                path=self.base/('settings-'+str(enabled)+'.json')
+                c.write(path,config)
+                self.assertEqual(c.settings(path)['delivery_guidance'],enabled)
+                directory=c.import_roles(config,source(self.base/('policy-'+str(enabled))))
+                center=ControlCenter(directory/'state',human='operator',live=c.session_live(config,directory))
+                try:
+                    task=c.read(directory/'session.json')['task']
+                    self.assertEqual(center.call(lambda b:b.scheduler(task).delivery_guidance),enabled)
+                finally:center.close()
+                changed={**config,'delivery_guidance':not enabled}
+                center=ControlCenter(directory/'state',human='operator',live=c.session_live(changed,directory))
+                try:
+                    with self.assertRaises(WorkflowError):center.call(lambda b:b.scheduler(task))
+                finally:center.close()
+            c.write(path,{**self.config,'delivery_guidance':'yes'})
+            with self.assertRaises(ValueError):c.settings(path)
+
+    def test_saved_allowance_describes_the_actual_bound_configuration(self):
+        from dataclasses import replace
+        original=c.live
+        def bounded(config):
+            live=original(config)
+            return replace(live,tree_limits=replace(live.tree_limits,model_attempts=32))
+        with patch.object(c,'live',side_effect=bounded):
+            directory=c.import_roles(self.config,source(self.base/'bounded'))
+        self.assertEqual(c.read(directory/'session.json')['initial_shared_requests_per_goal'],32)
+
     def test_changed_source_role_cannot_silently_resume_a_bound_scheduler(self):
         directory=c.import_roles(self.config,source(self.base/'changed'))
         meta=c.read(directory/'session.json');p=directory/'role-manifest.json';manifest=c.read(p)

@@ -1,6 +1,6 @@
 # Team roadmap and task register
 
-Updated: 2026-12-02 (Asia/Hong_Kong). **Discuss in WeChat; record task claims, progress and acceptance here.** This is the single task register. The instructor's [requirements](requirements.md) remain the scope authority; agreed claims are recorded below.
+Updated: 2026-12-06 (Asia/Hong_Kong). **Discuss in WeChat; record task claims, progress and acceptance here.** This is the single task register. The instructor's [requirements](requirements.md) remain the scope authority; agreed claims are recorded below.
 
 **How to read progress:** Use the accepted baseline and milestone exit evidence, not a ratio of Done cards to all cards. I01–I03 record the review/integration of PRs #7–#9; substantial earlier work in #1–#6 is recorded separately in [Accepted baseline](#accepted-baseline). The card index covers that integration and the remaining delivery work, rather than every historical task. Cards differ in size and may be split as evidence reveals more work. Those integration records alone do **not** measure the whole project; no overall percentage is established.
 
@@ -914,6 +914,35 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 
 **Finish submission materials**
+
+- **2026-12-06 owner-requested closeout maintenance:** Qingthefish, Codex-assisted,
+  branch `closeout/S02-teacher-requirements-20261206`, baseline `c4b72ca`.
+  Restrict this round to the instructor’s explicit requirements: versioned,
+  opt-in delivery guidance after accepted children; current evidence mapping;
+  self-service intake/reopen/export and source-candidate checks. Preserve the
+  closed December 3 numerical diagnostic, genuine human boundaries, all owner
+  presentation changes and the optional teammate frontend proposal. PR #51 is
+  still open and overlaps the broad completion-efficiency problem; this change
+  does not merge its distinct declared-context policy. At most two fresh
+  author-created numeric tasks and 64 aggregate HKGAI requests will be planned
+  before generation; no automatic extensions or official-score claim.
+
+
+- **2026-12-06 observed checks and live outcome:** Runtime `063b7b8` passed
+  1026 configured checks, zero skips, and 67 focused checks; its extracted source
+  passed 16 clean-venv setup commands, 987 core checks and 39 explicit optional
+  skips. The fresh energy-review root reached technical acceptance at 40 HKGAI
+  requests / 537,692 reported tokens, with nine metrics and four independent
+  isolated-code variants passing. Its 32-call pause was fully archived, then a
+  separately inspected shared extension to 48 used eight more calls. Role caps,
+  inputs, source, tools, checks and counters stayed fixed; procurement remains
+  unrun. Actual reviewer false/false/true draft checks and later corrections are
+  retained. No external repair, genuine human review, independent whole-operator
+  use, causal improvement, official final result or submission is claimed.
+  Nine owner presentation files are unchanged. Publication and final candidate
+  identity are recorded after review; this does not mark S01/S02 finally Done.
+  [Evidence](../evaluation/evidence/closeout-development-20261206.json)
+  · [Report](final-report.md#27-instructor-requirement-closeout-6-december)
 
 - **2026-12-03 large-round owner-requested claim:** Qingthefish, Codex-assisted,
   branch `integration/finalization-20261203`, from `6570848`. The owner explicitly

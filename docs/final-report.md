@@ -1,11 +1,11 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-04 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-06 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
 pilots. Sections 24–25 add December 3 self-service engineering and the closed
-numerical-team diagnostic. Section 26 records the bounded actual GitHub proof.
+numerical-team diagnostic. Section 26 records the bounded actual GitHub proof; section 27 adds December 6 closeout checks and a complete numerical-team task.
 Earlier dated failures and assisted results remain unchanged.
 [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
@@ -38,10 +38,11 @@ records where a lesson came from and whether it was selected again.
 | Two new author-created programming tasks with source roles | 2/2; 58 requests; final independent cases 61/61 and 58/58 | Actual specialist work and checked handoffs; technical validation supplied outside the model team |
 | Explicit service-listed `e10` single/team pilot, four paired simple-text cases | Single 4/4 with 12 requests; team 4/4 with 35 | Coordination overhead without an observed completion gain at this scale |
 | Frozen-experience pilot, four probes per arm | OFF 4/4 with 12 requests; ON 4/4 with 18; training costs 16 separately | Own-agent retrieval/selection occurred; useful general learning is not established |
-| New numerical-team diagnostic, original phase plus explicit same-root extension | 0 completed roots of 1 started; 2 further planned roots unrun; 48 requests | Two checked children, internal wrong-to-corrected arithmetic traces, but no final root proposal |
+| December 3 numerical-team diagnostic, original phase plus explicit same-root extension | 0 completed roots of 1 started; 2 further planned roots unrun; 48 requests | Two checked children, internal wrong-to-corrected arithmetic traces, but no final root proposal |
 | Scoped runtime GitHub proof, actual owner authorization | One commit/push; original remote SHA matches; 5 requests | Bounded tool capability and independent technical acceptance; no general Git or official score claim |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
-| Configured December 3 engineering run | 1014/1014, zero skips | Actual container and headless interface checks, including export integrity, numerical review and archive source identity; zero generation calls |
+| Fresh December 6 energy-review task | 1/1 started root accepted; another planned case unrun; 40 requests | Actual internal draft-error checks and corrected delivery, after an archived 32-call pause and an explicitly inspected shared extension; no causal improvement claim |
+| Configured December 6 engineering run | 1026/1026, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 987 core checks, with 39 explicit optional skips |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -73,11 +74,11 @@ assistance and independently configured machine checks are identified where used
 
 Use [the operator guide](platform-operation.md) to import original files, run,
 inspect, answer, review and export without Codex. [The architecture](architecture.md#current-system-at-a-glance)
-maps trusted and model-controlled boundaries. [Public development evidence](../evaluation/evidence/finalization-development-20261202.json)
-retains outcomes, configurations and hashes; private raw state is excluded from
-the source package. [Clean archive checks](../evaluation/evidence/clean-archive-20261202.json)
-separate the 937 core passes and 35 explicit optional skips from the configured
-972/972 run. The later [980/980 release regression](../evaluation/evidence/source-release-engineering-20261202.json) adds eight packaging checks with zero model calls. [Source packaging](platform-operation.md#制作和核对源码候选包)
+maps trusted and model-controlled boundaries. [Public development evidence](../evaluation/evidence/closeout-development-20261206.json)
+retains the current conditions, outcomes and raw-record hashes; private runtime
+state is excluded from the source package. The extracted December 6 runtime
+archive passed 16 setup commands and 987 core checks, with 39 explicit optional
+skips; the separately configured run passed 1026/1026. [Source packaging](platform-operation.md#制作和核对源码候选包)
 fixes a committed revision and checks every included file; it does not certify
 task correctness or official submission acceptance.
 
@@ -1724,3 +1725,74 @@ bounded actual-tool demonstration; a small test note proves neither arbitrary
 repository reliability, the combined A05 workflow nor final instructor results.
 [Sanitized proof and receipts](../evaluation/evidence/runtime-github-proof-20261204.json)
 · [Actual test-branch note](https://github.com/Qingthefish/evolutionary-agent-lab/blob/runtime-proof/20261202-finalization/runtime-proof/proof.md)
+
+
+## 27. Instructor-requirement closeout, 6 December
+
+The owner narrowed further development to the instructor’s explicit requirements.
+This round adds one versioned, opt-in delivery cue after all effective direct
+children have been accepted. It asks the parent to read needed exact snapshots,
+complete the original request and propose verification, or identify missing
+required work. It does not force Finish Mode, restrict tools, extend allowances,
+answer for a human or accept a task. Scheduler and runner bindings preserve the
+selected policy across restarts and refuse a silent change to existing scenes.
+This differs from the still-open PR #51 declared-context proposal, which was
+inspected but not merged. Intake metadata also now describes the actual trusted
+allowance instead of a fixed 256.
+
+Runtime **063b7b86df743674cfb153dbc7e12846ac26ff8a** passed the configured
+**1026/1026 checks with zero skips** in 166.346 seconds, including actual Docker
+and headless Textual interaction. The 67 focused combined checks passed as well.
+The extracted source archive, in a fresh venv without optional packages, passed
+**16 setup commands, 987 core checks and 39 explicitly skipped optional checks**;
+it correctly refused to borrow the enclosing repository’s identity. These checks
+made zero model-generation calls. Earlier check attempts and private coordinator
+inspection corrections remain retained; no independent teammate review is claimed.
+
+The predeclared live plan allowed two author-created fictional numerical tasks,
+32 requests each, 64 total, output at most 8192 tokens and 45 minutes of active
+batch time. The energy-review task consumed its first 32 calls on source reading,
+delegation, specialist calculations, source-bound original-claim checking and
+handoff. Both specialists passed independent checks; the parent had only just
+accepted five file snapshots when the shared allowance paused. Its complete
+checkpoint and original result were archived before any extension.
+
+Read-only inspection found no unknown usage, uncertain effect or pending human
+request. A separately recorded decision allocated at most 16 unused requests to
+the **same root**, increasing only the shared request cap to 48. Role caps stayed
+32, and source prompts, inputs, runtime, tools, checks, duration and counters were
+preserved. Eight additional requests completed integration. The root reached
+technical acceptance at **40 requests / 537,692 reported tokens**, all returned
+as the requested HKGAI `e10`, with no unknown usage or provider error. The phase
+closed; the procurement case remains unrun, without a reset or new-root retry.
+
+The distinct reviewer actually read the original source versions and recorded
+C01 false, C02 false and C03 true, followed by passing C01/C02 corrections. The
+lead received five exact snapshots, recomputed its result and submitted its own
+verification proposal. All nine final metrics matched; its Python passed four
+independent input variants in the isolated backend. A 176-word briefing explains
+energy/output aggregation, corrects the two draft claims and preserves source
+hashes. The five agent execution records were cleaned; the independent final
+code check was separately isolated and cleaned. Source truth and arbitrary
+semantic correctness are not certified by these checks.
+
+Assignment to final technical acceptance took **295.991 seconds**, including
+coordinator inspection and idle time between phases; recorded human-request wait
+was zero. The controller supplied predeclared technical validation and releases,
+not external repair feedback or invented human review. Setup, inspection and
+export were Codex-assisted, so this does not close the separate independent
+whole-operator walkthrough. Nor does a different-task success establish that the
+new prompt caused a performance gain. December 3’s 48-call incomplete currency
+root and all earlier failures remain unchanged.
+
+The selected maintenance total is now **314 requests / 2,800,492 known reported
+tokens**, adding these 40 calls to section 26; it is not an all-time billing total
+or official score. The requirements evidence matrix now reflects the actual Git,
+HTML, programming, memory and interface records. A read-only connected-mail search
+for course/project notifications since November 24 found no relevant later
+submission notice; it cannot establish that Canvas has no update. Final dataset,
+scoring/reset/intervention protocol, per-member final statements and actual
+instructor submission remain open. No further frontend or arbitrary binary-file
+parser was added.
+
+[Sanitized checks and raw-record hashes](../evaluation/evidence/closeout-development-20261206.json)

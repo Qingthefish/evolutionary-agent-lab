@@ -53,8 +53,12 @@ class MultiAgentScheduler:
                  constraints, verifier_factory, acceptance_id, limits=budget.TreeLimits(),
                  memory=None, executor=None, git=None, retrieval=None, capture_memory=False, child_retries=0, message_floor=0,
                  delegation_rules=None, delegation_inputs=None, allow_html=False, show_execution_budget=False,
-                 finish_policy=None, parallel_model_calls=1, stable_prompt_prefix=False, pause_on_limits=False):
+                 finish_policy=None, parallel_model_calls=1, stable_prompt_prefix=False, pause_on_limits=False,
+                 delivery_guidance=False):
         self.workflow, self.files, self.root = workflow, files, root
+        if type(delivery_guidance) is not bool:
+            raise RunnerError("Delivery guidance requires an explicit boolean setting")
+        self.delivery_guidance = delivery_guidance
         if type(pause_on_limits) is not bool or (pause_on_limits and finish_policy is not None):
             raise RunnerError("Budget pausing is explicit and cannot use the experimental forced finish protocol")
         self.pause_on_limits = pause_on_limits
@@ -150,6 +154,8 @@ class MultiAgentScheduler:
             settings["show_execution_budget"] = True
         if pause_on_limits:
             settings['pause_on_limits'] = True
+        if delivery_guidance:
+            settings['delivery_guidance'] = 'accepted-children-delivery-v1'
         if finish_policy is not None:
             settings["finish_policy"] = {"version": "completion-protocol-v2", **asdict(finish_policy)}
         if git is not None:  # Absent key keeps configurations persisted before Git support unchanged.
@@ -217,7 +223,7 @@ class MultiAgentScheduler:
         return TaskRunner(gateway, self.clients[actor], mode=self.mode, constraints=self.constraints,
             limits=role.limits, verifier=verifier, verifier_id=version, allow_html=self.allow_html,
             show_execution_budget=self.show_execution_budget, stable_prompt_prefix=self.stable_prompt_prefix,
-            pause_on_limits=self.pause_on_limits, role={
+            pause_on_limits=self.pause_on_limits, delivery_guidance=self.delivery_guidance, role={
                 "agent": actor, "instructions": role.instructions,
                 "eligible_agents": {key: (peer_description(self.roles[key]) if self.delegation_rules is not None
                                          else self.roles[key].instructions) for key in role.delegates},

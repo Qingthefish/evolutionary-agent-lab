@@ -65,6 +65,15 @@ python scripts/classroom.py --settings runs/local-platform/settings.json export 
 
 纯导出也可在设置文件缺失时执行，保留相同 `export --directory` 参数即可。
 
+## 子任务完成后的收尾提示
+
+新配置示例明确启用 `"delivery_guidance": true`。它在同一个主任务的全部有效子任务
+已经验收后，提醒主 agent 读取需要的精确交付版本、补完原题要求，并自行提出验收。
+它不会自动通过主任务、限制可用工具、增加调用额度或替真人回答和授权。
+旧配置缺省关闭；已有现场保留原绑定，改成新策略时应另建现场。
+普通实时 CLI 可明确加 `--delivery-guidance`。原六题专用入口仍沿用其原有配置，
+这项设置目前适用于普通题和三文件源角色入口。
+
 ## 对数字结果启用内部复核
 
 涉及换算、比例或加权结果的新任务，可在本机设置 JSON 增加

@@ -1,0 +1,116 @@
+{
+  "date": "2026-12-06",
+  "runtime_revision": "063b7b86df743674cfb153dbc7e12846ac26ff8a",
+  "purpose": "Instructor-requirement closeout development, not official scoring or submission.",
+  "changes": [
+    "Explicitly bound accepted-child delivery guidance; no forced finish, new tools, approvals or automatic acceptance.",
+    "Saved intake allowance reflects the actual trusted configuration instead of a hardcoded 256.",
+    "Current requirements evidence map, retaining dated historical outcomes."
+  ],
+  "suite": {
+    "discovered": 1026,
+    "passed": 1026,
+    "skipped": 0,
+    "errors": 0,
+    "failures": 0,
+    "seconds": 166.346,
+    "actual_docker": true,
+    "headless_textual": true,
+    "generation_calls": 0
+  },
+  "focused_combined_checks": 67,
+  "fresh_numeric_case": {
+    "name": "weighted-energy",
+    "root": "9813b148c1a54c2bb1dc4813c842e06a",
+    "outcome": "succeeded",
+    "children": 2,
+    "original_checkpoint": {
+      "requests": 32,
+      "reported_tokens": 360900,
+      "state": "budget_paused",
+      "sealed_complete_archive": true
+    },
+    "explicit_extension": {
+      "maximum_new_requests": 16,
+      "actual_new_requests": 8,
+      "maximum_shared_requests_after": 48,
+      "unchanged_role_cap": 32
+    },
+    "total_requests": 40,
+    "known_reported_tokens": 537692,
+    "unknown_usage_attempts": 0,
+    "provider_errors": 0,
+    "requested_model": "t2_hkgai-v3_fp8_1m_e10",
+    "observed_models": [
+      "t2_hkgai-v3_fp8_1m_e10"
+    ],
+    "human_reviews": 0,
+    "external_repair_feedback": 0,
+    "internal_draft_checks": [
+      "C01:false",
+      "C02:false",
+      "C03:true"
+    ],
+    "corrected_checks": [
+      "C01_corrected:true",
+      "C02_corrected:true"
+    ],
+    "accepted_transfers_to_root": 5,
+    "final_numeric_metrics": 9,
+    "independent_code_variants": 4,
+    "briefing_words": 176,
+    "agent_sandbox_records_cleaned": 5,
+    "timing": {
+      "assignment_to_acceptance_seconds": 295.991042137146,
+      "human_wait_seconds": 0.0,
+      "scope": "Includes coordinator inspection/idle between phases; not hands-off model duration."
+    },
+    "other_planned_case": "landed-procurement not run; original batch stop preserved and no further cases authorized in this phase.",
+    "causal_limit": "No same-task randomized ON/OFF comparison. This demonstrates one complete internally reviewed task, not a gain caused by the delivery cue or general numerical reliability.",
+    "operator_limit": "Codex-assisted setup, inspection, technical releases and export. No independent whole human-use walkthrough is claimed."
+  },
+  "boundaries": {
+    "old_scene_policy_not_silently_changed": true,
+    "original_december3_failed_diagnostic_unchanged": true,
+    "owner_material_files_preserved": 9,
+    "official_final_evaluation": "open",
+    "official_submission": "not performed"
+  },
+  "raw_record_sha256": {
+    "numeric_closeout_driver.py": "bf6dbb760cf3bb482bf4963f3bef2ba0d4de0c75e4ca87d2478b72072a3f5ec0",
+    "numeric_closeout_followup.py": "0a2fbd3b386c35d55064e361c66e0d494ce0ba5dc8b2a45a7a3129c5fe8cf63a",
+    "numeric-team/plan.json": "29f086d74203e932b24ed8c5106b31a6e846fff67db25bba66bcc90b81fbb59a",
+    "numeric-team/weighted-energy/result.json": "06884b7b53ca727660d758716f25f2580dd53cbcb3a5dcc1218890fb9b7029d1",
+    "numeric-team/container-controls.json": "33c6bdca1a2677795032e99f1db3c64ee5aab727830049515ec7815adb5937f0",
+    "numeric-finish-48/plan.json": "23845c669ea611c6c7115bc95d3e7d0adf18cbbb55c90b5786ddb5e73ecf346b",
+    "numeric-finish-48/extension.json": "90404d40ab61bd9cc7ca485c8618797553fe8bad8f2965ed70000e578b50013a",
+    "numeric-finish-48/weighted-energy/result.json": "b3efa15583a144846631951c0acfec43dba552bc1160ba1b544878a25f0a6847",
+    "numeric-finish-48/before-extension/session-manifest.json": "9f6cdf8f500ff24c2d8a30c89c5b7bbbcef9b94a68a7f6ab1e462cadee7bba87",
+    "full-suite-final.log": "d1e89073e979f8dbbe698cf111a85bd8a8548abb1fc08eff2878eac67a0cf53d",
+    "intake-final.log": "8c9011046e4357a86f2706c928c8e3b01f0fcc1f9433f84bf469f537c917d282"
+  },
+  "clean_archive": {
+    "source_revision": "063b7b86df743674cfb153dbc7e12846ac26ff8a",
+    "commands_passed": 16,
+    "failed": 0,
+    "blocked": 0,
+    "core_tests_passed": 987,
+    "optional_skips": 39,
+    "clean_no_package_venv": true,
+    "source_identity": "unversioned",
+    "parent_git_metadata_refused": true,
+    "summary_sha256": "141c7d00db83154c8367b9f1f6e90aefb6c0c4400a79676031bbe0ba71a9db49",
+    "scope": "Extracted pre-publication runtime archive. Final documentation/evidence-only changes require inventory comparison, not a claim of a distinct rerun."
+  },
+  "mail_notice_search": {
+    "since": "2026-11-24",
+    "queries": [
+      "5202",
+      "5221",
+      "Evolutionary",
+      "Final Project"
+    ],
+    "relevant_later_notice_found": false,
+    "scope": "Connected Outlook keyword search only, not an exhaustive Canvas audit."
+  }
+}

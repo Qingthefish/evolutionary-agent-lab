@@ -63,9 +63,10 @@ def settings(path):
     value=read(path)
     required={'model','key_env','credential_file','docker_host','python_image'}
     if (not isinstance(value,dict) or not required <= set(value)
-            or set(value)-required-{'enable_numerical_review'}
+            or set(value)-required-{'enable_numerical_review','delivery_guidance'}
             or not all(isinstance(value[k],str) and value[k] for k in required)
-            or ('enable_numerical_review' in value and type(value['enable_numerical_review']) is not bool)):
+            or any(name in value and type(value[name]) is not bool
+                   for name in ('enable_numerical_review','delivery_guidance'))):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
     return value
 
@@ -93,6 +94,7 @@ def live(config):
                                duration_seconds=14400,tool_calls=1536),
         tool_calls=1000,child_retries=8,enable_collaboration=True,require_tool_actions=True,
         enable_numerical_review=config.get('enable_numerical_review',False),
+        delivery_guidance=config.get('delivery_guidance',False),
         docker_host=config['docker_host'],python_image=config['python_image'])
 
 def fresh(kind):
@@ -126,7 +128,7 @@ def import_text(config, goal_file, inputs=(), *, directory=None):
     finally:center.close()
     write(directory/'session.json',{'kind':'text','chat':chat,'task':result['task'],
         'input_receipts':receipts,'new_model_requests':0,'memory_enabled':False,'web_enabled':False,
-        'initial_shared_requests_per_goal':256,'operating_allowance_is_teacher_rule':False,
+        'initial_shared_requests_per_goal':center.live.tree_limits.model_attempts,'operating_allowance_is_teacher_rule':False,
         'note':'Default platform roles; use the role-package path when the teacher assigns original roles.'})
     remember(directory,'text');return directory
 
@@ -184,7 +186,8 @@ def import_roles(config,source,*,directory=None):
     finally:center.close()
     write(directory/'session.json',{'kind':'role_files','chat':chat,'task':result['task'],
         'input_receipts':receipts,'new_model_requests':0,'memory_enabled':False,'web_enabled':False,
-        'input_adapter':manifest['protocol'],'role_ids':agents,'initial_shared_requests_per_goal':256,
+        'input_adapter':manifest['protocol'],'role_ids':agents,
+        'initial_shared_requests_per_goal':prepared.tree_limits.model_attempts,
         'operating_allowance_is_teacher_rule':False})
     remember(directory,'role_files')
     return directory

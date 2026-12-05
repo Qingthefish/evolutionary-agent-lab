@@ -188,8 +188,11 @@ class PreparedTurn:
 class TaskRunner:
     def __init__(self, gateway, client, *, mode, constraints, limits=Limits(),
                  verifier=None, verifier_id=None, role=None, allow_html=False, show_execution_budget=False,
-                 stable_prompt_prefix=False, pause_on_limits=False):
+                 stable_prompt_prefix=False, pause_on_limits=False, delivery_guidance=False):
         self.gateway, self.client = gateway, client
+        if type(delivery_guidance) is not bool:
+            raise RunnerError("Delivery guidance requires an explicit boolean setting")
+        self.delivery_guidance = delivery_guidance
         if type(pause_on_limits) is not bool:
             raise RunnerError("Budget pausing requires an explicit boolean setting")
         self.pause_on_limits = pause_on_limits
@@ -260,6 +263,8 @@ class TaskRunner:
                         "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest()}
         if pause_on_limits:
             settings['pause_on_limits'] = True
+        if delivery_guidance:
+            settings['delivery_guidance'] = 'accepted-children-delivery-v1'
         if self.budget_context:
             settings['budget_context'] = 'local-reservations-v1'
         if self.budget_context or self.require_tool_actions or allow_html:
@@ -590,22 +595,33 @@ class TaskRunner:
     def _append_delivery_phase(self, transcript, added):
         """When every child of this task is accepted, ask for a finish decision (proposed 2026-11-19).
 
-        Only with a configured finish reserve. It never marks success: the task still
-        decides whether the original request is met and proposes completion itself.
+        The separate opt-in delivery policy also supports quality mode without a
+        finish reserve, restricted tools or automatic completion. Old bindings stay
+        unchanged. The task still decides whether the original request is met.
         """
-        if not added or budget.finish_budget(self.workflow, self.task) is None:
+        if not added or (not self.delivery_guidance and budget.finish_budget(self.workflow, self.task) is None):
             return transcript
         from .recovery import links
         replaced = links(self.workflow)
         children = [row for row in self.workflow.db.execute(
             "SELECT id,state FROM tasks WHERE parent=? ORDER BY rowid", (self.task,)) if row["id"] not in replaced]
         if children and all(row["state"] == "succeeded" for row in children):
-            transcript.append({"role": "user", "content": _json({
+            signal = {
                 "kind": "delegated_work_accepted", "accepted_subtasks": len(children),
                 "instruction": "Every subtask you delegated has finished and was accepted. Check the result against "
                     "the original request. Then either propose completion (submit_for_verification with a summary "
                     "that lists known limitations and optional follow-ups), or state which required work is still "
-                    "missing and do it. Acceptance of subtasks alone does not complete this task."})})
+                    "missing and do it. Acceptance of subtasks alone does not complete this task."}
+            if self.delivery_guidance:
+                signal['policy'] = 'accepted-children-delivery-v1'
+                signal['instruction'] += (
+                    " Accept and read any needed exact offered snapshots; child acceptance is not proof that your "
+                    "own files, calculations or interpretation are correct. Finish the required integration and "
+                    "handoff, then include submit_for_verification last in the same batch as final actions when "
+                    "available, or send a final response if permitted. Avoid optional duplicate checks and status "
+                    "polling once the original request is satisfied. Ask the actual human if a required answer "
+                    "or approval is missing. All original checks, limits and approval boundaries still apply.")
+            transcript.append({"role": "user", "content": _json(signal)})
         return transcript
 
     def _append_human_responses(self, session):
