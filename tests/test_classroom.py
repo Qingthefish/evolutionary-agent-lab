@@ -48,6 +48,16 @@ class ClassroomTests(unittest.TestCase):
         finally:files.close();w.close()
         self.assertFalse(meta['web_enabled']);self.assertFalse(meta['memory_enabled'])
 
+    def test_saved_allowance_describes_actual_text_configuration(self):
+        from dataclasses import replace
+        original=c.live
+        def bounded(config):
+            live=original(config)
+            return replace(live,tree_limits=replace(live.tree_limits,model_attempts=32))
+        with patch.object(c,'live',side_effect=bounded):
+            directory=c.import_text(self.config,self.goal())
+        self.assertEqual(c.read(directory/'session.json')['initial_shared_requests_per_goal'],32)
+
     def test_new_invocations_use_separate_groups_and_preserve_old_files(self):
         first=c.import_text(self.config,self.goal());before=(first/'session.json').read_bytes()
         second=c.import_text(self.config,self.goal())

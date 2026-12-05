@@ -2,6 +2,7 @@
   "model": "t2_hkgai-v3_fp8_1m_e10",
   "key_env": "COURSE_HKGAI_API_KEY",
   "credential_file": "runs/local-course.env",
+  "delivery_guidance": true,
   "docker_host": "unix:///var/run/docker.sock",
   "python_image": "python@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1"
 }

@@ -65,6 +65,7 @@ class LiveConfig:
     stream_responses: bool = False  # Opt-in: avoids HKGAI's ~120 s gateway 504 on long replies (2026-11-23).
     role_prompts: tuple = ()  # Explicit source roles for fresh sessions; no tool authority in input text.
     enable_numerical_review: bool = False  # Explicit fresh-session arithmetic/unit worksheet tool.
+    delivery_guidance: bool = False  # Versioned accepted-child integration cue; never acceptance.
 
     def __post_init__(self):
         if (not isinstance(self.role_prompts, tuple) or len(self.role_prompts) > 16
@@ -79,6 +80,8 @@ class LiveConfig:
             raise RuntimeSetupError("Select streaming explicitly")
         if type(self.enable_numerical_review) is not bool:
             raise RuntimeSetupError("Select numerical review explicitly")
+        if type(self.delivery_guidance) is not bool:
+            raise RuntimeSetupError("Select delivery guidance explicitly")
         if self.execution_profile not in {'legacy', 'quality'} or type(self.pause_on_limits) is not bool:
             raise RuntimeSetupError("Select an explicit execution profile and budget pause policy")
         if not isinstance(self.provider, str) or self.provider not in {"deepseek", "hkgai"}:
@@ -530,7 +533,8 @@ def build_live_scheduler(workflow, files, root, *, human, live, policy=None, ser
         executor=services.executor if services else None, git=services.git if services else None,
         retrieval=services.retrieval if services else None, capture_memory=live.enable_memory, child_retries=live.child_retries,
         delegation_rules=tuple((r.assignee, r.title) for r in policy.child_rules) if policy.declared_subtasks_only else None,
-        delegation_inputs=policy_delegation_inputs(policy), pause_on_limits=live.pause_on_limits)
+        delegation_inputs=policy_delegation_inputs(policy), pause_on_limits=live.pause_on_limits,
+        delivery_guidance=live.delivery_guidance)
 
 
 def add_live_arguments(parser):
@@ -556,6 +560,7 @@ def add_live_arguments(parser):
     parser.add_argument("--enable-memory", action="store_true", help="Enable private candidate experience retrieval and outcome capture")
     parser.add_argument("--enable-delete", action="store_true", help="Permit task-local exact-version deletion requests; human approval and release are still required")
     parser.add_argument("--enable-numerical-review", action="store_true", help="Enable bounded source-bound arithmetic/unit worksheets; no automatic task acceptance")
+    parser.add_argument("--delivery-guidance", action="store_true", help="Prompt a delivery decision after all delegated children are accepted; never bypass verification")
     parser.add_argument("--enable-collaboration", action="store_true", help="Permit eligible specialists to delegate and read scoped coordination messages without enabling external tools")
     parser.add_argument("--require-tool-actions", action="store_true", help="Opt in to provider-required tool calls and explicit independent-verification proposals; unsupported responses stop without fallback")
     parser.add_argument("--memory-namespace", default="runtime-development")
@@ -570,6 +575,7 @@ def live_config_from_args(args):
                 or args.max_output_tokens != 2048 or args.socket_timeout != 30 or args.task_attempts != 8 or args.tree_attempts != 48
                 or args.enable_web or args.enable_memory or args.enable_delete or args.enable_collaboration or args.memory_namespace != "runtime-development"
                 or getattr(args, 'enable_numerical_review', False)
+                or getattr(args, 'delivery_guidance', False)
                 or getattr(args, 'require_tool_actions', False)
                 or getattr(args, 'enable_python_docs_search', False)
                 or getattr(args, 'execution_profile', 'legacy') != 'legacy'
@@ -596,5 +602,6 @@ def live_config_from_args(args):
         repositories=tuple(load_trusted_repositories(args.git_config)) if args.git_config else (), child_retries=args.child_retries,
         enable_delete=args.enable_delete, enable_collaboration=args.enable_collaboration,
         enable_numerical_review=getattr(args, 'enable_numerical_review', False),
+        delivery_guidance=getattr(args, 'delivery_guidance', False),
         require_tool_actions=getattr(args, 'require_tool_actions', False),
         enable_python_docs_search=getattr(args, 'enable_python_docs_search', False))
