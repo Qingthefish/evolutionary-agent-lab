@@ -10,12 +10,14 @@ import io
 import json
 import os
 from pathlib import Path
+import sqlite3
 import tempfile
 import unittest
 from unittest.mock import patch
 
 from agent_lab import budget
 from agent_lab.core import Workflow
+from agent_lab.core import WorkflowError
 from agent_lab.deepseek import DeepSeekClient
 from agent_lab.evaluation import official_export
 from agent_lab.evaluation.official import OfficialMidTestPlan
@@ -132,6 +134,12 @@ class ScenarioExport(unittest.TestCase):
                          [("failed", True), ("not_posted", True)])
         self.assertTrue(scenario["synthetic"])
         self.assertFalse(scenario["benchmark_valid"])
+        overview=load('summary.json')
+        self.assertEqual((overview['roots']['expected'],overview['roots']['assigned'],overview['roots']['succeeded']),(2,1,0))
+        self.assertEqual(overview['roots']['states'],{'failed':1,'not_posted':1})
+        self.assertEqual(overview['model_activity']['known_reported_tokens'],24)
+        self.assertEqual(overview['model_activity']['turns_without_usage'],0)
+        self.assertIn('0/2 (0.0%)',(output/'SUMMARY.md').read_text())
         self.assertEqual(scenario["source_database_sha256"], before["workflow.sqlite3"][0])
 
         conversation = load("conversation.json")
@@ -202,6 +210,38 @@ class ScenarioExport(unittest.TestCase):
         self.assertEqual((summary["task_states"], summary["evidence_class"]),
                          (["not_posted", "not_posted"], "no_model_turns"))
         self.assertEqual(snapshot(self.state), before)
+        overview=json.loads((self.root/'export/summary.json').read_text())
+        self.assertEqual((overview['roots']['expected'],overview['roots']['assigned']),(2,0))
+        self.assertEqual(overview['evidence_class'],'no_model_turns')
+
+    def test_wal_is_refused_before_any_sqlite_open_and_source_remains_unchanged(self):
+        self.build(run=False)
+        with sqlite3.connect(self.state/'workflow.sqlite3') as connection:
+            self.assertEqual(connection.execute('PRAGMA journal_mode=WAL').fetchone()[0], 'wal')
+        connection.close()
+        before=snapshot(self.state)
+        output=self.root/'wal-export'
+        with patch.object(official_export.sqlite3,'connect',side_effect=AssertionError('Must refuse before SQLite open')):
+            with self.assertRaisesRegex(WorkflowError,'WAL'):
+                official_export.export(self.config,self.state,output)
+        self.assertEqual(snapshot(self.state),before)
+        self.assertFalse(output.exists())
+
+    def test_unrecorded_changes_and_unknown_host_files_are_not_exported_as_results(self):
+        _,root=self.build()
+        folder=self.state/'files/tasks'/hashlib.sha256(root.encode()).hexdigest()
+        (folder/'notes/draft.txt').write_text('Unrecorded host edit')
+        (folder/'unrecorded.txt').write_text('Unrecorded host file must not be exported')
+        before=snapshot(self.state)
+        output=self.root/'changed-export';self.export(output)
+        record,=json.loads((output/'files.json').read_text())
+        self.assertEqual(record['files'],[])
+        omitted,=record['omitted']
+        self.assertEqual(omitted['path'],'notes/draft.txt')
+        self.assertIn('receipt',omitted['reason'])
+        self.assertFalse((output/'files'/root/'notes/draft.txt').exists())
+        self.assertFalse((output/'files'/root/'unrecorded.txt').exists())
+        self.assertEqual(snapshot(self.state),before)
 
     def test_symlinked_task_root_cannot_export_other_private_files(self):
         _, root = self.build()

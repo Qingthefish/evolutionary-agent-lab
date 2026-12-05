@@ -915,6 +915,21 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-06 readable-delivery owner-requested maintenance:** Qingthefish,
+  Codex-assisted, branch `closeout/S02-readable-delivery-20261206`, baseline
+  `bd4bc97` after accepted [PR #109](https://github.com/Qingthefish/evolutionary-agent-lab/pull/109).
+  Make ordinary/source-role and canonical scenario exports directly readable:
+  separate root/subtask outcomes, planned but unposted tasks, final versus
+  unfinished elapsed time, pending real-human/review boundaries, known usage
+  versus missing usage, copied files versus recorded deletion or unavailability.
+  Retained negative checks reproduce canonical export opening WAL and copying
+  unreceipted/externally changed files. Reuse the existing no-follow, bound-root,
+  receipt and atomic-copy rules; retain all old exports and task states. Fix
+  canonical export source identity for an archive inside another repository.
+  No new model batch or teacher scoring/submission rule is introduced. Existing
+  presentation material remains outside this maintenance.
+
+
 - **2026-12-06 owner-requested closeout maintenance:** Qingthefish, Codex-assisted,
   branch `closeout/S02-teacher-requirements-20261206`, baseline `c4b72ca`.
   Restrict this round to the instructor’s explicit requirements: versioned,
