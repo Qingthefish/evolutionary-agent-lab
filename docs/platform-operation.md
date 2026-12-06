@@ -27,7 +27,7 @@
    ```bash
    read -s COURSE_HKGAI_API_KEY
    export COURSE_HKGAI_API_KEY
-   python scripts/classroom.py --settings runs/local-platform/settings.json menu
+   python scripts/classroom.py --session-root runs/local-platform --settings runs/local-platform/settings.json menu
    ```
 
 4. 先选择 **5 环境检查**。它检查配置并只读访问课程服务的型号列表，不生成回答，

@@ -6,7 +6,7 @@ The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
 pilots. Sections 24–25 add December 3 self-service engineering and the closed
 numerical-team diagnostic. Section 26 records the bounded actual GitHub proof; section 27 adds December 6 closeout checks and a complete numerical-team task.
-Section 28 adds readable saved-result delivery and shared export boundary checks. Earlier dated failures and assisted results remain unchanged.
+Section 28 adds readable saved-result delivery and shared export boundary checks; section 29 prepares genuine operator input and local trial. Earlier dated failures and assisted results remain unchanged.
 [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
 ## Current report overview
@@ -42,7 +42,7 @@ records where a lesson came from and whether it was selected again.
 | Scoped runtime GitHub proof, actual owner authorization | One commit/push; original remote SHA matches; 5 requests | Bounded tool capability and independent technical acceptance; no general Git or official score claim |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
 | Fresh December 6 energy-review task | 1/1 started root accepted; another planned case unrun; 40 requests | Actual internal draft-error checks and corrected delivery, after an archived 32-call pause and an explicitly inspected shared extension; no causal improvement claim |
-| Configured December 6 delivery-engineering run | 1039/1039, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1000 core checks, with 39 explicit optional skips |
+| Configured December 6 operator-input run | 1048/1048, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1006 core checks, with 42 explicit optional skips |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -74,11 +74,11 @@ assistance and independently configured machine checks are identified where used
 
 Use [the operator guide](platform-operation.md) to import original files, run,
 inspect, answer, review and export without Codex. [The architecture](architecture.md#current-system-at-a-glance)
-maps trusted and model-controlled boundaries. [Public delivery evidence](../evaluation/evidence/readable-delivery-20261206.json)
+maps trusted and model-controlled boundaries. [Public operator-input evidence](../evaluation/evidence/operator-input-20261206.json)
 retains the current conditions, outcomes and raw-record hashes; private runtime
 state is excluded from the source package. The extracted December 6 runtime
-archive passed 16 setup commands and 1000 core checks, with 39 explicit optional
-skips; the separately configured run passed 1039/1039. [Source packaging](platform-operation.md#制作和核对源码候选包)
+archive passed 16 setup commands and 1006 core checks, with 42 explicit optional
+skips; the separately configured run passed 1048/1048. [Source packaging](platform-operation.md#制作和核对源码候选包)
 fixes a committed revision and checks every included file; it does not certify
 task correctness or official submission acceptance.
 
@@ -1847,3 +1847,55 @@ section 27. Final instructor protocol, genuine per-member final statements and
 actual course submission remain open.
 
 [Sanitized delivery checks and provenance](../evaluation/evidence/readable-delivery-20261206.json)
+
+
+## 29. Genuine operator-input and trial readiness, 6 December
+
+The owner clarified that the final product must be used locally without the
+assistant taking over task entry, answers and review. This maintenance prepares
+that actual trial; it does not claim the trial has already happened.
+
+The launcher now accepts direct ordinary-task input as well as files, preserving
+paragraphs and the exact supplied goal through the existing input-custody path.
+The terminal reserves `.done` to finish and `.cancel` to discard entry. Interface
+task, answer and repair-feedback editors support multiple lines. Enter inserts a
+line; submitting is explicit. Empty/oversized input is refused before creating
+or responding to a task. Goals are limited to 64 KiB UTF-8 and responses to 4096
+characters. Original teacher files and source roles keep their existing intake
+and permission rules; arbitrary file formats are not added.
+
+A new `--session-root` explicitly separates fresh scenes and their last-session
+pointer, with settings defaulting to that root. The original default remains;
+in-process CLI return and errors restore the prior root. The Mac launcher now
+prefers the documented `.venv`, keeps the legacy environment fallback and forwards
+CLI options. A retained actual-zsh fixture reproduced failure of the old launcher
+when only the documented environment existed; the new launcher selected it and
+forwarded both options. This used a trusted stub, not model work.
+
+Source **24d77ee46afc3d03960e402c99fa94c10b60e673** passed **1048/1048 configured
+checks**, zero skips, in 192.955 seconds, with actual Docker and headless Textual.
+All 56 focused checks passed, including multiline persisted task/answer data,
+explicit submission, cancelled forms, input limits, existing approval/review/
+resend flows and isolation of the previous scene pointer. Its fresh extracted
+no-package archive passed **16 setup commands and 1006 core checks**, with 42
+explicit optional skips. The initial test assertion comparing macOS temporary
+path aliases was corrected to compare resolved paths; the original failed test
+record is retained. It did not require a production permission change.
+
+The owner’s separate local settings were prepared using the existing course
+credential reference. A real installed-interpreter CLI start/quit created no
+task, preserved the classroom pointer and made no generation request. A read-only
+course models-endpoint check returned HTTP 200; the interface and configured
+Docker socket were present. These observations do not guarantee a future long
+generation or correct solution. The optional practice goal and actual-user
+walkthrough are in the operator guide, with no preset answer or acceptance.
+
+This maintenance made **zero new HKGAI generation calls** and creates no genuine
+human-use evidence by itself. Actual owner input, responses, artifact judgment,
+restart and export still need to be observed in the local product. Existing
+critical confirmation/release, old run conditions, teacher prompts and nine
+personal presentation files are preserved. Official final testing and course
+submission remain separate and open.
+
+[Sanitized readiness evidence](../evaluation/evidence/operator-input-20261206.json)
+· [Personal trial steps](platform-operation.md#第一次亲自试用)

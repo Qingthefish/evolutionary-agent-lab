@@ -927,6 +927,19 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   No new paid-model trial is planned before the actual owner starts one.
 
 
+- **2026-12-06 operator-input observed checks:** Source `24d77ee` passed 1048
+  configured checks with zero skips and 56 focused checks; its extracted archive
+  passed 16 setup commands, 1006 core checks and 42 explicit optional skips.
+  Existing approval/review boundaries pass; multiline task/answer data is durable.
+  The launcher fixture reproduces the old canonical-environment failure and the
+  new selection/argument forwarding. Actual local CLI start/quit and one read-only
+  service check create no task and make zero generation calls. The classroom
+  pointer and nine presentation files remain unchanged. Separate local settings
+  and a genuine-user walkthrough are prepared; owner whole-product acceptance,
+  final instructor rules and official submission remain open.
+  [Evidence](../evaluation/evidence/operator-input-20261206.json)
+  · [Report](final-report.md#29-genuine-operator-input-and-trial-readiness-6-december)
+
 - **2026-12-06 readable-delivery owner-requested maintenance:** Qingthefish,
   Codex-assisted, branch `closeout/S02-readable-delivery-20261206`, baseline
   `bd4bc97` after accepted [PR #109](https://github.com/Qingthefish/evolutionary-agent-lab/pull/109).

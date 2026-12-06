@@ -1,0 +1,74 @@
+{
+  "date": "2026-12-06",
+  "runtime_revision": "24d77ee46afc3d03960e402c99fa94c10b60e673",
+  "scope": "Prepare genuine operator product use, without claiming that it has occurred. No new capability trial or official submission.",
+  "new_hkgai_generation_calls": 0,
+  "actual_owner_whole_product_trial_completed": false,
+  "changes": [
+    "Direct console goal entry and file intake share validated UTF-8 custody and create pending tasks without inference.",
+    "Task, human-answer and repair-feedback editors preserve multiline text. Enter inserts a line; explicit submit sends it. Critical confirmation and separate release are unchanged.",
+    "Explicit session roots isolate fresh tasks and last-session pointers; settings default to that selected root. Existing defaults are preserved.",
+    "Mac launcher prefers the documented .venv, retains its legacy fallback and forwards session/settings options."
+  ],
+  "limits": {
+    "task_utf8_bytes": 65536,
+    "response_characters": 4096,
+    "console_finish": ".done",
+    "console_cancel": ".cancel"
+  },
+  "configured_suite": {
+    "discovered": 1048,
+    "passed": 1048,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 192.955,
+    "actual_docker": true,
+    "headless_textual": true,
+    "generation_calls": 0,
+    "log_sha256": "fabb6619ef50a4eaebc6fbaa4e1932b2883010148ad23485e778561095461d0d"
+  },
+  "focused_checks": {
+    "passed": 56,
+    "seconds": 99.597,
+    "scope": "Synthetic/offline input, question, approval, review, resend and persistence checks; not real human interaction.",
+    "log_sha256": "73af9be3f2ad0dd8dbdd42ac91c24218db2d04d15f61364ac99cc7ac01c9873b"
+  },
+  "clean_extracted_archive": {
+    "setup_commands_passed": 16,
+    "core_passed": 1006,
+    "explicit_optional_skips": 42,
+    "no_package_venv": true,
+    "parent_git_metadata_refused": true,
+    "summary_sha256": "e01d98ee989c96c63538a3d44b5f42ec8c40e8e12d2633d447ed24bf21dbd5b4",
+    "scope": "Final docs/evidence-only additions are checked by archive inventory comparison."
+  },
+  "launcher_fixture": {
+    "old_canonical_only_environment_exit": 1,
+    "new_canonical_only_environment_exit": 0,
+    "session_settings_arguments_forwarded": true,
+    "scope": "Actual zsh with a trusted stub interpreter, not a product task.",
+    "record_sha256": "65a4d41ce40df3fd2f7d86dc4684ee7bc817e141c2c3762f1d665212c0a17e77"
+  },
+  "local_trial_preparation": {
+    "separate_namespace_prepared": true,
+    "task_created": false,
+    "previous_classroom_pointer_preserved": true,
+    "actual_installed_cli_start_quit_passed": true,
+    "interface_installed": true,
+    "course_key_available": true,
+    "docker_socket_present": true,
+    "configured_model": "t2_hkgai-v3_fp8_1m_e10",
+    "read_only_models_endpoint_http_status": 200,
+    "long_generation_or_task_correctness_not_tested": true,
+    "genuine_answers_reviews_or_releases_fabricated": false
+  },
+  "boundaries": {
+    "owner_presentation_files_preserved": 9,
+    "teacher_source_role_prompts_unchanged": true,
+    "tool_permissions_not_expanded": true,
+    "official_final_protocol": "unconfirmed",
+    "official_submission_performed": false,
+    "review_provenance": "Codex-assisted coordinator implementation and self-review, not independent teammate or owner product acceptance."
+  }
+}
