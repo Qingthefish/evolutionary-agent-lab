@@ -9,6 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts.check_setup import Reproduction
+from agent_lab.evaluation import official_export
 
 
 class SetupSourceIdentityTests(unittest.TestCase):
@@ -59,6 +60,24 @@ class SetupSourceIdentityTests(unittest.TestCase):
         self.assertTrue(source['dirty'])
         self.assertIn(' M README.txt',source['status_porcelain'])
         self.assertEqual(source['tracked_diff_sha256'],hashlib.sha256(self.git('diff','--binary','HEAD','--')).hexdigest())
+
+    def test_official_exporter_refuses_parent_git_identity_for_an_extracted_archive(self):
+        extracted=self.repository/'runs/candidate/source';extracted.mkdir(parents=True)
+        module=extracted/'agent_lab/evaluation/official_export.py';module.parent.mkdir(parents=True)
+        module.write_text('# Synthetic exported source\n')
+        with patch.object(official_export,'__file__',str(module)),patch.object(official_export.subprocess,'run',wraps=subprocess.run) as command:
+            record=official_export._code_identity()
+        self.assertIsNone(record['commit'])
+        self.assertEqual(record['git_discovery'],'parent-repo-refused')
+        self.assertEqual([call.args[0][-1] for call in command.call_args_list],['--show-toplevel'])
+        self.assertEqual(record['source_sha256']['agent_lab/evaluation/official_export.py'],hashlib.sha256(module.read_bytes()).hexdigest())
+
+    def test_official_exporter_can_identify_the_selected_git_root(self):
+        module=self.repository/'agent_lab/evaluation/official_export.py'
+        with patch.object(official_export,'__file__',str(module)):
+            record=official_export._code_identity()
+        self.assertEqual(record['git_discovery'],'selected-repository')
+        self.assertEqual(record['commit'],self.git('rev-parse','HEAD').decode().strip())
 
 
 if __name__=='__main__':unittest.main()

@@ -7,30 +7,33 @@ reports what was recorded: it does not score, repair or complete anything.
 """
 
 import argparse
-from contextlib import closing, ExitStack
+from contextlib import closing
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import sqlite3
-import stat
 import subprocess
 import tempfile
+import time
 
 from ..budget import descendants
 from ..core import Workflow, WorkflowError
-from ..files import FileTools
+from ..export_snapshot import check_journal_mode, copy_task_files, saved_file_reader
+from ..inspection import ArtifactInspector
+from ..export_report import build_summary, render_markdown
 from ..queries import WorkflowQueries, redact
 from .official import OfficialMidTestPlan
 from .official_session import DATABASE, OfficialScenarioSession
 
-SCHEMA = "official-scenario-export-v1"
+SCHEMA = "official-scenario-export-v2"
 SOURCES = ("agent_lab/evaluation/official.py", "agent_lab/evaluation/official_dataset.py",
            "agent_lab/evaluation/official_session.py", "agent_lab/evaluation/official_live.py",
            "agent_lab/evaluation/official_export.py", "agent_lab/scheduler.py", "agent_lab/runner.py",
            "agent_lab/gateway.py", "agent_lab/files.py", "agent_lab/deepseek.py", "agent_lab/hkgai.py",
            "agent_lab/retrieval.py", "agent_lab/sandbox.py")
+SOURCES += ("agent_lab/export_snapshot.py", "agent_lab/export_report.py")
 _FULL = 10 ** 9  # Keep whole recorded text; credential-like keys and values are still hidden.
 
 
@@ -60,55 +63,31 @@ def _rows(db, table, tasks):
 def _code_identity():
     root = Path(__file__).resolve().parents[2]
     commit = None
+    discovery = 'unavailable'
     try:
-        done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True,
+        top = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
                               timeout=10, check=False)
-        if done.returncode == 0 and len(done.stdout.strip()) == 40:
-            commit = done.stdout.strip()
+        if top.returncode == 0:
+            discovery = 'selected-repository' if Path(top.stdout.strip()).resolve() == root else 'parent-repo-refused'
+            if discovery == 'selected-repository':
+                done = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True,
+                                      text=True, timeout=10, check=False)
+                if done.returncode == 0 and len(done.stdout.strip()) == 40:
+                    commit = done.stdout.strip()
     except (OSError, subprocess.SubprocessError):
         pass
-    return {"commit": commit, "source_sha256": {
+    return {"commit": commit, "git_discovery": discovery,
+            "commit_scope": "Checkout HEAD only; source_sha256 binds the current exporter files.", "source_sha256": {
         name: _sha((root / name).read_bytes()) for name in SOURCES if (root / name).is_file()}}
 
 
-def _copy_files(state, task, target):
-    """Copy one task's files without following links; report what was skipped."""
-    copied, skipped = [], []
-    # Anchor every directory and file read to open descriptors as the broker
-    # does. The task directory itself may have been replaced after execution.
-    with ExitStack() as opened:
-        fd = os.open(state, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
-        opened.callback(os.close, fd)
-        for name in ("files", "tasks", _sha(task.encode())):
-            try:
-                fd = FileTools._directory(fd, name)
-            except FileNotFoundError:
-                return copied, skipped
-            opened.callback(os.close, fd)
-        reader = object.__new__(FileTools)
-        reader.max_bytes = 1024 * 1024
-
-        def walk(directory, prefix=""):
-            for name in sorted(os.listdir(directory)):
-                relative = prefix + name
-                info = os.stat(name, dir_fd=directory, follow_symlinks=False)
-                if stat.S_ISDIR(info.st_mode):
-                    child = FileTools._directory(directory, name)
-                    try:
-                        walk(child, relative + "/")
-                    finally:
-                        os.close(child)
-                elif stat.S_ISREG(info.st_mode):
-                    data = reader._read(directory, name)
-                    destination = target / relative
-                    destination.parent.mkdir(parents=True, exist_ok=True)
-                    destination.write_bytes(data)
-                    copied.append({"path": relative, "sha256": _sha(data), "bytes": len(data)})
-                else:
-                    skipped.append(relative)
-
-        walk(fd)
-    return copied, skipped
+def _copy_files(state, task, human, target, workflow):
+    with saved_file_reader(workflow, state) as reader:
+        records = copy_task_files(ArtifactInspector(workflow, reader), task, human, target)
+    copied = [{key: row[key] for key in ('path', 'sha256', 'bytes')} for row in records if row['exported']]
+    omitted = [{key: row[key] for key in ('path', 'recorded_sha256', 'reason', 'omission_kind', 'last_operation')}
+               for row in records if not row['exported']]
+    return copied, omitted
 
 
 def _write(output, name, value, manifest):
@@ -140,6 +119,7 @@ def _export(config, state_dir, output):
         raise WorkflowError("Scenario workflow database is missing")
     if output == state or state in output.parents:
         raise WorkflowError("Write the export outside the state directory")
+    check_journal_mode(database)
     manifest = []
     with tempfile.TemporaryDirectory(prefix="official-export-") as scratch:
         copy = Path(scratch) / DATABASE
@@ -150,6 +130,8 @@ def _export(config, state_dir, output):
         snapshot_database_sha256 = _sha(copy.read_bytes())
         database_sha256 = _sha(database.read_bytes())
         workflow = Workflow(copy)
+        snapshot_time = time.time()
+        workflow.clock = lambda: snapshot_time
         try:
             session = OfficialScenarioSession.open(workflow, plan)
             status = session.status()
@@ -167,11 +149,11 @@ def _export(config, state_dir, output):
                     runner = detail["runner"]
                     if runner:
                         modes.add("synthetic" if runner["synthetic"] else "live")
-                    copied, skipped = _copy_files(state, row["id"], output / "files" / row["id"])
+                    copied, omitted = _copy_files(state, row["id"], session.human, output / "files" / row["id"], workflow)
                     for item in copied:
                         manifest.append(item | {"path": f"files/{row['id']}/{item['path']}"})
                     files.append({"task": row["id"], "assignee": row["assignee"], "files": copied,
-                                  "skipped_non_regular": skipped})
+                                  "omitted": omitted, "file_scope": "Broker-receipted files matching this saved record only"})
                     members.append({
                         "task": detail["task"], "depth": row["depth"], "children": detail["children"],
                         "stop_reason": runner["stop_reason"] if runner else None,
@@ -195,7 +177,7 @@ def _export(config, state_dir, output):
             scenario = {
                 "schema": SCHEMA, "plan_sha256": plan.sha256, "scenario": status["scenario"],
                 "group": status["group"], "human": status["human"], "source_database_sha256": database_sha256,
-                "snapshot_database_sha256": snapshot_database_sha256,
+                "snapshot_database_sha256": snapshot_database_sha256, "snapshot_time": snapshot_time,
                 "evidence_class": evidence, "synthetic": "synthetic" in modes, "benchmark_valid": False,
                 "roles": session.scenario["roles"],
                 "tasks": [{"id": task["id"], "sequence": task["sequence"], "prompt": task["prompt"],
@@ -224,6 +206,15 @@ def _export(config, state_dir, output):
                 "operator_decisions": plan.config["operator_decisions"], "recorded_at_first_scheduler_use": configuration},
                 manifest)
             _write(output, "code.json", _code_identity(), manifest)
+            details = [member for tree in trees for member in tree['tasks']]
+            identifiers = {detail['task']['id'] for detail in details}
+            file_records = [dict(item, task=row['task'], exported=True) for row in files for item in row['files']]
+            file_records += [dict(item, task=row['task'], exported=False) for row in files for item in row['omitted']]
+            overview = build_summary(details, file_records, snapshot_time,
+                unposted=[tree['id'] for tree in trees if tree['state'] == 'not_posted'],
+                uncertain=[item for item in queries.uncertain(session.human) if item['task'] in identifiers])
+            _write(output, "summary.json", overview, manifest)
+            _write(output, "SUMMARY.md", render_markdown(overview), manifest)
         finally:
             workflow.close()
     summary = {"schema": SCHEMA, "scenario": scenario["scenario"], "plan_sha256": plan.sha256,

@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-06",
+  "runtime_revision": "cff51fda09def7be6c0c3aa7f3dce929647dc3b5",
+  "scope": "Readable saved-result delivery and consistent read-only file receipt exports. No new live trial, human-use walkthrough or official result.",
+  "new_hkgai_generation_calls": 0,
+  "changes": [
+    "Both export paths add SUMMARY.md and summary.json with separate root/subtask denominators, expected not-posted tasks, final versus unfinished elapsed time, direct task human waits, pending decisions, unknown usage and file links.",
+    "Canonical export v2 rejects WAL before SQLite open, uses the original bound private file root, and copies only files matching saved broker receipts with atomic payload writes.",
+    "Recorded deletion and unavailable files are distinct; source state and result acceptance are never changed.",
+    "Canonical exporter refuses an unversioned archive\u2019s parent Git identity; current exporter source hashes remain separate from recorded run configuration."
+  ],
+  "retained_negative_reproduction": {
+    "cases": 2,
+    "failures_before": 2,
+    "issues": [
+      "WAL was not refused before source SQLite open.",
+      "Unrecorded host files and externally changed files were copied without matching saved receipts."
+    ],
+    "log_sha256": "055dc824c7cbac05c444db722e464576246228dedfefdd41c5005d3fe19e6e00"
+  },
+  "configured_suite": {
+    "discovered": 1039,
+    "passed": 1039,
+    "skipped": 0,
+    "failures": 0,
+    "errors": 0,
+    "seconds": 166.382,
+    "actual_docker": true,
+    "headless_textual": true,
+    "generation_calls": 0,
+    "log_sha256": "b91fa011bba6b263b204de6be11d01e3319ef559959c1e4543ab13c893822d71"
+  },
+  "focused_checks": {
+    "passed": 42,
+    "generation_calls": 0,
+    "log_sha256": "2463297d1c32315975eb6044ed72b8c7b837f893e940f2589fac331db55f74e9"
+  },
+  "clean_extracted_archive": {
+    "source_revision": "cff51fda09def7be6c0c3aa7f3dce929647dc3b5",
+    "setup_commands_passed": 16,
+    "commands_failed": 0,
+    "commands_blocked": 0,
+    "core_passed": 1000,
+    "explicit_optional_skips": 39,
+    "fresh_no_package_venv": true,
+    "parent_git_metadata_refused": true,
+    "generation_calls": 0,
+    "summary_sha256": "93479f1a23a72251285225a08b0d7e5763fdfcfe35d0140e927c8a7f9fdd2623",
+    "scope": "Final documentation/evidence additions require a file inventory comparison; no separate rerun is implied."
+  },
+  "actual_saved_run_re_export": {
+    "record": "Prior December 6 fictional weighted-energy development run, not a fresh model trial.",
+    "original_requests": 40,
+    "original_known_reported_tokens": 537692,
+    "root_states": {
+      "succeeded": 1
+    },
+    "subtask_states": {
+      "succeeded": 2
+    },
+    "original_root_final_seconds": 295.991042137146,
+    "source_state_files_unchanged": 35,
+    "copied_exact_files": 25,
+    "unavailable_files": 0,
+    "file_links_resolved": 26,
+    "export_generation_calls": 0,
+    "summary_sha256": "aa28a02d47e8f3412103935937efd2a0b9bb1a05bffd1d4f5be9ee7b5a5815c9",
+    "markdown_sha256": "887d1beed52ef7441da8fc486664a373abd662a91e66a3d0d3930778178fca5c",
+    "companion_zip_sha256": "775f5e948f3de945da5a432ad4f8317f67a958512da8ad794241ee999185dd39",
+    "scope": "Codex-assisted read-only inspection and delivery engineering, not independent human operation or a new capability pass."
+  },
+  "boundaries": {
+    "owner_presentation_files_preserved": 9,
+    "old_exports_not_migrated": true,
+    "official_export_schema": "official-scenario-export-v2",
+    "summary_schema": "saved-delivery-summary-v1",
+    "official_final_protocol": "unconfirmed",
+    "official_submission_performed": false,
+    "review_provenance": "Codex-assisted coordinator implementation and self-review, not independent teammate acceptance."
+  }
+}
