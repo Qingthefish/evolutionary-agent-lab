@@ -27,7 +27,7 @@
    ```bash
    read -s COURSE_HKGAI_API_KEY
    export COURSE_HKGAI_API_KEY
-   python scripts/classroom.py --settings runs/local-platform/settings.json menu
+   python scripts/classroom.py --session-root runs/local-platform --settings runs/local-platform/settings.json menu
    ```
 
 4. 先选择 **5 环境检查**。它检查配置并只读访问课程服务的型号列表，不生成回答，
@@ -36,10 +36,13 @@
 
 ## 从输入到结果
 
-- 没有指定角色的普通 TXT/MD 题选 **1**，按提示添加文本附件。
+- 自己描述的普通任务选 **7**，直接输入或粘贴多行内容，单独一行 `.done` 完成，`.cancel` 取消。
+- 没有指定角色的普通 TXT/MD 题也可选 **1**，按提示添加文本附件。
 - 三份角色文件或对应单题 ZIP 选 **6**；详细格式见
   [源角色输入说明](official-mid-test.md#single-task-role-files)。第一个源角色负责根任务。
 - 原来中期六题结构的 ZIP 选 **2**，与单题入口分开。
+- 界面里的 **New task**、回答和修改意见支持多行。Enter 换行，点击按钮或 Ctrl+Enter 提交；
+  创建任务只保存，不会自动执行。消息区的 **Send** 仍只发消息。
 - **Tasks → Advance** 开始或继续。待验收会跳到 **Artifacts**；待回答/授权会跳到
   **Approvals**。先看具体文件、问题及记录，再作决定。
 - **Tasks → Review** 输入 `accept` 表示实际使用者验收；写修改意见表示退回。
@@ -82,6 +85,40 @@ python scripts/classroom.py --settings runs/local-platform/settings.json export 
 ```
 
 纯导出也可在设置文件缺失时执行，保留相同 `export --directory` 参数即可。
+
+## 第一次亲自试用
+
+先用一件你确实能检查结果的小事，不要把首次操作熟悉度当成官方测评。
+下面只是可选的练习题；你也可以输入自己的任务：
+
+> 帮我写一份短的项目介绍。先问我给谁看、使用什么语言和希望多长，等我回答后再写。
+> 请团队分工起草和检查，最后给出 Markdown 文件。不要联系外部人员或执行外部操作。
+
+1. 选 **7** 输入任务，按提示完成并跳过不需要的附件。此时只创建任务，不调用模型。
+2. 在 **Tasks** 选中主任务，点击 **Advance** 才开始运行。
+3. 如果系统提问，进入 **Approvals → Answer**，写你自己的真实答案后提交。普通聊天消息
+   不替代这个待回答事项；不要照抄一个预设答案来充当真实用户反馈。
+4. 如果停在待验收，先查看 **Artifacts** 中对应任务的文件。系统可能先让你检查子任务
+   的具体提交，再由主任务继续整合。确认符合要求才在 **Review** 输入 `accept`；
+   否则写清楚哪里不对，可以分多行。关键操作的确认与释放仍是独立步骤。
+5. 退出后重新打开，选 **3** 检查能否继续同一个任务，而不是新建一遍。
+6. 导出并打开 **SUMMARY.md**，核对状态和文件是否与你实际看到的一致。卡住时保留现场
+   和错误提示，不要反复重建任务或盲目重发。
+
+可以把试用与原课堂记录完全分开。下面命令使用独立设置和独立的“继续上次”记录：
+
+```bash
+python scripts/classroom.py --session-root runs/my-trial --settings runs/my-trial/settings.json menu
+```
+
+先按本页准备步骤为这个目录创建设置。省略 `--settings` 时，会读取这个试用目录中的
+`settings.json`；不加 `--session-root` 则保持原来的默认目录。
+Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼容旧演示环境。
+它接受同样的设置/目录参数，不会自动安装依赖或替你开始任务。
+
+主任务最多 64 KiB，真人回答和修改意见最多 4096 个字符。输入文件仍按原字节保留；
+普通输入不会替代老师指定的角色文件入口，也不会自动赋予 Web、Git 或删除权限。
+这份步骤是待你亲手完成的试用说明；自动检查、预先准备环境都不算已经完成真人试用。
 
 ## 子任务完成后的收尾提示
 

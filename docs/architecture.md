@@ -62,6 +62,24 @@ Approval is bound to the canonical JSON representation of an exact action, inclu
 
 At-most-once release does not guarantee exactly-once effects. A process may crash after consuming approval and before or after the external action. Do not replay the effect automatically: reconcile the external state and obtain a new applicable approval when needed. Similarly, cancellation cannot undo an already released/in-flight effect. Future tools need idempotency or explicit reconciliation.
 
+## Operator input and local trial scope
+
+Ordinary file intake and direct terminal entry use the same goal-import path:
+validate bounded UTF-8 text and attachments, preserve the supplied goal as task
+text and an exact input snapshot, and create a pending task without inference.
+Direct console input reserves `.done` and `.cancel` as UI terminators only.
+The task editor and human answer/repair forms preserve multiline text; Enter
+adds a line and explicit submission sends it. Critical confirmations and separate
+release remain unchanged. Task text is bounded to 64 KiB; responses to 4096
+characters, matching the existing response/review boundary.
+
+`--session-root` explicitly selects the fresh-scene directory and last-scene
+pointer. Its settings default to that directory’s `settings.json`; absent the
+option, the legacy default remains. The selected root is restored after CLI
+return/error for in-process callers. It is not permission to move/rebind an
+existing live file root. The Mac launcher prefers the documented `.venv`, keeps
+the legacy interpreter fallback and forwards explicit CLI options.
+
 ## Read-only delivery overview
 
 Saved-session and canonical scenario exports share the same bound-root reader,

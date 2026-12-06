@@ -106,16 +106,22 @@ def remember(directory,kind):
 
 def import_text(config, goal_file, inputs=(), *, directory=None):
     goal=text_input(goal_file,limit=65536)
-    if not goal.strip():raise ValueError('题目不能为空。')
+    return import_goal(config,goal,inputs,directory=directory)
+
+def import_goal(config, goal, inputs=(), *, directory=None):
+    """Persist a supplied goal verbatim; typing and file intake share the same policy."""
+    if not isinstance(goal,str) or not goal.strip():raise ValueError('题目不能为空。')
+    if len(goal.encode('utf-8'))>65536:raise ValueError('题目不能超过 64 KiB；请缩短题目或使用文本附件。')
     paths=[Path(p) for p in inputs]
     if len(paths)>16:raise ValueError('一次最多导入 16 个文本附件。')
     supplied=[('inputs/%02d-%s'%(i+1,p.name),text_input(p)) for i,p in enumerate(paths)]
     # The original goal is also retained as an exact input artifact.
     supplied.insert(0,('inputs/teacher-goal.txt',goal))
+    prepared=live(config)  # Validate configuration before creating a new scene; no model call.
     if directory is None:directory=fresh('text')
     elif directory.exists():raise ValueError('新任务使用新目录；旧现场只能继续打开，不能覆盖。')
     else:directory.mkdir(parents=True,mode=0o700)
-    center=ControlCenter(directory/'state',human='operator',live=live(config))
+    center=ControlCenter(directory/'state',human='operator',live=prepared)
     try:
         chat=center.create_conversation('group',list(live_members(center.live)))
         result=center.create_task(chat,'coordinator',goal,constraints=(
@@ -389,8 +395,8 @@ def doctor(config,*,network=False):
         'course_key_available':bool(credential(config,required=False)),
         'docker_socket_present':Path(config['docker_host'][7:]).is_socket(),
         'model':config['model'],'new_model_requests':0,
-        'not_tested':['A long generation succeeding at presentation time','Wednesday task package and timing',
-                      'Unknown task correctness']}
+        'not_tested':['A future generation completing successfully','Unknown task correctness',
+                      'Official final protocol or submission']}
     if network:report['hkgai_reachable']=api_reachable(config)
     return report
 
@@ -399,13 +405,39 @@ def drag_path(prompt):
     if len(parts)!=1:raise ValueError('一次拖入一个文件。')
     return Path(parts[0]).expanduser()
 
+def read_goal():
+    """Read ordinary task text; terminators are UI commands, never shell input."""
+    lines=[];size=0;too_large=False
+    while True:
+        try:line=input()
+        except (EOFError,KeyboardInterrupt):
+            print('已取消输入；没有创建任务。');return None
+        if line=='.cancel':return None
+        if line=='.done':
+            if too_large:raise ValueError('题目不能超过 64 KiB；没有创建任务。')
+            goal='\n'.join(lines)
+            if not goal.strip():raise ValueError('题目不能为空；没有创建任务。')
+            return goal
+        size+=len(line.encode('utf-8'))+(1 if lines else 0)
+        if size>65536:too_large=True;lines.clear()
+        if not too_large:lines.append(line)
+
 def menu(config):
     while True:
-        print('\n平台入口：1 普通文字题  2 中期六题 ZIP  3 继续上次  4 导出上次  5 环境检查  6 老师角色文件/单题 ZIP  q 退出')
+        print('\n平台入口：1 普通题文件  2 中期六题 ZIP  3 继续上次  4 导出上次  5 环境检查  6 老师角色文件/单题 ZIP  7 直接输入任务  q 退出')
         try:
             choice=input('选择：').strip()
             if choice=='q':return
             if choice=='5':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2));continue
+            if choice=='7':
+                print('用于未指定角色的普通任务。可分多行输入；单独一行 .done 完成，.cancel 取消。')
+                goal=read_goal()
+                if goal is None:continue
+                inputs=[]
+                while input('要附加文本数据文件吗？y / 回车跳过：').strip().lower()=='y':inputs.append(drag_path('拖入一个附件：'))
+                directory=import_goal(config,goal,inputs)
+                print('现场目录：',directory);open_ui(config,directory)
+                continue
             if choice=='6':
                 print('选择包含三份原始 Markdown 的文件夹、其中一个原文件，或它们的 ZIP。导入不发模型请求。')
                 directory=import_roles(config,drag_path('拖入角色包文件夹/原文件/ZIP：'))
@@ -427,21 +459,31 @@ def menu(config):
                     else:print('导出目录：',export_text(config,directory))
                 elif current['kind']=='roles':official(config,directory)
                 else:open_ui(config,directory)
+        except (EOFError,KeyboardInterrupt):
+            print('已退出；现有任务记录保留。');return
         except (WorkflowError,ValueError,OSError,KeyError) as error:print('已停止并保留记录：',str(error))
 
-def main():
+def main(argv=None):
+    global LOCAL
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--settings',type=Path,default=LOCAL/'settings.json')
+    p.add_argument('--settings',type=Path,help='Local settings; defaults to settings.json under the session root')
+    p.add_argument('--session-root',type=Path,help='Separate directory for new sessions and the last-session pointer')
     p.add_argument('action',choices=['menu','doctor','text','roles','role-files','open','export'])
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
     p.add_argument('--package',type=Path)
-    a=p.parse_args()
+    a=p.parse_args(argv)
+    previous_local=LOCAL
+    if a.session_root:LOCAL=a.session_root.expanduser().resolve()
+    try:return dispatch(a,p)
+    finally:LOCAL=previous_local
+
+def dispatch(a,p):
     if a.action=='export':
         if not a.directory:p.error('需要 --directory，避免打开错误现场')
         if read(a.directory/'session.json')['kind']!='roles':
             print(export_text(None,a.directory));return
-    config=settings(a.settings)
+    config=settings(a.settings or LOCAL/'settings.json')
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':

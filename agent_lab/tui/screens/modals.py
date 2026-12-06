@@ -5,7 +5,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
-from textual.widgets import Button, Checkbox, Input, Label, Select, Static
+from textual.widgets import Button, Checkbox, Input, Label, Select, Static, TextArea
 
 from ..models import agent_text, pretty
 
@@ -45,28 +45,40 @@ class ConfirmScreen(_Modal):
 
 
 class TextPromptScreen(_Modal):
-    def __init__(self, title, prompt, *, placeholder=""):
+    BINDINGS = [Binding('ctrl+enter', 'submit_response', 'Submit')]
+
+    def __init__(self, title, prompt, *, placeholder="", multiline=False):
         super().__init__()
         self.title_text, self.prompt, self.placeholder = title, prompt, placeholder
+        self.multiline = multiline
 
     def compose(self) -> ComposeResult:
         with Vertical(classes="dialog"):
             yield Label(self.title_text, classes="dialog-title")
-            yield Static(agent_text(self.prompt), classes="dialog-body")
-            yield Input(placeholder=self.placeholder, id="prompt-input")
+            yield Static(agent_text(self.prompt), classes="dialog-body input-prompt")
+            if self.multiline:
+                yield TextArea(placeholder=self.placeholder, id='prompt-input', classes='dialog-editor')
+                yield Label('Enter: new line · Ctrl+Enter or Submit: send', classes='input-hint')
+            else:
+                yield Input(placeholder=self.placeholder, id="prompt-input")
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Submit", id="submit", variant="primary")
                 yield Button("Cancel", id="cancel")
 
     def on_mount(self):
-        self.query_one(Input).focus()
+        self.query_one('#prompt-input').focus()
 
     def _submit(self):
-        value = self.query_one(Input).value.strip()
-        if value:
+        value = self.query_one(TextArea).text if self.multiline else self.query_one(Input).value.strip()
+        if len(value)>4096:
+            self.notify('Keep the response within 4096 characters',severity='warning')
+        elif value.strip():
             self.dismiss(value)
         else:
             self.notify("Enter a nonempty response", severity="warning")
+
+    def action_submit_response(self):
+        self._submit()
 
     def on_input_submitted(self, event):
         self._submit()
@@ -109,6 +121,7 @@ class NewConversationScreen(_Modal):
 
 
 class NewTaskScreen(_Modal):
+    BINDINGS = [Binding('ctrl+enter', 'create_task', 'Create task')]
     def __init__(self, conversations, agents_by_chat, *, chat=None, offline=True):
         super().__init__()
         self.conversations, self.agents_by_chat = conversations, agents_by_chat
@@ -124,7 +137,8 @@ class NewTaskScreen(_Modal):
             yield Select(self.conversations, prompt="Conversation", id="task-chat",
                          value=self.chat if self.chat else Select.NULL)
             yield Select([], prompt="Assign to agent", id="task-agent")
-            yield Input(placeholder="Deliverable and constraints", id="task-title")
+            yield TextArea(placeholder="Describe the goal, deliverables and constraints", id="task-title", classes='dialog-editor')
+            yield Label('Enter: new line · Create task saves it · Advance starts it',classes='input-hint')
             with Horizontal(classes="dialog-buttons"):
                 yield Button("Create task", id="create", variant="primary")
                 yield Button("Cancel", id="cancel")
@@ -145,11 +159,17 @@ class NewTaskScreen(_Modal):
         if event.button.id != "create":
             self.dismiss(None)
             return
+        self.action_create_task()
+
+    def action_create_task(self):
         chat = self.query_one("#task-chat", Select).value
         agent = self.query_one("#task-agent", Select).value
-        title = self.query_one("#task-title", Input).value.strip()
-        if chat in (Select.NULL, Select.BLANK) or agent in (Select.NULL, Select.BLANK) or not title:
+        title = self.query_one("#task-title", TextArea).text
+        if chat in (Select.NULL, Select.BLANK) or agent in (Select.NULL, Select.BLANK) or not title.strip():
             self.notify("Choose a conversation, an agent, and describe the task", severity="warning")
+            return
+        if len(title.encode('utf-8'))>65536:
+            self.notify('Keep the task within 64 KiB; attach larger text separately',severity='warning')
             return
         self.dismiss({"chat": chat, "agent": agent, "title": title})
 

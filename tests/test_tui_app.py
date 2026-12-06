@@ -69,7 +69,7 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(type(app.screen).__name__, "Screen")
 
     async def test_run_scenario_and_answer_clarification_from_ui(self):
-        from textual.widgets import Input
+        from textual.widgets import TextArea
         app = self.app()
         async with app.run_test(size=(160, 48)) as pilot:
             await settle(app, pilot)
@@ -84,10 +84,11 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
             await pilot.click("#approval-answer")
             await pilot.pause()
             self.assertEqual(type(app.screen).__name__, "TextPromptScreen")
-            app.screen.query_one(Input).value = "English, with a newline"
-            await pilot.press("enter")
+            app.screen.query_one(TextArea).load_text("English\nPlease keep a short report.")
+            await pilot.click("#submit")
             await settle(app, pilot)
             self.assertEqual(self.center.request_detail(request["id"])["status"], "answered")
+            self.assertEqual(self.center.request_detail(request["id"])["response"], "English\nPlease keep a short report.")
             # Answering resumed the paused task and the scheduler finished the tree.
             self.assertEqual({t["state"] for t in self.center.tasks()}, {"succeeded"})
 
@@ -153,7 +154,7 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
             await settle(app, pilot)
 
     async def test_new_conversation_message_and_task_dialogs(self):
-        from textual.widgets import Checkbox, Input, Select
+        from textual.widgets import Checkbox, Input, Select, TextArea
         app = self.app()
         async with app.run_test(size=(160, 48)) as pilot:
             await settle(app, pilot)
@@ -174,7 +175,7 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
             await settle(app, pilot)
             self.assertEqual(type(app.screen).__name__, "NewTaskScreen")
             app.screen.query_one("#task-agent", Select).value = "writer"
-            app.screen.query_one("#task-title", Input).value = "Draft notes"
+            app.screen.query_one("#task-title", TextArea).load_text("Draft notes")
             await pilot.click("#create")
             await settle(app, pilot)
             task = self.center.tasks()[0]
@@ -249,11 +250,12 @@ class ControlCenterAppTests(unittest.IsolatedAsyncioTestCase):
 
 
 def load_tests(loader, standard_tests, pattern):
-    # Existing CI selects this file. Include the delivery/display interactions
+    # Existing CI selects this file. Include the delivery/display/operator-input interactions
     # there, while normal full discovery finds their own files exactly once.
     if pattern == 'test_tui_app.py':
         standard_tests.addTests(loader.loadTestsFromName('tests.test_delivery_ui'))
         standard_tests.addTests(loader.loadTestsFromName('tests.test_markdown_display'))
+        standard_tests.addTests(loader.loadTestsFromName('tests.test_operator_input'))
     return standard_tests
 
 
