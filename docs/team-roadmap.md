@@ -930,6 +930,10 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 - **2026-12-06 operator-input observed checks:** Source `24d77ee` passed 1048
   configured checks with zero skips and 56 focused checks; its extracted archive
   passed 16 setup commands, 1006 core checks and 42 explicit optional skips.
+  The required UI entrypoint includes all three new input cases and passed 23
+  checks. Full discovery still executes 1048 checks (1045 distinct IDs, including
+  three existing repeated official-session checks); each new input case loads
+  once. The follow-up changes test selection and docs/evidence only.
   Existing approval/review boundaries pass; multiline task/answer data is durable.
   The launcher fixture reproduces the old canonical-environment failure and the
   new selection/argument forwarding. Actual local CLI start/quit and one read-only

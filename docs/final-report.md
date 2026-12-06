@@ -1882,6 +1882,15 @@ explicit optional skips. The initial test assertion comparing macOS temporary
 path aliases was corrected to compare resolved paths; the original failed test
 record is retained. It did not require a production permission change.
 
+The existing required UI entrypoint now also loads the three operator-input
+cases. That exact CI command passed **23 checks** in 68.142 seconds. Ordinary full
+discovery remains 1048 executions, and each new operator-input case appears once.
+There are 1045 distinct test IDs: three pre-existing official-session checks are
+also loaded by another module. Counts above describe executed checks, not 1048
+distinct scenarios. This follow-up changes test selection only; runtime, launcher
+and configuration files are byte-identical to the tested source. Final archive
+comparison allows that one test-selection edit and documentation/evidence changes.
+
 The owner’s separate local settings were prepared using the existing course
 credential reference. A real installed-interpreter CLI start/quit created no
 task, preserved the classroom pointer and made no generation request. A read-only
