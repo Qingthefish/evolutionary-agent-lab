@@ -915,6 +915,27 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-06 instructor-requirement audit, owner-requested:** Qingthefish,
+  Codex-assisted maintenance on `closeout/S02-requirement-audit-20261206`, baseline
+  `2f69ec4`. The owner narrows work to explicit course requirements and concrete
+  review gaps. Compared the saved specification, original classroom package,
+  current requirement/evidence map and export implementation. Clarified that
+  final task evaluation, completion/time and source/report evidence are specified,
+  while grading weights, operator/reset/intervention rules and the final input
+  contract remain unknown. A personal walkthrough is an internal usability check,
+  not an extra teacher deliverable; no frontend redesign is planned.
+  Corrected section 7's stale missing-Git/capture claims without claiming memory
+  gains or official task acceptance. Added an existing-interface evidence path:
+  original inputs/roles, actual questions and decisions, checked outputs/root
+  status, and export with retained original scene. No runtime/configuration/tool
+  permission changed and no generation request made. The bounded connected-mail
+  searches found no later relevant final-protocol notice; direct public access to
+  the two existing Canvas announcement URLs failed, so no exhaustive Canvas audit
+  or newly confirmed protocol is claimed.
+  [Assessment scope](requirements.md#what-is-specified-about-final-assessment)
+  · [Trial and records](platform-operation.md#按老师要求试用与留档)
+  · [Remaining final work](final-report.md#7-required-evidence-still-missing)
+
 - **2026-12-06 operator-input owner-requested maintenance:** Qingthefish,
   Codex-assisted, branch `closeout/S02-operator-input-20261206`, baseline
   `74188f6`. The owner confirms a genuine local product trial is still needed.
