@@ -62,6 +62,27 @@ Approval is bound to the canonical JSON representation of an exact action, inclu
 
 At-most-once release does not guarantee exactly-once effects. A process may crash after consuming approval and before or after the external action. Do not replay the effect automatically: reconcile the external state and obtain a new applicable approval when needed. Similarly, cancellation cannot undo an already released/in-flight effect. Future tools need idempotency or explicit reconciliation.
 
+## Read-only delivery overview
+
+Saved-session and canonical scenario exports share the same bound-root reader,
+no-follow file access, exact receipt comparison and atomic file-copy helper.
+Both refuse WAL/unknown journal modes before opening the source database.
+A consistent SQLite backup supplies one frozen-time record view; payload files
+are copied individually only while matching their saved hashes. Unknown host
+files are outside that receipt scope. Copied payloads, recorded deletions and
+unavailable files stay distinct; this is not an atomic filesystem snapshot.
+
+Each export includes `SUMMARY.md` and `summary.json`. A deterministic reader
+separates main-task and subtask outcomes, includes planned but unposted canonical
+tasks in the expected-root denominator, and labels final versus unfinished
+elapsed time. It preserves unknown usage, pending human/review decisions and
+uncertain effects without changing any state. Direct task human-wait values are
+not a union across a tree; durations include waits and may overlap. Canonical
+exports use `official-scenario-export-v2` for the changed file-evidence scope;
+old version-1 exports remain unchanged. Exporter source identity refuses an
+unversioned archive’s parent Git identity, with current exporter hashes separate
+from the recorded run’s own configuration.
+
 ## Completion and accounting
 
 Only the assigned agent may finish a task. Success requires a running task; a trusted failure may also terminate a task awaiting human input/approval, close its wait interval, and cancel descendants. Success requires a nonempty map of named passing checks supplied by a trusted caller or computed by a trusted verifier inside the task-state transaction, and every current direct-child requirement must have succeeded, been replaced by a successful attempt, or have an explicitly named reviewer exception under the completion protocol. With explicit bounded replacement, an earlier failed attempt may be linked to a new attempt, which must itself succeed; the failed row remains terminal and counted. Failure requires a reason. The scripted workflow demo reads its fixed note back before passing its checks. `FileTools.complete_from_text` hashes actual file bytes against trusted expected UTF-8 text within the transaction. Missing or mismatched artifacts cannot complete the task. Expected text and verifier callables must never come from model-controlled arguments. This exact-text verifier is not a general verifier for arbitrary tasks or code-test results; accepting model-provided passing booleans would not satisfy that requirement.

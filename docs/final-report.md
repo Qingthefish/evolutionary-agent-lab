@@ -6,7 +6,7 @@ The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
 pilots. Sections 24–25 add December 3 self-service engineering and the closed
 numerical-team diagnostic. Section 26 records the bounded actual GitHub proof; section 27 adds December 6 closeout checks and a complete numerical-team task.
-Earlier dated failures and assisted results remain unchanged.
+Section 28 adds readable saved-result delivery and shared export boundary checks. Earlier dated failures and assisted results remain unchanged.
 [December 2 evidence](../evaluation/evidence/finalization-development-20261202.json)
 
 ## Current report overview
@@ -42,7 +42,7 @@ records where a lesson came from and whether it was selected again.
 | Scoped runtime GitHub proof, actual owner authorization | One commit/push; original remote SHA matches; 5 requests | Bounded tool capability and independent technical acceptance; no general Git or official score claim |
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
 | Fresh December 6 energy-review task | 1/1 started root accepted; another planned case unrun; 40 requests | Actual internal draft-error checks and corrected delivery, after an archived 32-call pause and an explicitly inspected shared extension; no causal improvement claim |
-| Configured December 6 engineering run | 1026/1026, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 987 core checks, with 39 explicit optional skips |
+| Configured December 6 delivery-engineering run | 1039/1039, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1000 core checks, with 39 explicit optional skips |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -74,11 +74,11 @@ assistance and independently configured machine checks are identified where used
 
 Use [the operator guide](platform-operation.md) to import original files, run,
 inspect, answer, review and export without Codex. [The architecture](architecture.md#current-system-at-a-glance)
-maps trusted and model-controlled boundaries. [Public development evidence](../evaluation/evidence/closeout-development-20261206.json)
+maps trusted and model-controlled boundaries. [Public delivery evidence](../evaluation/evidence/readable-delivery-20261206.json)
 retains the current conditions, outcomes and raw-record hashes; private runtime
 state is excluded from the source package. The extracted December 6 runtime
-archive passed 16 setup commands and 987 core checks, with 39 explicit optional
-skips; the separately configured run passed 1026/1026. [Source packaging](platform-operation.md#制作和核对源码候选包)
+archive passed 16 setup commands and 1000 core checks, with 39 explicit optional
+skips; the separately configured run passed 1039/1039. [Source packaging](platform-operation.md#制作和核对源码候选包)
 fixes a committed revision and checks every included file; it does not certify
 task correctness or official submission acceptance.
 
@@ -1796,3 +1796,54 @@ instructor submission remain open. No further frontend or arbitrary binary-file
 parser was added.
 
 [Sanitized checks and raw-record hashes](../evaluation/evidence/closeout-development-20261206.json)
+
+
+## 28. Readable saved-result delivery, 6 December
+
+Both ordinary/source-role and canonical scenario exports now produce
+`SUMMARY.md` and `summary.json`. The deterministic overview separates main tasks
+from subtasks and includes a canonical task that has not yet been posted in the
+expected-root denominator. It labels final duration versus elapsed time so far,
+preserves failed/cancelled/pending outcomes, and distinguishes known reported
+usage from missing usage. Human wait is labelled per task; parallel child waits
+are not subtracted from the root’s elapsed duration. These are recorded-state
+statistics, not a new instructor scoring rule or proof of unassisted completion.
+
+The overview identifies actual pending questions, review proposals, grants still
+awaiting separate action release, allowance pauses and uncertain effects. It
+links the copied files and distinguishes recorded deletion from unavailable
+files. Exporting never responds, authorizes, releases, repairs or accepts a
+result. A saved success and a currently missing or changed artifact remain
+separate facts. Input and working files retain their names and are not all
+promoted to final deliverables.
+
+Two retained negative controls showed the old canonical exporter could open a
+WAL source without first refusing it and could copy unreceipted/externally changed
+host files. Canonical export version 2 now shares the saved-session reader’s
+original bound private file root, descriptor/no-follow reads, exact saved-receipt
+comparison and atomic payload writes. Both paths reject WAL before source SQLite
+open; they do not use an immutable connection to ignore uncheckpointed data.
+Moved file roots are not rebound. Canonical exporter source metadata also refuses
+an enclosing repository’s Git identity when the selected source is an unversioned
+archive. Old version-1 exports and all original task outcomes stay unchanged.
+
+Source **cff51fda09def7be6c0c3aa7f3dce929647dc3b5** passed **1039/1039 configured
+checks**, zero skips, in 166.382 seconds, including actual Docker and headless
+Textual checks. All 42 focused export/interface/identity checks passed. Its
+extracted archive in a fresh no-package venv passed **16 setup commands and
+1000 core checks**, with 39 optional checks explicitly skipped. This maintenance
+made **zero new HKGAI generation calls**.
+
+A new read-only export of the same section-27 energy-review result retained its
+original one accepted root, two accepted children, 40 calls and 537,692 reported
+tokens. The 295.991-second final duration stayed fixed at the recorded end rather
+than growing with the export date. All 35 source state files were byte-unchanged;
+25 exact file copies and all 26 overview links were checked. The companion result
+archive contains those exported records and text/code artifacts, without a
+workflow database or runtime credential. This is delivery-engineering evidence,
+not another model trial, independent human-use walkthrough or additional task
+success. The selected maintenance generation total remains unchanged from
+section 27. Final instructor protocol, genuine per-member final statements and
+actual course submission remain open.
+
+[Sanitized delivery checks and provenance](../evaluation/evidence/readable-delivery-20261206.json)

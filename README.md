@@ -13,14 +13,14 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest configured engineering regression passed **1026/1026 checks, zero
+The latest configured engineering regression passed **1039/1039 checks, zero
 skips**, including actual isolated execution, interface interaction, saved-state
 export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)
 The separately extracted archive passed all 16 setup command checks in a fresh
-no-package venv: 987 core checks passed and 39 optional checks were explicitly
+no-package venv: 1000 core checks passed and 39 optional checks were explicitly
 skipped. It did not inherit a parent repository's identity.
-[Clean archive record](evaluation/evidence/closeout-development-20261206.json)
+[Clean archive record](evaluation/evidence/readable-delivery-20261206.json)
 
 ## Supported environment and clean setup
 
@@ -68,6 +68,22 @@ The [setup reproduction script](scripts/check_setup.py) checks the six existing 
 The cumulative record is **nine actual requests, 21,701 known reported tokens plus unknown usage for the earlier rejected response**, within the original 20-request ceiling. Original failures and database hashes were preserved. [Whitelisted setup evidence](evaluation/evidence/d04-setup-reproduction.json) records the separate outcomes. D04's independent setup, allowed-provider and actual Docker reproduction was accepted through PR #52. [D04 review](docs/team-roadmap.md#d04)
 
 ## Status
+
+**December 6 readable delivery.** Both saved-session and canonical scenario
+exports now include `SUMMARY.md` and `summary.json`. Main tasks and subtasks,
+planned but unposted tasks, final/unfinished durations, pending human decisions,
+unknown usage and file omissions stay distinct. File links lead to exact copied
+versions. The canonical exporter now shares bound-root, saved-receipt and
+atomic-copy checks, refuses WAL before opening SQLite and refuses a parent Git
+identity for unversioned source. Old exports and recorded acceptance are unchanged.
+
+A read-only re-export of the prior 40-call energy run preserved all 35 source
+state files and copied 25 exact files; all 26 overview links resolved. It is the
+same saved result, not a fresh trial. This maintenance used **zero new HKGAI
+generation calls**. The configured suite passed 1039/1039 with zero skips; a fresh
+extracted archive passed 16 setup commands and 1000 core checks with 39 explicit
+optional skips. [Evidence and limitations](evaluation/evidence/readable-delivery-20261206.json)
+
 
 **December 6 closeout development.** Fresh ordinary/source-role sessions can
 explicitly enable version-bound accepted-child delivery guidance. It prompts a
