@@ -22,6 +22,31 @@ Source: instructor announcement supplied by the user, “Final Project Specifica
 | R16 | Architecture document | Routing, memory/evolution, and sandbox design |
 | R17 | Performance report and presentation | Completion/time metrics, failure analysis, memory evolution; presentation in week 13 |
 
+## What is specified about final assessment
+
+The saved instructor specification requires a standardized final dataset,
+automatic task-completion and execution-time reporting, and submission of the
+GitHub codebase/history, architecture document and performance report. This is
+more than a code-only review. It does **not** establish grading weights, an
+exact final task count, the final input schema, who operates the final test, or
+the scoring, repeat-run, memory-reset and human-intervention protocol. Those
+details must come from the final issued materials, rather than our own tests.
+
+The supplied mid-test uses assigned roles, requester messages, real human
+dialogue and two sequential tasks in the same group. The preserved November 25
+package instead supplies three Markdown files, four newsroom roles and one
+mock-material task; its README explicitly makes the instructor the human
+requester and lets the team choose its workflow in consultation. These support
+rehearsing role/task intake, genuine questions, delegation and checked outputs.
+They do not establish that the final test repeats either package or format.
+
+The interface requirement is **minimal and functional**. A browser frontend,
+a redesigned home screen, numeric menu choices, universal file ingestion and
+a separately graded owner product trial are not specified. A local walkthrough
+is our engineering check of R01/R03/R11, not an extra course deliverable. Keep
+the existing supported interface; repair an observed requirement failure rather
+than add an interface redesign. [Operator evidence path](platform-operation.md#按老师要求试用与留档)
+
 ## Dates and unresolved wording
 
 **Bounded R09 evidence, accepted December 4:** an actual HKGAI task committed and

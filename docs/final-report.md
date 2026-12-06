@@ -251,14 +251,30 @@ Case-provided files are authored test inputs, not model-authored outputs, simula
 
 ## 7. Required evidence still missing
 
-Current engineering checks do not close these live or submission requirements:
+As of December 6, the remaining final-delivery work is:
 
-- Broader autonomous decomposition/negotiation and useful replanning. Section 21 adds two new custom-role task trees without fixed child titles, but does not establish general reliability.
-- Combined real search/retrieval, file CRUD and runtime GitHub commit/push under a designated branch, narrow credentials and real approvals. Developer publishing is different evidence.
-- Broader human interaction/recovery scenarios if demanded by the official protocol. The bounded real private clarification and group approval/release paths now pass; live denial/uncertainty are not newly claimed.
-- More varied/official memory and topology trials. Sections 22–23 add actual matched pilots, with no measured completion gain on these simple tasks; broader benefit remains unestablished.
-- Prescribed mid-test and final runs, final dataset mapping, scoring and timing rules, memory and intervention handling, and performance and failure analysis. The [mid-test adapter](official-mid-test.md) prepares three scenarios with six tasks.
-- Assemble all members’ final commit-history screenshots and complete submission material. The owner reports delivering the November 25 presentation; this does not establish an instructor grade or final task acceptance.
+- Obtain and follow the final dataset and issued scoring, timing, memory/reset,
+  repetition and human-intervention protocol. Run and report that evaluation;
+  known-task development results do not substitute for it.
+- Finish the performance report for that selected source and protocol, retaining
+  incomplete/failed runs, assistance conditions and the lack of a measured memory
+  benefit in the existing probes. Do not claim the learning objective is proven.
+- Verify the final per-member contribution statements against repository history
+  and the four existing contribution captures. The captures are already present;
+  final statements and package alignment still need confirmation.
+- Assemble and deliver the selected code, architecture, report and contribution
+  evidence through the instructor's final submission channel. The presentation
+  was delivered according to the owner; this establishes neither a grade nor
+  final submission. The exact final protocol and cutoff time remain unverified.
+
+Search/retrieval, file CRUD, genuine clarification, exact-action approval and
+runtime GitHub push now have separate bounded live evidence; section 26 records
+the actual authorized push. They are no longer all missing capabilities. A single
+task combining every tool is not an additional instructor requirement. Broader
+planning reliability, semantic accuracy and useful experience reuse remain
+limitations, not a promise that extra development trials will improve a grade.
+The local owner walkthrough checks usability of required interactions; it is not
+a separately specified official assessment or a reason to redesign the frontend.
 
 Detailed ownership, acceptance and dependencies remain in the Roadmap; this draft does not create another task register. No score, completion percentage or final grade is inferred from check counts.
 
