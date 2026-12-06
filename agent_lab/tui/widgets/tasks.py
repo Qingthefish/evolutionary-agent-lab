@@ -281,5 +281,5 @@ class TasksPane(Pane):
                 f"Task {task} · {row['assignee']} · {row['title']}\n\n"
                 "Type 'accept' to record a passing human review check, or describe what is wrong to return "
                 "the proposal for repair. Only use this for proposals awaiting independent verification." + warning,
-                placeholder="accept  |  feedback for repair"), decided)
+                placeholder="accept  |  feedback for repair", multiline=True), decided)
         self.app.run_backend(load, quiet=True, then=loaded)

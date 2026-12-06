@@ -149,7 +149,7 @@ class SourceRoleDeliveryUITests(unittest.IsolatedAsyncioTestCase):
             finally:gate.set();timer.cancel();center.close()
 
     async def test_synthetic_question_approval_review_restart_and_actual_export_remain_distinct(self):
-        from textual.widgets import DataTable, Input
+        from textual.widgets import DataTable, TextArea
         from scripts import classroom as c
         from agent_lab.tui.app import ControlCenterApp
         from tests.test_tui_app import settle
@@ -177,7 +177,7 @@ class SourceRoleDeliveryUITests(unittest.IsolatedAsyncioTestCase):
                         table=app.panes['approvals'].query_one('#approvals-pending',DataTable)
                         table.move_cursor(row=table.get_row_index(question['id']))
                         await pilot.click('#approval-answer');await settle(app,pilot)
-                        app.screen.query_one('#prompt-input',Input).value='English'
+                        app.screen.query_one('#prompt-input',TextArea).load_text('English')
                         await pilot.click('#submit');await settle(app,pilot)
                         approval=center.requests(pending_only=True)[0]
                         self.assertEqual(approval['kind'],'approval')
@@ -196,7 +196,7 @@ class SourceRoleDeliveryUITests(unittest.IsolatedAsyncioTestCase):
                         await pilot.press('f3');await settle(app,pilot)
                         await pilot.click('#task-review');await settle(app,pilot)
                         self.assertIn(task,app.screen.prompt)
-                        app.screen.query_one('#prompt-input',Input).value='accept'
+                        app.screen.query_one('#prompt-input',TextArea).load_text('accept')
                         await pilot.click('#submit');await settle(app,pilot)
                         self.assertEqual(center.task_detail(task)['task']['state'],'succeeded')
                     self.assertEqual(provider.call_count,5)
@@ -297,7 +297,7 @@ class SourceRoleDeliveryUITests(unittest.IsolatedAsyncioTestCase):
             finally:center.close()
 
     async def test_run_show_counts_human_review_resume_and_export_with_no_typed_task_ids(self):
-        from textual.widgets import Input
+        from textual.widgets import TextArea
         from agent_lab.tui.app import ControlCenterApp
         from tests.test_tui_app import settle
         with tempfile.TemporaryDirectory() as directory:
@@ -328,7 +328,7 @@ class SourceRoleDeliveryUITests(unittest.IsolatedAsyncioTestCase):
                         await pilot.click('#task-review');await settle(app,pilot)
                         self.assertIn('report.md',app.screen.prompt)
                         self.assertIn('| Prose | All fields |',app.screen.prompt)
-                        app.screen.query_one('#prompt-input',Input).value='accept'
+                        app.screen.query_one('#prompt-input',TextArea).load_text('accept')
                         await pilot.click('#submit');await settle(app,pilot)
                         self.assertEqual(center.tasks()[0]['state'],'succeeded')
                         await pilot.click('#task-export');await settle(app,pilot)

@@ -5,7 +5,7 @@ import socket
 import tempfile
 import unittest
 import io
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, redirect_stderr, closing
 from unittest.mock import patch
 
 from scripts import classroom as c
@@ -57,6 +57,62 @@ class ClassroomTests(unittest.TestCase):
         with patch.object(c,'live',side_effect=bounded):
             directory=c.import_text(self.config,self.goal())
         self.assertEqual(c.read(directory/'session.json')['initial_shared_requests_per_goal'],32)
+
+    def test_direct_goal_preserves_multiline_text_and_does_not_start_the_model(self):
+        from agent_lab.hkgai import HKGAIHTTP
+        goal='\n请写一份说明。\n\nKeep this table:\n| A | B |\n|---|---|\n| 1 | 2 |\n'
+        with patch.object(HKGAIHTTP,'__call__',side_effect=AssertionError('No inference during intake')):
+            directory=c.import_goal(self.config,goal)
+        meta=c.read(directory/'session.json')
+        with closing(Workflow(directory/'state/workflow.sqlite3')) as w:
+            self.assertEqual(w.task(meta['task'],'operator')['title'],goal)
+            self.assertEqual(w.task(meta['task'],'operator')['state'],'pending')
+        output=c.export_text(None,directory)
+        self.assertEqual((output/'files'/meta['task']/'inputs/teacher-goal.txt').read_bytes(),goal.encode())
+
+    def test_invalid_direct_goal_is_refused_before_setup_or_new_scene(self):
+        for goal in ('', ' \n ', None, '中'*22000):
+            with self.subTest(goal_type=type(goal).__name__),patch.object(c,'live',side_effect=AssertionError('No setup for invalid input')):
+                with self.assertRaises(ValueError):c.import_goal(self.config,goal)
+        self.assertFalse((self.base/'local').exists())
+
+    def test_console_goal_preserves_blank_lines_and_cancels_without_side_effects(self):
+        with patch('builtins.input',side_effect=['First line','','第二行','.done']):
+            self.assertEqual(c.read_goal(),'First line\n\n第二行')
+        with patch('builtins.input',side_effect=['Do not submit','.cancel']):
+            self.assertIsNone(c.read_goal())
+        with patch('builtins.input',side_effect=EOFError),redirect_stdout(io.StringIO()):
+            self.assertIsNone(c.read_goal())
+        self.assertFalse((self.base/'local').exists())
+
+    def test_oversized_console_goal_is_drained_through_terminator(self):
+        with patch('builtins.input',side_effect=['x'*65537,'q','.done']) as read:
+            with self.assertRaises(ValueError):c.read_goal()
+        self.assertEqual(read.call_count,3)
+
+    def test_separate_session_root_uses_its_settings_and_preserves_previous_pointer(self):
+        self.base.joinpath('local').mkdir()
+        pointer=self.base/'local/current.json';pointer.write_text('{"original":"retained"}\n');before=pointer.read_bytes()
+        selected=self.base/'trial';selected.mkdir();c.write(selected/'settings.json',self.config)
+        previous=c.LOCAL
+        with patch('builtins.input',side_effect=['7','Typed goal','','Original second paragraph','.done','','q']),patch.object(c,'open_ui') as opened,redirect_stdout(io.StringIO()):
+            c.main(['--session-root',str(selected),'menu'])
+        self.assertEqual(c.LOCAL,previous)
+        self.assertEqual(pointer.read_bytes(),before)
+        current=c.read(selected/'current.json');directory=Path(current['directory'])
+        self.assertEqual(directory.parent,selected.resolve())
+        opened.assert_called_once_with(self.config,directory)
+        meta=c.read(directory/'session.json')
+        with closing(Workflow(directory/'state/workflow.sqlite3')) as w:
+            task=w.task(meta['task'],'operator')
+            self.assertEqual((task['title'],task['state']),('Typed goal\n\nOriginal second paragraph','pending'))
+
+    def test_session_root_is_restored_after_a_command_error(self):
+        selected=self.base/'trial-error';selected.mkdir();c.write(selected/'settings.json',self.config)
+        previous=c.LOCAL
+        with redirect_stderr(io.StringIO()),self.assertRaises(SystemExit):
+            c.main(['--session-root',str(selected),'text'])
+        self.assertEqual(c.LOCAL,previous)
 
     def test_new_invocations_use_separate_groups_and_preserve_old_files(self):
         first=c.import_text(self.config,self.goal());before=(first/'session.json').read_bytes()

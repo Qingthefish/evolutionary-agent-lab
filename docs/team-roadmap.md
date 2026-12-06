@@ -915,6 +915,18 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-06 operator-input owner-requested maintenance:** Qingthefish,
+  Codex-assisted, branch `closeout/S02-operator-input-20261206`, baseline
+  `74188f6`. The owner confirms a genuine local product trial is still needed.
+  Prepare direct natural-language task entry and multiline task/answer/repair
+  feedback, preserve exact imported instructions, keep start/review/critical
+  release explicit, and make the existing launcher follow the documented local
+  environment. Use an explicit separate session root for the owner’s trial so
+  classroom records/current pointers are preserved. Prepare setup and a clear
+  manual walkthrough without answering or accepting on the owner’s behalf.
+  No new paid-model trial is planned before the actual owner starts one.
+
+
 - **2026-12-06 readable-delivery owner-requested maintenance:** Qingthefish,
   Codex-assisted, branch `closeout/S02-readable-delivery-20261206`, baseline
   `bd4bc97` after accepted [PR #109](https://github.com/Qingthefish/evolutionary-agent-lab/pull/109).

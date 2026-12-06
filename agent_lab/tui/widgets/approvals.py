@@ -100,7 +100,7 @@ class ApprovalsPane(Pane):
         if button == "approval-answer":
             request = self._selected(kind="clarification", status="pending")
             if request:
-                self.app.push_screen(TextPromptScreen("Answer clarification", request["prompt"], placeholder="Your answer"),
+                self.app.push_screen(TextPromptScreen("Answer clarification", request["prompt"], placeholder="Your answer", multiline=True),
                                      lambda answer: answer and self.app.run_backend(
                                          lambda: self.controller.answer(request["id"], answer),
                                          success="Answer recorded; task resumed", advance=request["task"]))
