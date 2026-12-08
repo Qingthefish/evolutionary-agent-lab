@@ -1,0 +1,295 @@
+"""One local operator; typed business actions, never a shell or terminal bridge."""
+from contextlib import contextmanager, closing
+from dataclasses import replace
+import base64
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import tempfile
+import threading
+import time
+import zipfile
+
+from scripts import classroom as c
+from ..core import Workflow, WorkflowError
+from ..files import FileTools
+from ..inspection import ArtifactInspector
+from ..queries import WorkflowQueries, redact
+from ..export_snapshot import saved_file_reader, check_journal_mode
+from ..tui.controller import ControlCenter
+from ..runtime import live_members
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def snapshot(state, human):
+    """Consistent read-only snapshot; stays available while a model job is running."""
+    check_journal_mode(state/'workflow.sqlite3')
+    with closing(sqlite3.connect((state/'workflow.sqlite3').as_uri()+'?mode=ro', uri=True)) as source, \
+            closing(sqlite3.connect(':memory:', isolation_level=None)) as db:
+        source.backup(db); db.row_factory=sqlite3.Row
+        w=object.__new__(Workflow);w.db=db;w.clock=time.time
+        q=WorkflowQueries(w)
+        with saved_file_reader(w,state) as files:
+            inspector=ArtifactInspector(w,files)
+            details=[]
+            for task in q.tasks(human):
+                detail=q.task_detail(task['id'],human)
+                detail['files']=inspector.list_files(task['id'],human)
+                detail['confirmation']=fingerprint({'task':detail['task']['id'],
+                    'state':detail['task']['state'],'revision':detail['task'].get('revision'),
+                    'runner':{k:detail['runner'].get(k) for k in ('status','attempts')} if detail['runner'] else None,
+                    'files':detail['files']})
+                details.append(detail)
+            requests=q.requests(human)
+            for request in requests:
+                request['confirmation']=fingerprint({k:request.get(k) for k in
+                    ('id','task','kind','action','digest','status','answered','approved','consumed','revision','task_revision')})
+            return {'tasks':details,'requests':requests,'metrics':q.metrics(human),
+                    'uncertain':q.uncertain(human),
+                    'conversations':[{'conversation':chat,'feed':q.conversation_feed(chat['id'],human)}
+                                     for chat in q.conversations(human)]}
+
+
+class BrowserService:
+    def __init__(self, root, config, *, attempts=256, seconds=14400, operator_note=''):
+        self.root=Path(root).resolve();self.root.mkdir(parents=True,mode=0o700,exist_ok=True)
+        if type(attempts) is not int or not 1<=attempts<=2048:raise ValueError('Invalid request allowance')
+        if type(seconds) is not int or not 60<=seconds<=14400:raise ValueError('Invalid time allowance')
+        self.config=config;self.attempts=attempts;self.seconds=seconds;self.operator_note=operator_note
+        self.jobs={};self.lock=threading.RLock()
+
+    def runtime(self):
+        live=c.live(self.config)
+        return replace(live, role_limits=replace(live.role_limits,model_attempts=self.attempts,duration_seconds=self.seconds),
+                       tree_limits=replace(live.tree_limits,model_attempts=self.attempts,duration_seconds=self.seconds))
+
+    def scene(self, identifier):
+        if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
+            raise WorkflowError('Unknown session')
+        directory=self.root/identifier
+        if directory.is_symlink() or not (directory/'web.json').is_file():raise WorkflowError('Unknown session')
+        meta=json.loads(c.text_input(directory/'web.json',limit=65536))
+        # Absolute source paths come only from trusted setup, never from an HTTP request.
+        return directory,meta
+
+    def sessions(self):
+        values=[]
+        for directory in sorted(self.root.iterdir(),reverse=True):
+            if re.fullmatch('[a-f0-9]{32}',directory.name) and not directory.is_symlink():
+                try:
+                    _,meta=self.scene(directory.name)
+                    values.append({'id':directory.name,**meta})
+                except (OSError,ValueError,WorkflowError):continue
+        return values
+
+    def create(self, data):
+        mode=data.get('mode','text');goal=data.get('goal','');uploads=data.get('files',[])
+        if mode not in {'text','role_files','mid_test'} or not isinstance(uploads,list) or len(uploads)>16:
+            raise WorkflowError('Choose a supported task format and at most 16 files')
+        identifier=secrets.token_hex(16);directory=self.root/identifier
+        with tempfile.TemporaryDirectory(prefix='.upload-',dir=self.root) as tmp:
+            paths=[];names=set()
+            for item in uploads:
+                name=item.get('name') if isinstance(item,dict) else None
+                if (not isinstance(name,str) or not name or len(name)>180 or name in names
+                        or name in {'.','..'} or any(ch in name for ch in '/\\:\x00')
+                        or any(ord(ch)<32 for ch in name)):
+                    raise WorkflowError('Unsafe or duplicate upload filename')
+                names.add(name)
+                try:raw=base64.b64decode(item['base64'],validate=True)
+                except (ValueError,KeyError,TypeError):raise WorkflowError('Invalid uploaded bytes') from None
+                if len(raw)>1048576:raise WorkflowError('Each upload must be at most 1 MiB')
+                path=Path(tmp)/name;path.write_bytes(raw);path.chmod(0o600);paths.append(path)
+            runtime=self.runtime()
+            if mode=='text':
+                if any(p.suffix.lower() not in {'.md','.txt'} for p in paths):
+                    raise WorkflowError('Ordinary attachments must be UTF-8 MD/TXT')
+                if isinstance(goal,str) and not goal.strip() and paths:
+                    goal=c.text_input(paths.pop(0),limit=65536)
+                c.import_goal(self.config,goal,paths,directory=directory,runtime=runtime,remember_session=False)
+                title=goal[:80]
+            elif mode=='role_files':
+                if len(paths)==1 and paths[0].suffix.lower()=='.zip':source=paths[0]
+                elif names=={'README.md','01_role_initialization.md','02_task.md'}:source=Path(tmp)
+                else:raise WorkflowError('Select the three original role files together, or their ZIP')
+                c.import_roles(self.config,source,directory=directory,runtime=runtime,remember_session=False)
+                title=c.read(directory/'role-manifest.json')['task'][:80]
+            else:
+                if len(paths)!=1 or paths[0].suffix.lower()!='.zip':raise WorkflowError('Select the original mid-test ZIP')
+                c.prepare_zip(self.config,paths[0],directory=directory,remember_session=False,
+                              per_scenario_attempts=self.attempts*2)
+                for name in c.read(directory/'session.json')['cases']:
+                    w=Workflow(directory/name/'state/workflow.sqlite3')
+                    try:FileTools(w,directory/name/'state/files').close()
+                    finally:w.close()
+                title='中期原题 · 三个场景 / 六个任务'
+        c.write(directory/'web.json',{'title':title,'mode':mode,'created':time.time(),
+                'attempts':self.attempts,'seconds':self.seconds,'operator_note':self.operator_note,
+                'model':runtime.model,'generation_on_import':0})
+        return {'id':identifier}
+
+    def location(self, identifier, case=None):
+        directory,meta=self.scene(identifier)
+        if meta['mode']=='mid_test':
+            cases=c.read(directory/'session.json')['cases']
+            if case not in cases:raise WorkflowError('Select an original scenario')
+            directory=directory/case
+            return directory,meta,'requester'
+        if case:raise WorkflowError('This session has no scenario selector')
+        return directory,meta,'operator'
+
+    def view(self, identifier, case=None):
+        directory,meta=self.scene(identifier)
+        cases=list(c.read(directory/'session.json')['cases']) if meta['mode']=='mid_test' else []
+        if cases and case is None:return {'id':identifier,'meta':meta,'cases':cases,'tasks':[],'requests':[],'conversations':[]}
+        location,_,human=self.location(identifier,case)
+        value=snapshot(location/'state',human)
+        if cases:
+            with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
+        with self.lock:job=dict(self.jobs.get(identifier,{}))
+        return {'id':identifier,'meta':meta,'cases':cases,'job':job,**value}
+
+    @contextmanager
+    def center(self, directory, meta):
+        live=self.runtime()
+        if meta['mode']=='role_files':
+            roles=c.read(directory/'role-manifest.json')['roles']
+            live=replace(live,role_prompts=tuple((r['id'],r['prompt']) for r in roles),enable_web=False,enable_memory=False)
+        # Reopening must retain the original operating allowance.
+        live=replace(live,role_limits=replace(live.role_limits,model_attempts=meta['attempts'],duration_seconds=meta['seconds']),
+                     tree_limits=replace(live.tree_limits,model_attempts=meta['attempts'],duration_seconds=meta['seconds']))
+        center=ControlCenter(directory/'state',human='operator',live=live)
+        try:yield center
+        finally:center.close()
+
+    @contextmanager
+    def canonical(self, directory, execute):
+        from ..evaluation.official import OfficialMidTestPlan
+        from ..evaluation.official_session import OfficialScenarioSession
+        from ..evaluation.official_live import runtime_config,runtime_services,make_scheduler
+        plan=OfficialMidTestPlan(directory/'plan.json');w=Workflow(directory/'state/workflow.sqlite3')
+        files=FileTools(w,directory/'state/files');services=None
+        try:
+            session=OfficialScenarioSession.open(w,plan);status=session.status()
+            active=next((t for t in status['tasks'] if t['state'] not in c.TERMINAL and t['state']!='not_posted'),None)
+            scheduler=None
+            if active and execute:
+                python=session.scenario['id']!='newsroom'
+                live=runtime_config(session,plan,active['sequence'],allow_network=True,
+                    environ={self.config['key_env']:c.credential(self.config)},output_token_ceiling=8192,
+                    execution_profile='quality',socket_timeout=180,stream_responses=True,
+                    docker_host=self.config['docker_host'] if python else None,
+                    image=self.config['python_image'] if python else None)
+                services=runtime_services(w,files,live)
+                scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True)
+            yield session,files,scheduler
+        finally:
+            if services:services.close()
+            files.close();w.close()
+
+    def read(self, identifier, case, task, path):
+        directory,_,human=self.location(identifier,case)
+        # Use the inspector, never an HTTP-supplied host path.
+        with closing(sqlite3.connect((directory/'state/workflow.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
+            db.row_factory=sqlite3.Row;w=object.__new__(Workflow);w.db=db;w.clock=time.time
+            with saved_file_reader(w,directory/'state') as files:
+                return ArtifactInspector(w,files).read_file(task,human,path)
+
+    def mutate(self, identifier, data):
+        directory,meta,human=self.location(identifier,data.get('case'))
+        action=data.get('action');task=data.get('task');request=data.get('request')
+        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export'}:
+            raise WorkflowError('Unknown business action')
+        with self.lock:
+            if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
+            # Every write occupies one slot; duplicate clicks do not queue an extra execution.
+            self.jobs[identifier]={'running':True,'action':action,'started':time.time()}
+        def perform():
+            try:
+                result=self._perform(directory,meta,human,data)
+                with self.lock:self.jobs[identifier].update(running=False,result=result,ended=time.time())
+            except Exception as error:
+                with self.lock:self.jobs[identifier].update(running=False,error=str(redact(str(error))),ended=time.time())
+        threading.Thread(target=perform,daemon=True,name='browser-business-action').start()
+        return {'queued':True}
+
+    def _perform(self, directory, meta, human, data):
+        action=data['action'];task=data.get('task');request=data.get('request')
+        text=data.get('text','')
+        if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')
+        if action in {'approve','deny','release','review'}:
+            view=snapshot(directory/'state',human)
+            rows=view['tasks'] if action=='review' else view['requests']
+            row=next((r for r in rows if (r['task']['id'] if action=='review' else r['id'])==(task if action=='review' else request)),None)
+            if row is None or data.get('confirmation')!=row['confirmation']:
+                raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
+        if action=='export':
+            target=directory/('web-export-'+c.stamp())
+            if meta['mode']=='mid_test':
+                from ..evaluation.official_export import export
+                export(directory/'plan.json',directory/'state',target)
+            else:
+                from ..tui.export import export_session
+                export_session(directory/'state',target,human=human)
+            # Download exposes only this newly generated immutable archive, never arbitrary paths.
+            export_id=secrets.token_hex(16);downloads=self.root/'downloads';downloads.mkdir(mode=0o700,exist_ok=True)
+            archive=downloads/(export_id+'.zip')
+            with zipfile.ZipFile(archive,'x',compression=zipfile.ZIP_DEFLATED) as z:
+                for p in sorted(target.rglob('*')):
+                    if p.is_file() and not p.is_symlink():z.write(p,p.relative_to(target).as_posix())
+            archive.chmod(0o600)
+            return {'download':export_id,'summary':(target/'SUMMARY.md').read_text()}
+        if meta['mode']=='mid_test':
+            from ..evaluation.official_live import run_to_boundary, review_proposal, reconcile
+            with self.canonical(directory,True) as (session,files,scheduler):
+                if action=='next':
+                    rows=session.status()['tasks']
+                    if rows[0]['state'] not in c.TERMINAL or rows[1]['state']!='not_posted':raise WorkflowError('The first task must finish before posting the second')
+                    result=session.post(2,session.agents[0])
+                    if rows[0]['state']=='succeeded':
+                        inspector=ArtifactInspector(session.workflow,files)
+                        for f in inspector.list_files(rows[0]['root'],human):
+                            if f['current'] and f['matches_receipt'] and not f['error']:
+                                session.carry(files,source_task=rows[0]['root'],source_path=f['path'],
+                                              sha256=f['current']['sha256'],target_path=f['path'])
+                    return result
+                if scheduler is None:raise WorkflowError('No active original task')
+                if task and task not in {r['id'] for r in WorkflowQueries(session.workflow).tasks(human)}:
+                    raise WorkflowError('Unknown task')
+                if action=='advance':return run_to_boundary(scheduler)
+                if action=='review':return review_proposal(scheduler,task,'accept' if data.get('accept') is True else 'reject',text)
+                if action=='answer':return session.workflow.respond(request,human,answer=text)
+                if action in {'approve','deny'}:return session.workflow.respond(request,human,approve=action=='approve')
+                if action=='release':
+                    row=session.workflow.request(request,human)
+                    return scheduler.runner(row['task']).gateway.release_approved(request)
+                if action=='resend':return reconcile(scheduler,task,'resend',text,human=human)
+                if action=='message':return session.workflow.post_message(data['chat'],human,text)
+                raise WorkflowError('Original scenario roles and task order cannot be replaced')
+        with self.center(directory,meta) as center:
+            if action=='advance':return center.advance(task)
+            if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text)
+            if action=='answer':return center.answer(request,text)
+            if action in {'approve','deny'}:return center.decide(request,action=='approve')
+            if action=='release':return center.release(request)
+            if action=='resend':return center.resend(task,text)
+            if action=='message':return center.post_message(data['chat'],text)
+            if action=='chat':
+                people=data.get('participants')
+                allowed=set(live_members(center.live))
+                if not isinstance(people,list) or not people or not set(people)<=allowed:raise WorkflowError('Choose configured agents')
+                return {'chat':center.create_conversation(data['kind'],people)}
+            if action=='task':
+                goal=data.get('goal')
+                if not isinstance(goal,str) or not goal.strip() or len(goal.encode())>65536:raise WorkflowError('Provide a task within 64 KiB')
+                result=center.create_task(data['chat'],data['assignee'],goal)
+                center.call(lambda b:b.files.provide_text(result['task'],b.human,'inputs/teacher-goal.txt',goal))
+                return result
+            raise WorkflowError('This is not an ordered mid-test session')

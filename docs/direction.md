@@ -4,7 +4,16 @@ Status: implementation recommendation, not an instructor-issued rubric or an app
 
 ## Primary authority
 
-**December 2 interface choice:** finish the existing native text interface as the
+**December 8 owner-requested browser integration:** provide a small loopback-only
+browser client over the existing control center, intake adapters and canonical
+scenario services. Keep the native interface available. Reuse the teammate
+prototype's status-card/navigation ideas and attributed icons, with a lightweight
+HTML client instead of requiring the separate Open WebUI installation. Add no
+alternative model runtime, arbitrary shell API or remote multi-user hosting.
+Real browser tests are AI-assisted interaction evidence, not independent human
+acceptance or instructor scoring.
+
+**Historical December 2 interface choice:** finish the existing native text interface as the
 complete delivery path. The optional OpenWebUI proposal is evaluated separately;
 its chat-only prototype does not yet replace role intake, attachments and exact
 critical-action approval. Selected Markdown display improvements are integrated

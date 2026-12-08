@@ -4,6 +4,40 @@
 [team-roadmap.md](team-roadmap.md)，最终要求见 [requirements.md](requirements.md)。
 平台运行和下列操作不需要打开 Codex。
 
+## 本地网页入口
+
+准备好本页所述 Python、课程凭证和本机容器配置后，Mac 可双击项目根目录的
+“打开网页平台.command”。首次启动沿用已有演示设置的凭证引用，并建立独立的
+runs/web-local/；原课堂现场不变。网页地址是 http://127.0.0.1:8766。
+如果没有旧演示设置，先把 config/platform-settings.example.json 复制到
+runs/web-local/settings.json，填写自己的本机路径和课程凭证引用。
+只需标准库 Python，不需要安装 Open WebUI 或 Textual 才能使用网页。
+
+其他支持的 Linux/macOS 环境在项目根目录运行：
+
+```bash
+python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json
+```
+
+在网页选择原题形式：普通文本及 MD/TXT 附件、老师三份原角色文件/单题 ZIP，
+或原中期六题 ZIP。普通任务留空时，第一份 MD/TXT 文件作为原题。
+保存任务不调用模型；点击“开始 / 继续运行”才执行。页面在执行期间仍可查看记录。
+同一个现场不能重复排队执行或同时提交另一个决定。
+
+任务页显示待回答问题、精确操作和文件；“同意”与“释放并执行”是独立按钮。
+检查提交时写明实际依据或修改意见。页面不会自动回答、通过、释放、重发或增加额度。
+对话页可私聊、群聊和提交新任务；消息本身不会启动任务。中期题包按原场景和同组
+连续两题处理，第一题结束后才能发布第二题，并按原适配器转交已检查的文件。
+
+“导出结果与过程”生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
+关闭或刷新网页后从左侧现场列表恢复。网页仅供当前电脑的一个可信使用者操作，
+不提供远程登录或多人权限；不要做公网转发。生成内容作为文本/安全排版显示，
+不会在平台页面中执行 HTML、JavaScript 或 Python。
+
+界面沿用队友 [PR #102](https://github.com/Qingthefish/evolutionary-agent-lab/pull/102)
+的状态卡片思路与图标，详见[来源说明](../agent_lab/web/ATTRIBUTION.md)。
+实际检查结果以 Roadmap/报告为准；界面可打开不等于题目答对。
+
 ## 准备和启动
 
 1. 按 [README](../README.md#supported-environment-and-clean-setup) 克隆代码并建立

@@ -915,6 +915,21 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-08 S02 local browser integration, owner-requested:** Qingthefish,
+  Codex-assisted on feat/S02-local-web-product-20261208, baseline 3f41851.
+  The owner explicitly requests a non-Terminal local product and browser testing.
+  Reuse ControlCenter and source/canonical importers for ordinary tasks, uploads,
+  original roles, private/group interaction, exact approval plus separate release,
+  checked files, restart and export. Preserve the original six-task adapter and
+  same-group sequence. Reuse HelloWorld2333666's PR #102 status-card ideas and eight
+  SVG icons with attribution; the new native web client does not require Open WebUI.
+  Serve only IPv4 loopback; reject cross-origin writes, untrusted hosts and unbound
+  actions. No shell execution endpoint is exposed. The first combined HTTP/intake/
+  approval checks pass 32 tests, zero model calls. Initial coordinator assertions
+  and the pre-run canonical file-root issue were corrected with failed logs retained.
+  Browser/live outcomes are pending observation; no genuine human or final-course
+  acceptance is claimed.
+
 - **2026-12-06 instructor-requirement audit, owner-requested:** Qingthefish,
   Codex-assisted maintenance on `closeout/S02-requirement-audit-20261206`, baseline
   `2f69ec4`. The owner narrows work to explicit course requirements and concrete

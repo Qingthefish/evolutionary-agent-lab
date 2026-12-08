@@ -1,0 +1,184 @@
+"""Real loopback HTTP; synthetic model/fixture responses are not human or capability evidence."""
+from contextlib import contextmanager
+import base64
+import hashlib
+import http.client
+import json
+import io
+from contextlib import redirect_stdout
+from pathlib import Path
+import socket
+import tempfile
+import threading
+import time
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+from agent_lab.core import WorkflowError
+from agent_lab.web.server import LocalServer
+from agent_lab.web.service import BrowserService
+from agent_lab.tui.controller import ControlCenter
+from agent_lab.hkgai import HKGAIHTTP
+from tests.test_role_package import source
+from tests.official_mid_fixture import write_archive, README_SHA256
+
+
+def uploaded(path):
+    return {'name':path.name,'base64':base64.b64encode(path.read_bytes()).decode()}
+
+
+class WebPlatformTests(unittest.TestCase):
+    def setUp(self):
+        temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.base=Path(temp.name)
+        sock=socket.socket(socket.AF_UNIX);sock.bind(str(self.base/'docker.sock'));self.addCleanup(sock.close)
+        self.config={'model':'synthetic','key_env':'WEB_TEST_KEY','credential_file':'absent',
+            'docker_host':'unix://'+str(self.base/'docker.sock'),'python_image':'python@sha256:'+'a'*64}
+        env=patch.dict('os.environ',{'WEB_TEST_KEY':'synthetic-key'});env.start();self.addCleanup(env.stop)
+        provider=patch.object(HKGAIHTTP,'__call__',side_effect=AssertionError('No live model in engineering test'))
+        provider.start();self.addCleanup(provider.stop)
+        self.service=BrowserService(self.base/'web',self.config,attempts=24,seconds=600,operator_note='Synthetic fixture operator')
+        self.server=LocalServer(('127.0.0.1',0),self.service)
+        thread=threading.Thread(target=self.server.serve_forever,daemon=True);thread.start()
+        self.addCleanup(self.server.server_close);self.addCleanup(self.server.shutdown)
+
+    def request(self,method,path,data=None,headers=None):
+        connection=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
+        h={'X-Agent-Lab':self.server.csrf}
+        if method=='POST':h.update(Origin=self.server.origin,**{'Content-Type':'application/json'})
+        h.update(headers or {})
+        raw=None if data is None else json.dumps(data).encode()
+        connection.request(method,path,raw,h);response=connection.getresponse()
+        result=(response.status,dict(response.getheaders()),response.read());connection.close();return result
+
+    def create(self,mode='text',goal='Synthetic ordinary task',files=()):
+        status,_,body=self.request('POST','/api/create',{'mode':mode,'goal':goal,'files':[uploaded(p) for p in files]})
+        self.assertEqual(status,201,body);return json.loads(body)['id']
+
+    def finish(self,id):
+        for _ in range(200):
+            job=self.service.jobs.get(id,{})
+            if not job.get('running'):return job
+            time.sleep(.01)
+        self.fail('Business action did not reach a checkpoint')
+
+    def test_http_rejects_csrf_dns_rebinding_and_untrusted_actions(self):
+        self.assertEqual(self.request('GET','/api/sessions',headers={'X-Agent-Lab':'wrong'})[0],403)
+        self.assertEqual(self.request('GET','/',headers={'Host':'attacker.invalid'})[0],403)
+        self.assertEqual(self.request('POST','/api/create',{},headers={'Origin':'https://attacker.invalid'})[0],403)
+        self.assertEqual(self.request('OPTIONS','/api/create')[0],403)
+        status,headers,body=self.request('GET','/')
+        self.assertEqual(status,200)
+        self.assertNotIn(b'__CSRF__',body);self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
+        self.assertEqual(self.request('GET','/../../config/platform-settings.example.json')[0],404)
+
+    def test_actual_http_intake_preserves_multiline_goal_without_inference_or_pointer_change(self):
+        goal='Synthetic goal\n\nSecond paragraph <script>alert(1)</script>'
+        data=self.base/'data.txt';data.write_text('123\n')
+        id=self.create(goal=goal,files=[data]);view=self.service.view(id)
+        self.assertEqual(len(view['tasks']),1);task=view['tasks'][0]['task']
+        self.assertEqual((task['title'],task['state']),(goal,'pending'))
+        self.assertIsNone(view['tasks'][0]['runner'])
+        self.assertFalse((self.service.root/'current.json').exists())
+        original=self.service.read(id,None,task['id'],'inputs/teacher-goal.txt')
+        self.assertEqual(original['content'],goal)
+        with self.assertRaises(WorkflowError):self.service.read(id,None,task['id'],'../../settings.json')
+        self.assertEqual(self.service.view(id)['tasks'][0]['confirmation'],view['tasks'][0]['confirmation'])
+        other=self.create()
+        with self.assertRaises(WorkflowError):self.service.read(other,None,task['id'],'inputs/teacher-goal.txt')
+
+    def test_source_role_upload_preserves_team_and_rejects_bad_inputs_before_session(self):
+        folder=source(self.base/'package')
+        id=self.create(mode='role_files',files=list(folder.iterdir()))
+        meta=self.service.scene(id)[0]
+        self.assertEqual((meta/'source/02_task.md').read_bytes(),(folder/'02_task.md').read_bytes())
+        self.assertEqual({m['id'] for m in self.service.view(id)['conversations'][0]['conversation']['members'] if m['kind']=='agent'},
+                         {'lead_editor','numbers_checker','writer','copy_editor'})
+        self.assertEqual(self.service.view(id)['tasks'][0]['task']['assignee'],'lead_editor')
+        count=len(self.service.sessions())
+        status,_,_=self.request('POST','/api/create',{'mode':'role_files','files':[{'name':'../secret','base64':'eA=='}]})
+        self.assertEqual(status,400);self.assertEqual(len(self.service.sessions()),count)
+        status,_,_=self.request('POST','/api/create',{'mode':'text','goal':'ok','files':[{'name':'x.pdf','base64':'eA=='}]})
+        self.assertEqual(status,400)
+
+    def test_export_download_and_restart_preserve_an_unfinished_task(self):
+        id=self.create();self.service.mutate(id,{'action':'export'})
+        job=self.finish(id);self.assertNotIn('error',job)
+        self.assertIn('pending',job['result']['summary'])
+        status,_,raw=self.request('GET','/api/download?export='+job['result']['download'])
+        self.assertEqual(status,200)
+        import io
+        with ZipFile(io.BytesIO(raw)) as archive:
+            self.assertIn('SUMMARY.md',archive.namelist());summary=json.loads(archive.read('summary.json'))
+            self.assertEqual(summary['roots']['succeeded'],0)
+        reopened=BrowserService(self.service.root,self.config)
+        self.assertEqual(reopened.view(id)['meta']['attempts'],24)
+        self.assertEqual(reopened.view(id)['tasks'][0]['task']['state'],'pending')
+
+    def test_mid_test_zip_keeps_original_order_and_exports_unposted_second_task(self):
+        archive=self.base/'mid.zip';write_archive(archive)
+        def local_session(module,args,directory,config,**kwargs):
+            from agent_lab.evaluation.official_session import main
+            self.assertEqual(module,'agent_lab.evaluation.official_session')
+            output=io.StringIO()
+            with redirect_stdout(output):main(list(map(str,args)))
+            return json.loads(output.getvalue())
+        with patch('agent_lab.evaluation.official_dataset._README_SHA256',README_SHA256),patch('scripts.classroom.call',side_effect=local_session):
+            id=self.create(mode='mid_test',files=[archive])
+            v=self.service.view(id,'newsroom')
+            self.assertEqual([t['state'] for t in v['ordered']],['pending','not_posted'])
+            with self.assertRaises(WorkflowError):self.service._perform(*self.service.location(id,'newsroom'),{'action':'next'})
+            self.service.mutate(id,{'action':'export','case':'newsroom'})
+            job=self.finish(id);self.assertNotIn('error',job)
+            self.assertIn('not_posted',job['result']['summary'])
+
+    def fixture(self,kind):
+        import secrets
+        from scripts.classroom import write
+        id=secrets.token_hex(16);directory=self.service.root/id
+        with closing_center(directory/'state') as center:center.run_scenario(kind)
+        write(directory/'web.json',{'mode':'text','title':'Synthetic fixture','attempts':24,'seconds':600,'operator_note':'Synthetic, not real human approval'})
+        return id
+
+    def test_exact_approval_is_separate_from_execution_and_stale_or_repeated_release_is_refused(self):
+        id=self.fixture('approval');view=self.service.view(id)
+        request=next(r for r in view['requests'] if r['status']=='pending')
+        args={'request':request['id'],'confirmation':request['confirmation'],'text':'Synthetic fixture decision'}
+        self.service.mutate(id,dict(args,action='approve',confirmation='stale'))
+        self.assertIn('changed',self.finish(id)['error'])
+        self.service.mutate(id,dict(args,action='approve'));self.assertNotIn('error',self.finish(id))
+        view=self.service.view(id);req=next(r for r in view['requests'] if r['id']==request['id'])
+        self.assertEqual(req['status'],'granted_awaiting_release')
+        self.assertEqual(self.service.read(id,None,request['task'],'scratch.txt')['content'],'temporary working notes\n')
+        self.service.mutate(id,dict(args,action='release',confirmation=req['confirmation']))
+        self.assertNotIn('error',self.finish(id))
+        with self.assertRaises(WorkflowError):self.service.read(id,None,request['task'],'scratch.txt')
+        self.service.mutate(id,dict(args,action='release',confirmation=req['confirmation']))
+        self.assertIn('error',self.finish(id))
+
+    def test_question_response_is_recorded_once_in_the_same_task(self):
+        id=self.fixture('delegation');before=self.service.view(id)
+        req=next(r for r in before['requests'] if r['kind']=='clarification' and r['status']=='pending')
+        self.service.mutate(id,{'action':'answer','request':req['id'],'text':'Synthetic English\nHello'})
+        self.assertNotIn('error',self.finish(id))
+        after=self.service.view(id);answered=next(r for r in after['requests'] if r['id']==req['id'])
+        self.assertEqual(answered['response'],'Synthetic English\nHello')
+        self.assertEqual(answered['task'],req['task'])
+        self.service.mutate(id,{'action':'answer','request':req['id'],'text':'again'})
+        self.assertIn('error',self.finish(id))
+
+    def test_read_only_snapshot_available_and_double_click_does_not_queue(self):
+        id=self.create();entered=threading.Event();release=threading.Event()
+        def slow(*args):entered.set();release.wait(3);return {'synthetic':True}
+        with patch.object(self.service,'_perform',side_effect=slow):
+            self.service.mutate(id,{'action':'advance'});self.assertTrue(entered.wait(1))
+            self.assertTrue(self.service.view(id)['job']['running'])
+            with self.assertRaises(WorkflowError):self.service.mutate(id,{'action':'advance'})
+            release.set();self.finish(id)
+
+
+@contextmanager
+def closing_center(path):
+    center=ControlCenter(path)
+    try:yield center
+    finally:center.close()

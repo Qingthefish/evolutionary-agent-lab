@@ -108,7 +108,7 @@ def import_text(config, goal_file, inputs=(), *, directory=None):
     goal=text_input(goal_file,limit=65536)
     return import_goal(config,goal,inputs,directory=directory)
 
-def import_goal(config, goal, inputs=(), *, directory=None):
+def import_goal(config, goal, inputs=(), *, directory=None, runtime=None, remember_session=True):
     """Persist a supplied goal verbatim; typing and file intake share the same policy."""
     if not isinstance(goal,str) or not goal.strip():raise ValueError('题目不能为空。')
     if len(goal.encode('utf-8'))>65536:raise ValueError('题目不能超过 64 KiB；请缩短题目或使用文本附件。')
@@ -117,7 +117,8 @@ def import_goal(config, goal, inputs=(), *, directory=None):
     supplied=[('inputs/%02d-%s'%(i+1,p.name),text_input(p)) for i,p in enumerate(paths)]
     # The original goal is also retained as an exact input artifact.
     supplied.insert(0,('inputs/teacher-goal.txt',goal))
-    prepared=live(config)  # Validate configuration before creating a new scene; no model call.
+    prepared=runtime if runtime is not None else live(config)
+    if not isinstance(prepared,LiveConfig):raise ValueError('Invalid trusted runtime configuration')
     if directory is None:directory=fresh('text')
     elif directory.exists():raise ValueError('新任务使用新目录；旧现场只能继续打开，不能覆盖。')
     else:directory.mkdir(parents=True,mode=0o700)
@@ -136,7 +137,8 @@ def import_goal(config, goal, inputs=(), *, directory=None):
         'input_receipts':receipts,'new_model_requests':0,'memory_enabled':False,'web_enabled':False,
         'initial_shared_requests_per_goal':center.live.tree_limits.model_attempts,'operating_allowance_is_teacher_rule':False,
         'note':'Default platform roles; use the role-package path when the teacher assigns original roles.'})
-    remember(directory,'text');return directory
+    if remember_session:remember(directory,'text')
+    return directory
 
 def open_ui(config,directory):
     if importlib.util.find_spec('textual') is None:
@@ -159,12 +161,12 @@ def session_live(config,directory):
                        enable_web=False,enable_memory=False)
     return settings
 
-def import_roles(config,source,*,directory=None):
+def import_roles(config,source,*,directory=None,runtime=None,remember_session=True):
     """Map source roles and the task into a fresh normal UI session; zero model calls."""
     manifest=load_role_package(source)  # Validate fully before creating a scene.
     # Check effective roles (including platform guidance), credentials and trusted
     # settings before persisting a partial scene. This performs no model request.
-    prepared=replace(live(config),role_prompts=tuple((r['id'],r['prompt']) for r in manifest['roles']),
+    prepared=replace(runtime if runtime is not None else live(config),role_prompts=tuple((r['id'],r['prompt']) for r in manifest['roles']),
                      enable_web=False,enable_memory=False)
     live_roles(live_members(prepared),prepared)
     if directory is None:directory=fresh('role-files')
@@ -195,7 +197,7 @@ def import_roles(config,source,*,directory=None):
         'input_adapter':manifest['protocol'],'role_ids':agents,
         'initial_shared_requests_per_goal':prepared.tree_limits.model_attempts,
         'operating_allowance_is_teacher_rule':False})
-    remember(directory,'role_files')
+    if remember_session:remember(directory,'role_files')
     return directory
 
 def call(module,args,directory,config,*,network=False):
@@ -208,7 +210,9 @@ def call(module,args,directory,config,*,network=False):
     if result.returncode:raise ValueError(result.stderr.strip()[-2000:] or '操作未完成，记录已保存。')
     return json.loads(result.stdout)
 
-def prepare_zip(config,archive,*,directory=None):
+def prepare_zip(config,archive,*,directory=None,remember_session=True,per_scenario_attempts=512):
+    if type(per_scenario_attempts) is not int or not 2<=per_scenario_attempts<=4096:
+        raise ValueError('Invalid trusted scenario allowance')
     dataset=load_mid_test(archive)  # Validate before creating a run; never extract.
     directory=directory or fresh('roles')
     directory.mkdir(mode=0o700,parents=True,exist_ok=True)
@@ -221,7 +225,7 @@ def prepare_zip(config,archive,*,directory=None):
         plan=read(PROJECT/'evaluation/official/mid-test/plan.json')
         plan.update(archive='teacher.zip',manifest='manifest.json')
         plan['runtime'].update(model=config['model'],api_key_env=config['key_env'],
-            per_scenario_model_attempts=512,max_output_tokens=8192,tool_policy=POLICIES[case])
+            per_scenario_model_attempts=per_scenario_attempts,max_output_tokens=8192,tool_policy=POLICIES[case])
         plan['operator_decisions'].update(completion_criteria='Actual requester clarification and independent output review; no invented score.',
             memory_persistence='Fresh group per scenario; ordered tasks retain that group; no previous trial memory copied.',
             repeat_policy='No automatic replay or provider retry. Original outcomes and usage persist.',
@@ -235,7 +239,8 @@ def prepare_zip(config,archive,*,directory=None):
     write(directory/'session.json',{'kind':'roles','cases':cases,'new_model_requests':0,
         'input_adapter':'canonical-mid-test-only; final format must validate independently',
         'original_archive_sha256':__import__('hashlib').sha256(Path(archive).read_bytes()).hexdigest()})
-    remember(directory,'roles');return directory
+    if remember_session:remember(directory,'roles')
+    return directory
 
 def official(config,directory):
     spec=read(directory/'session.json');cases=list(spec['cases'])

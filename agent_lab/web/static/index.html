@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="agent-lab-token" content="__CSRF__"><title>Agent Lab · 本地协作平台</title>
+<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
+<body><header><div class="brand"><img src="/icons/agent.svg" alt="">Agent Lab <span>本地协作平台</span></div><span class="local">仅限本机 · HKGAI / DeepSeek</span></header>
+<div id="notice" role="status" aria-live="polite"></div>
+<main><aside><button id="new-session" class="primary">＋ 新建任务</button><h3>保存的现场</h3><div id="sessions"></div>
+<p class="muted">关闭网页后记录保留。未完成任务会如实保存，不会自动通过或重发。</p></aside>
+<article>
+<section id="intake"><p class="eyebrow">从一个任务开始</p><h1>把任务交给团队</h1><p>团队会分工处理；需要信息或授权时停下来等你。先保存题目，再由你开始运行。</p>
+<form id="intake-form"><label>题目形式<select id="mode"><option value="text">普通任务 · 自己描述或附加 MD / TXT</option><option value="role_files">老师指定角色 · 三份原始文件或其 ZIP</option><option value="mid_test">原中期题包 · 三个场景、同组连续两题</option></select></label>
+<label id="goal-label">原始任务<textarea id="goal" rows="7" placeholder="说明目标、交付文件和限制；保留原题内容"></textarea></label>
+<label>题目文件 / 文本附件<input id="uploads" type="file" multiple accept=".md,.txt,.zip"></label>
+<p id="upload-help" class="muted">普通附件限 UTF-8 MD/TXT，每份不超过 1 MiB。创建时不会调用模型。</p>
+<button class="primary" type="submit">保存任务，进入工作台</button></form></section>
+<section id="workspace" hidden><div class="heading"><div><p class="eyebrow">当前现场</p><h1 id="scene-title"></h1></div><button id="refresh">刷新</button></div>
+<p id="operator-note" class="muted"></p><div id="cases"></div><div id="job" role="status" aria-live="polite"></div>
+<nav id="tabs"><button data-tab="work" class="active">任务与结果</button><button data-tab="chat">对话</button><button data-tab="records">过程记录</button></nav>
+<div id="work"><div class="toolbar"><button id="advance" class="primary">开始 / 继续运行</button><button id="export">导出结果与过程</button><button id="next" hidden>发布同组第二题</button></div>
+<div id="requests"></div><div class="split"><div><h2>任务树</h2><div id="tasks"></div></div><div><h2>提交与文件</h2><div id="detail"></div></div></div></div>
+<div id="chat" hidden><label>对话<select id="chat-select"></select></label><div id="feed"></div><form id="message-form"><label>给当前对话发送消息<textarea id="message" rows="3" maxlength="4096"></textarea></label><button type="submit">发送消息</button><span class="muted">发消息不会新建或启动任务。</span></form>
+<details><summary>新建私聊 / 群聊</summary><form id="chat-form"><label>类型<select id="chat-kind"><option value="private">私聊 · 你与一位 agent</option><option value="group">群聊 · 你与多位 agent</option></select></label><div id="people"></div><button type="submit">建立对话</button></form></details>
+<details><summary>在当前对话提交新任务</summary><form id="task-form"><label>负责人<select id="assignee"></select></label><label>完整任务<textarea id="new-goal" rows="4"></textarea></label><button type="submit">保存新任务</button></form></details></div>
+<div id="records" hidden><h2>状态、用量和事件</h2><pre id="record-json"></pre></div>
+<section id="export-result" hidden><h2>本次导出</h2><button id="download">下载结果 ZIP</button><pre id="summary"></pre></section></section>
+</article></main>
+<dialog id="decision"><form id="decision-form"><h2 id="decision-title"></h2><pre id="decision-body"></pre>
+<label id="decision-label">回答或检查依据<textarea id="decision-text" rows="5" maxlength="4096"></textarea></label>
+<p class="muted">只对本次显示的提交或精确操作作决定。批准不会自动执行；关键操作仍需单独释放。</p>
+<div class="toolbar"><button id="decision-submit" class="primary" type="submit">确认</button><button id="decision-cancel" type="button">取消</button></div></form></dialog>
+<footer>文件内容与模型回复是待检查的材料。任务完成、内容正确和官方评分是不同的判断。</footer>
+</body></html>
