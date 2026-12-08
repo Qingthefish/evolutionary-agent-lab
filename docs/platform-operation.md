@@ -16,7 +16,7 @@ runs/web-local/settings.json，填写自己的本机路径和课程凭证引用�
 其他支持的 Linux/macOS 环境在项目根目录运行：
 
 ```bash
-python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json
+python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json --open-browser
 ```
 
 在网页选择原题形式：普通文本及 MD/TXT 附件、老师三份原角色文件/单题 ZIP，
@@ -31,7 +31,9 @@ python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/s
 
 “导出结果与过程”生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
 关闭或刷新网页后从左侧现场列表恢复。网页仅供当前电脑的一个可信使用者操作，
-不提供远程登录或多人权限；不要做公网转发。生成内容作为文本/安全排版显示，
+不提供远程登录或多人权限；不要做公网转发。入口会传递仅在本机有效的访问钥匙，
+浏览器将其保存在当前页面会话中并从地址栏移除；重启服务后请从启动入口重新打开。
+同一现场根目录仅允许一项网页服务。请保留 runs/web-local/.browser-access.json 为本机私有文件。生成内容作为文本/安全排版显示，
 不会在平台页面中执行 HTML、JavaScript 或 Python。
 
 界面沿用队友 [PR #102](https://github.com/Qingthefish/evolutionary-agent-lab/pull/102)

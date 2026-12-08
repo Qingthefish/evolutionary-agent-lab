@@ -15,7 +15,12 @@ client to the teammate or represent this adaptation as independent team review.
 The browser calls existing business services. It is not a terminal bridge or
 an arbitrary host-file/shell interface. It trusts one local OS operator; it is
 not safe to expose as a remote multi-user server. Host validation, same-origin
-POSTs, an in-memory request token, no CORS, a restrictive CSP and text-only model
+POSTs, an in-memory CSRF token and separate process-specific access key, no CORS, a restrictive CSP and text-only model
 content rendering guard the local browser boundary. Actual task ownership,
 permission, approval consumption, execution isolation and acceptance remain
 enforced by the existing backend.
+
+The access key enters through the launcher URL fragment, is retained only in
+sessionStorage for the exact origin and is removed from the address bar. API
+requests require both the key and CSRF token. Export links use separate random
+128-bit read capabilities for a generated ZIP, not the global API key.

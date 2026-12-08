@@ -930,6 +930,23 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   Browser/live outcomes are pending observation; no genuine human or final-course
   acceptance is claimed.
 
+- **December 8 observed browser integration checks:** Source d5501df passed
+  1056 configured checks, zero skips, actual Docker and headless Textual, in
+  173.935 seconds. After access-key, single-instance and download corrections,
+  32 focused HTTP/intake/approval checks passed again. The real browser path
+  submitted an original goal, displayed a question, recorded a labelled AI
+  answer, inspected exact child/root files, recorded three labelled AI technical
+  reviews and exported a completed scene. Actual HKGAI e10 usage: 16 requests,
+  83,951 reported tokens, no unknown usage. Root elapsed 1116.169 seconds includes
+  automation/file-picker/download waits and inspection; not inference latency.
+  Notice body has 81 independently counted words and the correct HKD 450 remainder.
+  The original three-file classroom package was uploaded and exported pending
+  with zero calls. Earlier download-event automation timed out; the corrected
+  direct download control completed, but no native saved-file location is claimed.
+  Restart retained the same completed scene. AI-operated responses/reviews do
+  not constitute genuine human acceptance. No official final evaluation/submission.
+  [Evidence](../evaluation/evidence/local-browser-20261208.json)
+
 - **2026-12-06 instructor-requirement audit, owner-requested:** Qingthefish,
   Codex-assisted maintenance on `closeout/S02-requirement-audit-20261206`, baseline
   `2f69ec4`. The owner narrows work to explicit course requirements and concrete

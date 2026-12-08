@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-08",
+  "scope": "Local browser product integration, actual AI-assisted browser use; not an independent human trial, held-out test or official acceptance.",
+  "model_runtime_revision": "d5501df3daad8a1dea5b262ce3d7d72971e24f2c",
+  "web_auth_and_frontend_corrected_after_initial_trial": true,
+  "business_model_runtime_unchanged_during_trial": true,
+  "configured_full_suite": {
+    "executions": 1056,
+    "passed": 1056,
+    "skipped": 0,
+    "seconds": 173.935,
+    "actual_docker": true,
+    "headless_textual": true,
+    "model_calls": 0,
+    "source": "d5501df3daad8a1dea5b262ce3d7d72971e24f2c",
+    "log_sha256": "ad6a39985419771d8c9f1f717ef026e2f26603fe6941d6e229e5872e8d17c9bc"
+  },
+  "latest_focused_checks": {
+    "passed": 32,
+    "seconds": 4.441,
+    "scope": "HTTP/intake/approval/release/download and original role/classroom checks after access-key and single-instance changes",
+    "model_calls": 0
+  },
+  "browser_trial": {
+    "hkgai_requests": 16,
+    "reported_tokens": 83951,
+    "returned_models": [
+      "t2_hkgai-v3_fp8_1m_e10"
+    ],
+    "unknown_usage_turns": 0,
+    "root_completed": true,
+    "subtasks_completed": 2,
+    "root_elapsed_seconds": 1116.169,
+    "direct_root_question_wait_seconds": 62.983,
+    "timing_limit": "Includes AI inspection, file-chooser and browser automation waits; not inference latency or a speed benchmark.",
+    "remaining_HKD_independently_checked": 450,
+    "notice_body_words_independently_counted_from_dom": 81,
+    "ai_answer_count": 1,
+    "ai_review_count": 3,
+    "model_repair_feedback_supplied": false,
+    "artifacts_copied_on_export": 6,
+    "unavailable_files": 0,
+    "question_answer_review_and_export_used_actual_browser": true,
+    "source_role_upload_test": "Original three files uploaded via browser, preserved; pending scene and zero model calls.",
+    "download_initial_failure": "Automation download wait expired and reset the browser runtime.",
+    "download_after_correction": "Direct download control completed; HTTP checks confirm exact ZIP bytes. Native browser saved-file location not established.",
+    "server_restart_same_scene_recovered": true
+  },
+  "issues_fixed": [
+    "Fresh canonical import had no bound file root before first run; initialized through the existing broker.",
+    "Resend control was visible during an active request; hidden while the business job runs.",
+    "Chat events exposed verbose JSON; replaced with concise event text.",
+    "Blob download changed to a generated ZIP capability link.",
+    "Added separate process access key, same-origin CSRF checks and one server per scene root."
+  ],
+  "attribution": "HelloWorld2333666 PR 102: card/decision presentation ideas and eight exact SVG icons. New HTTP service and lightweight client are Codex-assisted coordinator integration.",
+  "official_submission_performed": false,
+  "genuine_human_acceptance_claimed": false
+}

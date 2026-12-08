@@ -44,7 +44,7 @@ class WebPlatformTests(unittest.TestCase):
 
     def request(self,method,path,data=None,headers=None):
         connection=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=10)
-        h={'X-Agent-Lab':self.server.csrf}
+        h={'X-Agent-Lab':self.server.csrf,'Authorization':'Bearer '+self.server.access}
         if method=='POST':h.update(Origin=self.server.origin,**{'Content-Type':'application/json'})
         h.update(headers or {})
         raw=None if data is None else json.dumps(data).encode()
@@ -63,12 +63,15 @@ class WebPlatformTests(unittest.TestCase):
         self.fail('Business action did not reach a checkpoint')
 
     def test_http_rejects_csrf_dns_rebinding_and_untrusted_actions(self):
+        with self.assertRaises(BlockingIOError):LocalServer(('127.0.0.1',0),self.service)
         self.assertEqual(self.request('GET','/api/sessions',headers={'X-Agent-Lab':'wrong'})[0],403)
+        self.assertEqual(self.request('GET','/api/sessions',headers={'Authorization':''})[0],403)
         self.assertEqual(self.request('GET','/',headers={'Host':'attacker.invalid'})[0],403)
         self.assertEqual(self.request('POST','/api/create',{},headers={'Origin':'https://attacker.invalid'})[0],403)
         self.assertEqual(self.request('OPTIONS','/api/create')[0],403)
         status,headers,body=self.request('GET','/')
         self.assertEqual(status,200)
+        self.assertNotIn(self.server.access.encode(),body)
         self.assertNotIn(b'__CSRF__',body);self.assertIn("frame-ancestors 'none'",headers['Content-Security-Policy'])
         self.assertEqual(self.request('GET','/../../config/platform-settings.example.json')[0],404)
 
@@ -107,6 +110,8 @@ class WebPlatformTests(unittest.TestCase):
         self.assertIn('pending',job['result']['summary'])
         status,_,raw=self.request('GET','/api/download?export='+job['result']['download'])
         self.assertEqual(status,200)
+        direct=self.request('GET','/result/'+job['result']['download'],headers={'Authorization':'','X-Agent-Lab':''})
+        self.assertEqual(direct[0],200);self.assertEqual(direct[2],raw)
         import io
         with ZipFile(io.BytesIO(raw)) as archive:
             self.assertIn('SUMMARY.md',archive.namelist());summary=json.loads(archive.read('summary.json'))

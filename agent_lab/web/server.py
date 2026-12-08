@@ -1,5 +1,6 @@
 """Loopback-only HTTP interface for one trusted local operator, not remote hosting."""
 import argparse
+import fcntl
 import json
 from pathlib import Path
 import re
@@ -18,9 +19,19 @@ class LocalServer(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self, address, service):
         if address[0]!='127.0.0.1':raise ValueError('Only IPv4 loopback is supported')
-        self.service=service;self.csrf=secrets.token_hex(32)
-        super().__init__(address, Handler)
+        self.service=service;self.csrf=secrets.token_hex(32);self.access=secrets.token_hex(32)
+        self.operator_lock=(service.root/'.server.lock').open('a')
+        try:
+            fcntl.flock(self.operator_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            super().__init__(address, Handler)
+        except BaseException:
+            self.operator_lock.close()
+            raise
         self.origin='http://127.0.0.1:'+str(self.server_port)
+
+    def server_close(self):
+        super().server_close()
+        self.operator_lock.close()
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -50,6 +61,8 @@ class Handler(BaseHTTPRequestHandler):
             raise PermissionError('Only the local platform page may send requests')
         if api and not secrets.compare_digest(self.headers.get('X-Agent-Lab',''),self.server.csrf):
             raise PermissionError('Reload the local platform page')
+        if api and not secrets.compare_digest(self.headers.get('Authorization',''),'Bearer '+self.server.access):
+            raise PermissionError('请从本机“打开网页平台”入口进入；当前页面没有有效访问钥匙')
 
     def do_OPTIONS(self):self.send(403,{'error':'Cross-origin access is disabled'})
 
@@ -73,6 +86,11 @@ class Handler(BaseHTTPRequestHandler):
                 identifier=q.get('export',[''])[0]
                 if not re.fullmatch('[a-f0-9]{32}',identifier):raise WorkflowError('Unknown export')
                 file=service.root/'downloads'/(identifier+'.zip')
+                if file.is_symlink():raise WorkflowError('Unknown export')
+                return self.send(200,file.read_bytes(),'application/zip',True)
+            if re.fullmatch('/result/[a-f0-9]{32}',path):
+                # A per-export, unguessable read capability; never a global API key.
+                file=service.root/'downloads'/(path.rsplit('/',1)[1]+'.zip')
                 if file.is_symlink():raise WorkflowError('Unknown export')
                 return self.send(200,file.read_bytes(),'application/zip',True)
             self.send(404,{'error':'Unknown page'})
@@ -117,12 +135,24 @@ def main(argv=None):
     a=p.parse_args(argv)
     from scripts.classroom import settings
     service=BrowserService(a.root,settings(a.settings),attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
-    server=LocalServer(('127.0.0.1',a.port),service)
+    try:server=LocalServer(('127.0.0.1',a.port),service)
+    except BlockingIOError:
+        entry=json.loads((service.root/'.browser-access.json').read_text())['url']
+        if a.open_browser and entry.startswith('http://127.0.0.1:'+str(a.port)+'/#key='):
+            import webbrowser
+            webbrowser.open(entry)
+            return
+        p.exit(1,'该现场的网页服务已在运行，请使用原入口。\n')
+    except OSError:
+        p.exit(1,'本机端口不可用，请关闭旧服务或选择另一个 --port。\n')
+    access_file=service.root/'.browser-access.json'
+    from scripts.classroom import write
+    write(access_file,{'url':server.origin+'/#key='+server.access})
     print('Agent Lab · '+server.origin,flush=True)
     print('仅限本机；创建任务不调用模型。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
     if a.open_browser:
         import webbrowser
-        webbrowser.open(server.origin)
+        webbrowser.open(server.origin+'/#key='+server.access)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()

@@ -1,6 +1,8 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const token = document.querySelector('meta[name="agent-lab-token"]').content;
+let access=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.getItem('agent-lab-access')||'';
+if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.replaceState(null,'',location.pathname);}
 let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
 let polling = false;
 const previews=new Map();
@@ -12,7 +14,7 @@ function button(text,fn,cls) {const x=el('button',text,cls);x.type='button';x.on
 function showError(e){$('notice').textContent=e.message||String(e);}
 async function guard(fn){try{$('notice').textContent='';await fn();}catch(e){showError(e);}}
 async function api(path,data) {
-  const options={headers:{'X-Agent-Lab':token},cache:'no-store'};
+  const options={headers:{'X-Agent-Lab':token,'Authorization':'Bearer '+access},cache:'no-store'};
   if(data!==undefined){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(data);}
   const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||'操作未完成');return d;
 }
@@ -52,7 +54,9 @@ async function refresh(){
     select.onchange=()=>guard(async()=>{scenario=select.value||null;selected=null;await refresh();});cases.append(select);
   }
   const busy=!!view.job?.running;
-  $('job').textContent=busy?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':(view.job?.error?'本次操作已停止：'+view.job.error:'');
+  const waiting=(view.requests||[]).some(r=>['pending','granted_awaiting_release'].includes(r.status));
+  $('job').textContent=busy?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':
+    (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?'团队正在等待你的回答或决定，请在“任务与结果”查看。':''));
   if(view.job?.result?.download&&exported!==view.job.result.download){
     exported=view.job.result.download;$('export-result').hidden=false;$('summary').textContent=view.job.result.summary;
   }
@@ -97,7 +101,7 @@ function renderDetail(){
     box.append(button('退回修改',()=>decision({action:'review',task:selected,accept:false,confirmation:d.confirmation},'退回当前提交',
       d.task.title,'写明需要修改的内容')));
   }
-  if(['calling','provider_uncertain'].includes(d.runner?.status))
+  if(!view.job?.running&&['calling','provider_uncertain'].includes(d.runner?.status))
     box.append(button('检查中断后申请重发',()=>decision({action:'resend',task:selected},'允许一次新的、计数的请求',
       '先确认旧运行已停止。前次请求可能已被服务处理；此操作不会重放已执行的工具。','写明检查情况和重发原因')));
 }
@@ -142,8 +146,18 @@ function renderChat(){
 function renderFeed(){
   $('feed').replaceChildren();
   const chat=view?.conversations.find(c=>c.conversation.id===$('chat-select').value);
-  for(const row of chat?.feed||[]){const card=el('div',undefined,'card');card.append(el('small',row.actor||row.sender||row.type,'muted'),
-    row.body?doc(row.body):el('p',JSON.stringify(row)));$('feed').append(card);}
+  const eventNames={created:'提交了任务',started:'开始处理任务',delegated:'分派了子任务',human_requested:'提出了问题或操作请求',
+    human_responded:'已记录回答或决定',succeeded:'任务已完成',failed:'任务失败',cancelled:'任务已取消'};
+  for(const row of chat?.feed||[]){
+    const card=el('div',undefined,'card');card.append(el('small',row.actor||row.sender||row.type,'muted'));
+    if(row.body)card.append(doc(row.body));
+    else {
+      card.append(el('p',eventNames[row.kind]||'任务状态已更新'));
+      const request=(view.requests||[]).find(r=>r.id===row.detail?.request);
+      if(request)card.append(el('p',request.prompt));
+    }
+    $('feed').append(card);
+  }
 }
 $('intake-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
   const files=[];for(const file of $('uploads').files){
@@ -171,9 +185,7 @@ $('message-form').onsubmit=e=>{e.preventDefault();guard(async()=>{await action({
 $('chat-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'chat',kind:$('chat-kind').value,
   participants:[...$('people').querySelectorAll('input:checked')].map(x=>x.value)}));};
 $('task-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'task',chat:$('chat-select').value,assignee:$('assignee').value,goal:$('new-goal').value}));};
-$('download').onclick=()=>guard(async()=>{const response=await fetch('/api/download?export='+exported,{headers:{'X-Agent-Lab':token}});
-  if(!response.ok)throw Error('下载未完成，请重新导出');const url=URL.createObjectURL(await response.blob()),a=el('a');
-  a.href=url;a.download='agent-lab-result.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);});
+$('download').onclick=()=>{location.assign('/result/'+exported);};
 for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>{for(const id of ['work','chat','records'])$(id).hidden=id!==b.dataset.tab;
   for(const x of $('tabs').querySelectorAll('button'))x.classList.toggle('active',x===b);};
 guard(async()=>{await list();const last=sessionStorage.getItem('agent-lab-scene');if(last)await openScene(last);});

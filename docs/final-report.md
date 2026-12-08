@@ -1,6 +1,6 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-06 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-08 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
@@ -1924,3 +1924,52 @@ submission remain separate and open.
 
 [Sanitized readiness evidence](../evaluation/evidence/operator-input-20261206.json)
 · [Personal trial steps](platform-operation.md#第一次亲自试用)
+
+
+## 30. Local browser integration and AI-operated usability test, 8 December
+
+At the owner’s explicit request, a lightweight local HTML client now calls the
+existing intake, control-center, canonical scenario and export services. It
+supports ordinary text/attachments, original three-file roles or ZIP, original
+mid-test ZIP/order, private/group messages, questions, exact approvals with
+separate release, inspection, same-scene recovery and result export. It does not
+expose arbitrary shell commands or enable model providers/tools through uploads.
+It reuses HelloWorld2333666’s PR #102 card ideas and eight SVG icons with
+attribution; the Open WebUI dependency stack is not required.
+
+HTTP listens only on IPv4 loopback. API requests require a process access key
+and CSRF token, valid Host and same-origin writes. A root lock prevents duplicate
+web operators. Content is rendered as safe DOM text; code/HTML is never executed
+in the application page. ZIP download links are random capabilities for already
+generated exports, never arbitrary filesystem paths or global API credentials.
+This remains a single trusted local operator application, not remote hosting.
+
+Source d5501df passed 1056 configured checks in 173.935 seconds, zero skips,
+with actual Docker and headless Textual. The later access/download corrections
+passed 32 focused checks. Failures retained include initial coordinator test
+assertions, a canonical fresh-scene file-root issue, active-call resend display,
+verbose chat events and an automation download wait that expired. The file root
+is now initialized through the existing broker; the two display issues are
+corrected. Direct ZIP response bytes pass HTTP checks. A browser click completed
+after the download change, but a native saved-download path was not established.
+
+Through the actual browser, the AI tester submitted a frozen fictional club
+task, answered the team’s clarification, inspected and technically reviewed two
+children and the root, then exported the result. All responses/reviews explicitly
+identify AI assistance. The accepted root and two children used 16 HKGAI e10
+requests and 83,951 reported tokens, with no unknown usage or repair feedback
+supplied to the model. The 81-word notice and three-check document correctly
+preserve the given amounts and HKD 450 remainder; root hashes match the checked
+child snapshots. This is a small usability result, not broad factual accuracy,
+genuine human acceptance or official evaluation. The 1116.169-second root time
+includes AI review, file-picker, automation/download waits and idle time. Recorded
+direct question wait is 62.983 seconds; neither value is pure inference latency.
+
+The original classroom three-file package was separately uploaded through the
+browser and exported pending with zero calls, preserving its roles/prompts.
+Restart recovered the same completed scene without inference. The GUI test
+included frontend display corrections; model/business code remained unchanged.
+No final instructor test, memory gain or course submission is claimed.
+
+[Sanitized evidence](../evaluation/evidence/local-browser-20261208.json)
+· [Browser operation](platform-operation.md#本地网页入口)
