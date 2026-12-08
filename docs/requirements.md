@@ -45,7 +45,10 @@ a redesigned home screen, numeric menu choices, universal file ingestion and
 a separately graded owner product trial are not specified. A local walkthrough
 is our engineering check of R01/R03/R11, not an extra course deliverable. Keep
 the existing supported interface; repair an observed requirement failure rather
-than add an interface redesign. [Operator evidence path](platform-operation.md#按老师要求试用与留档)
+than add unrelated features. On December 8 the owner explicitly requested a
+local browser client over the existing backend; this is an interface choice,
+not a new instructor requirement. [Browser path](platform-operation.md#本地网页入口)
+· [Operator evidence path](platform-operation.md#按老师要求试用与留档)
 
 ## Dates and unresolved wording
 

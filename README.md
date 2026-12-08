@@ -13,7 +13,23 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
-The latest configured engineering regression passed **1048/1048 checks, zero
+**Local browser product (December 8).** On the configured Mac, double-click
+[打开网页平台.command](打开网页平台.command). The lightweight browser client supports
+ordinary tasks, text uploads, original role packages, the original mid-test ZIP,
+questions, exact approvals and separate release, inspection, restart and export.
+It calls existing services and needs no Open WebUI installation. It listens only
+on loopback and uses a process access key; do not expose it publicly.
+[Browser operation](docs/platform-operation.md#本地网页入口)
+
+An actual AI-assisted browser task completed in 16 HKGAI calls / 83,951 reported
+tokens after one labelled AI answer and three labelled AI technical reviews.
+Its root and two children completed; both required files and their arithmetic
+were checked. This is a small usability test, not independent human acceptance
+or an official score. Configured source d5501df passed 1056 checks with zero
+skips; the later HTTP access/download changes passed 32 focused checks.
+[Evidence and limitations](evaluation/evidence/local-browser-20261208.json)
+
+The December 6 configured engineering regression passed **1048/1048 checks, zero
 skips**, including actual isolated execution, interface interaction, saved-state
 export and opt-in numerical review. These checks made zero generation calls.
 [Packaging and evidence](docs/platform-operation.md#制作和核对源码候选包)

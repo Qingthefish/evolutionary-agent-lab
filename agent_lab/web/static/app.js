@@ -1,0 +1,192 @@
+'use strict';
+const $ = id => document.getElementById(id);
+const token = document.querySelector('meta[name="agent-lab-token"]').content;
+let access=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.getItem('agent-lab-access')||'';
+if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.replaceState(null,'',location.pathname);}
+let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
+let polling = false;
+const previews=new Map();
+const labels = {pending:'待开始',running:'进行中',waiting_input:'等你回答',waiting_approval:'等你决定',
+  succeeded:'已完成',failed:'失败',cancelled:'已取消',not_posted:'尚未发布',
+  awaiting_verification:'待检查',provider_uncertain:'服务中断待检查',budget_paused:'额度检查点',progress_paused:'进度检查点'};
+function el(tag,text,cls) { const x=document.createElement(tag); if(text!==undefined)x.textContent=text; if(cls)x.className=cls; return x; }
+function button(text,fn,cls) {const x=el('button',text,cls);x.type='button';x.onclick=()=>guard(fn);return x;}
+function showError(e){$('notice').textContent=e.message||String(e);}
+async function guard(fn){try{$('notice').textContent='';await fn();}catch(e){showError(e);}}
+async function api(path,data) {
+  const options={headers:{'X-Agent-Lab':token,'Authorization':'Bearer '+access},cache:'no-store'};
+  if(data!==undefined){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(data);}
+  const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||'操作未完成');return d;
+}
+function query(extra={}) {return new URLSearchParams({id:current,...(scenario?{case:scenario}:{}),...extra}).toString();}
+function doc(text){
+  const box=el('div');let table=null,code=null;
+  for(const line of text.split('\n')){
+    if(line.startsWith('```')){if(code)code=null;else{code=el('pre');box.append(code);}continue;}
+    if(code){code.textContent+=line+'\n';continue;}
+    if(line.trim().startsWith('|')){
+      if(/^\s*\|?[\s:|\-]+\|\s*$/.test(line))continue;
+      if(!table){table=el('table');box.append(table);}
+      const tr=el('tr');for(const cell of line.trim().replace(/^\||\|$/g,'').split('|'))tr.append(el('td',cell.trim()));
+      table.append(tr);continue;
+    }
+    table=null;if(!line.trim())continue;
+    const h=line.match(/^(#{1,3})\s+(.+)/);box.append(el(h?'h'+Math.min(3,h[1].length):'p',h?h[2]:line));
+  }return box;
+}
+async function list(){
+  const data=await api('/api/sessions');$('sessions').replaceChildren();
+  for(const s of data.sessions)$('sessions').append(button(s.title,()=>openScene(s.id),'session'));
+}
+async function openScene(id){
+  current=id;scenario=null;selected=null;exported=null;sessionStorage.setItem('agent-lab-scene',id);
+  $('intake').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
+}
+async function refresh(){
+  if(!current)return;
+  view=await api('/api/view?'+query());
+  $('scene-title').textContent=view.meta.title;
+  $('operator-note').textContent=view.meta.operator_note||'真实问答、检查和授权由当前使用者作出；关闭页面不会改变保存状态。';
+  const cases=$('cases');cases.replaceChildren();
+  if(view.cases.length){
+    const select=el('select');select.setAttribute('aria-label','原题场景');select.append(new Option('选择原题场景',''));
+    for(const x of view.cases)select.append(new Option(x,x));select.value=scenario||'';
+    select.onchange=()=>guard(async()=>{scenario=select.value||null;selected=null;await refresh();});cases.append(select);
+  }
+  const busy=!!view.job?.running;
+  const waiting=(view.requests||[]).some(r=>['pending','granted_awaiting_release'].includes(r.status));
+  $('job').textContent=busy?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':
+    (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?'团队正在等待你的回答或决定，请在“任务与结果”查看。':''));
+  if(view.job?.result?.download&&exported!==view.job.result.download){
+    exported=view.job.result.download;$('export-result').hidden=false;$('summary').textContent=view.job.result.summary;
+  }
+  for(const id of ['advance','export','next'])$(id).disabled=busy||(!view.tasks.length&&(!view.ordered));
+  $('next').hidden=!view.ordered;
+  if(view.ordered)$('next').disabled=busy||!['succeeded','failed','cancelled'].includes(view.ordered[0].state)||view.ordered[1].state!=='not_posted';
+  const tasks=view.tasks||[];
+  if(!tasks.some(t=>t.task.id===selected))selected=tasks.find(t=>!t.task.parent)?.task.id||null;
+  $('tasks').replaceChildren();
+  for(const d of tasks){
+    const t=d.task;const row=el('div',undefined,'card'+(t.id===selected?' selected':''));
+    row.append(el('span',labels[d.runner?.status]||labels[t.state]||t.state,'tag'),el('strong',(t.parent?'↳ ':'')+t.assignee),
+      el('p',t.title.length>95?t.title.slice(0,95)+'…':t.title),el('small',Math.round(t.elapsed_seconds)+' 秒 · '+(d.runner?.attempts||0)+' 次请求'));
+    row.append(button('查看提交与记录',async()=>{selected=t.id;renderDetail();await refresh();}));$('tasks').append(row);
+  }
+  if(!tasks.length)$('tasks').append(el('p',view.cases.length?'先选择原题场景。':'当前没有任务。'));
+  renderDetail();renderRequests(busy);renderChat();
+  $('record-json').textContent=JSON.stringify({metrics:view.metrics,ordered:view.ordered,uncertain:view.uncertain,
+    tasks:tasks.map(d=>({task:d.task,runner:d.runner,events:d.events,tool_calls:d.tool_calls}))},null,2);
+}
+function renderDetail(){
+  const box=$('detail');box.replaceChildren();const d=view?.tasks.find(t=>t.task.id===selected);
+  if(!d){box.append(el('p','选择一个任务查看文件。'));return;}
+  box.append(el('h3',d.task.assignee+' · '+(labels[d.task.state]||d.task.state)),el('p',d.task.title));
+  for(const f of d.files){
+    const item=el('div',undefined,'card');item.append(el('strong',f.path),el('p',f.error||('SHA-256 '+(f.current?.sha256||'无当前版本')),'muted'));
+    const previewKey=current+':'+d.task.id+':'+f.path+':'+f.current?.sha256;
+    if(f.current&&f.matches_receipt&&!f.error)item.append(button('打开文件',async()=>{
+      const result=await api('/api/file?'+query({task:d.task.id,path:f.path}));
+      previews.set(previewKey,result.content);renderDetail();
+    },'file'));
+    if(previews.has(previewKey)){
+      const details=el('details');details.open=true;details.append(el('summary',f.path));
+      details.append(/\.(md|txt)$/i.test(f.path)?doc(previews.get(previewKey)):el('pre',previews.get(previewKey)));item.append(details);
+    }
+    box.append(item);
+  }
+  if(!d.files.length)box.append(el('p','尚无保存的文件。','muted'));
+  if(d.runner?.status==='awaiting_verification'&&d.task.state==='running'){
+    box.append(button('检查通过',()=>decision({action:'review',task:selected,accept:true,confirmation:d.confirmation},'确认当前提交通过',
+      JSON.stringify({task:d.task,files:d.files},null,2),'写明具体检查依据')));
+    box.append(button('退回修改',()=>decision({action:'review',task:selected,accept:false,confirmation:d.confirmation},'退回当前提交',
+      d.task.title,'写明需要修改的内容')));
+  }
+  if(!view.job?.running&&['calling','provider_uncertain'].includes(d.runner?.status))
+    box.append(button('检查中断后申请重发',()=>decision({action:'resend',task:selected},'允许一次新的、计数的请求',
+      '先确认旧运行已停止。前次请求可能已被服务处理；此操作不会重放已执行的工具。','写明检查情况和重发原因')));
+}
+function renderRequests(busy){
+  const box=$('requests');box.replaceChildren();
+  for(const r of view.requests||[]){
+    if(!['pending','granted_awaiting_release'].includes(r.status))continue;
+    const card=el('div',undefined,'card warning');card.append(el('strong',r.kind==='clarification'?'团队需要你的信息':'关键操作等待你的决定'),el('p',r.prompt));
+    if(r.action)card.append(el('pre',JSON.stringify({action:r.action,digest:r.digest,status:r.status},null,2)));
+    const bound={request:r.id,confirmation:r.confirmation};
+    if(r.kind==='clarification')card.append(button('回答这个问题',()=>decision({action:'answer',...bound},'回答团队的追问',r.prompt,'填写你的回答')));
+    else if(r.status==='pending'){
+      card.append(button('同意这项操作',()=>decision({action:'approve',...bound},'批准页面显示的精确操作',
+        JSON.stringify(r,null,2),'写明决定依据')));
+      card.append(button('拒绝',()=>decision({action:'deny',...bound},'拒绝这项操作',JSON.stringify(r,null,2),'写明决定依据'),'danger'));
+    }else card.append(button('释放并执行已批准操作',()=>decision({action:'release',...bound},'执行已批准的精确操作',
+      JSON.stringify(r,null,2),'确认你已核对目标、参数和版本'),'danger'));
+    for(const b of card.querySelectorAll('button'))b.disabled=busy;box.append(card);
+  }
+}
+function decision(payload,title,body,label){
+  pendingDecision=payload;$('decision-title').textContent=title;$('decision-body').textContent=body;
+  $('decision-label').firstChild.textContent=label;$('decision-text').value='';$('decision-text').required=true;$('decision').showModal();
+}
+async function action(payload){
+  await api('/api/action',{id:current,...(scenario?{case:scenario}:{}),...payload});await refresh();
+}
+function renderChat(){
+  const select=$('chat-select'),prior=select.value;select.replaceChildren();
+  for(const chat of view.conversations||[])select.append(new Option(chat.conversation.kind+' · '+chat.conversation.id.slice(0,8),chat.conversation.id));
+  if([...select.options].some(o=>o.value===prior))select.value=prior;
+  renderFeed();
+  const agents=[...new Set((view.conversations||[]).flatMap(c=>c.conversation.members.filter(m=>m.kind==='agent').map(m=>m.id)))];
+  const chosen=new Set([...$('people').querySelectorAll('input:checked')].map(x=>x.value));$('people').replaceChildren();
+  for(const agent of agents){const label=el('label',agent),check=el('input');check.type='checkbox';check.value=agent;check.checked=chosen.has(agent);label.prepend(check);$('people').append(label);}
+  const old=$('assignee').value;$('assignee').replaceChildren();
+  const chat=(view.conversations||[]).find(c=>c.conversation.id===select.value);
+  for(const m of chat?.conversation.members||[])if(m.kind==='agent')$('assignee').append(new Option(m.id,m.id));
+  if([...$('assignee').options].some(o=>o.value===old))$('assignee').value=old;
+  $('chat-form').hidden=view.meta.mode==='mid_test';$('task-form').hidden=view.meta.mode==='mid_test';
+}
+function renderFeed(){
+  $('feed').replaceChildren();
+  const chat=view?.conversations.find(c=>c.conversation.id===$('chat-select').value);
+  const eventNames={created:'提交了任务',started:'开始处理任务',delegated:'分派了子任务',human_requested:'提出了问题或操作请求',
+    human_responded:'已记录回答或决定',succeeded:'任务已完成',failed:'任务失败',cancelled:'任务已取消'};
+  for(const row of chat?.feed||[]){
+    const card=el('div',undefined,'card');card.append(el('small',row.actor||row.sender||row.type,'muted'));
+    if(row.body)card.append(doc(row.body));
+    else {
+      card.append(el('p',eventNames[row.kind]||'任务状态已更新'));
+      const request=(view.requests||[]).find(r=>r.id===row.detail?.request);
+      if(request)card.append(el('p',request.prompt));
+    }
+    $('feed').append(card);
+  }
+}
+$('intake-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
+  const files=[];for(const file of $('uploads').files){
+    if(file.size>1048576)throw Error('单份文件不能超过 1 MiB');
+    const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    files.push({name:file.name,base64:btoa(binary)});
+  }
+  const result=await api('/api/create',{mode:$('mode').value,goal:$('goal').value,files});
+  await list();await openScene(result.id);
+});};
+$('mode').onchange=()=>{$('goal-label').hidden=$('mode').value!=='text';$('upload-help').textContent=$('mode').value==='role_files'?
+  '同时选择 README.md、01_role_initialization.md、02_task.md，或它们的 ZIP。原文与角色保持不变。':($('mode').value==='mid_test'?
+  '仅接受已支持的原中期 ZIP；三个场景分别保留原角色与连续两题规则。':'附件限 UTF-8 MD/TXT。创建不调用模型。');};
+$('new-session').onclick=()=>{current=null;view=null;sessionStorage.removeItem('agent-lab-scene');$('intake-form').reset();$('mode').onchange();$('intake').hidden=false;$('workspace').hidden=true;};
+$('refresh').onclick=()=>guard(refresh);
+$('advance').onclick=()=>guard(async()=>{const root=view.tasks.find(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
+  if(!root)throw Error('当前没有活动主任务');await action({action:'advance',task:root.task.id});});
+$('export').onclick=()=>guard(()=>action({action:'export'}));
+$('next').onclick=()=>guard(()=>action({action:'next'}));
+$('decision-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
+  const p={...pendingDecision,text:$('decision-text').value};$('decision').close();await action(p);});};
+$('decision-cancel').onclick=()=>$('decision').close();
+$('chat-select').onchange=()=>{renderChat();renderFeed();};
+$('message-form').onsubmit=e=>{e.preventDefault();guard(async()=>{await action({action:'message',chat:$('chat-select').value,text:$('message').value});$('message').value='';});};
+$('chat-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'chat',kind:$('chat-kind').value,
+  participants:[...$('people').querySelectorAll('input:checked')].map(x=>x.value)}));};
+$('task-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'task',chat:$('chat-select').value,assignee:$('assignee').value,goal:$('new-goal').value}));};
+$('download').onclick=()=>{location.assign('/result/'+exported);};
+for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>{for(const id of ['work','chat','records'])$(id).hidden=id!==b.dataset.tab;
+  for(const x of $('tabs').querySelectorAll('button'))x.classList.toggle('active',x===b);};
+guard(async()=>{await list();const last=sessionStorage.getItem('agent-lab-scene');if(last)await openScene(last);});
+setInterval(()=>{if(!current||polling||$('decision').open)return;polling=true;guard(refresh).finally(()=>polling=false);},2500);
