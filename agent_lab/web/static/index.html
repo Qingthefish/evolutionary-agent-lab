@@ -22,7 +22,7 @@
 <details><summary>新建私聊 / 群聊</summary><form id="chat-form"><label>类型<select id="chat-kind"><option value="private">私聊 · 你与一位 agent</option><option value="group">群聊 · 你与多位 agent</option></select></label><div id="people"></div><button type="submit">建立对话</button></form></details>
 <details><summary>在当前对话提交新任务</summary><form id="task-form"><label>负责人<select id="assignee"></select></label><label>完整任务<textarea id="new-goal" rows="4"></textarea></label><button type="submit">保存新任务</button></form></details></div>
 <div id="records" hidden><h2>状态、用量和事件</h2><pre id="record-json"></pre></div>
-<section id="export-result" hidden><h2>本次导出</h2><button id="download">下载结果 ZIP</button><pre id="summary"></pre></section></section>
+<section id="export-result" hidden><h2>本次导出</h2><button id="download">下载结果 ZIP</button><div id="summary" class="result-overview"></div></section></section>
 </article></main>
 <dialog id="decision"><form id="decision-form"><h2 id="decision-title"></h2><pre id="decision-body"></pre>
 <label id="decision-label">回答或检查依据<textarea id="decision-text" rows="5" maxlength="4096"></textarea></label>

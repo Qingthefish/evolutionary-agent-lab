@@ -19,6 +19,17 @@ async function api(path,data) {
   const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||'操作未完成');return d;
 }
 function query(extra={}) {return new URLSearchParams({id:current,...(scenario?{case:scenario}:{}),...extra}).toString();}
+function prose(tag,text){
+  const node=el(tag);let offset=0;
+  const pattern=/\\([\\`*{}\[\]()#+\-.!_|>])|\*\*((?:\\.|[^*\\])+?)\*\*/g;
+  for(const part of text.matchAll(pattern)){
+    node.append(document.createTextNode(text.slice(offset,part.index)));
+    if(part[1])node.append(document.createTextNode(part[1]));
+    else node.append(el('strong',part[2].replace(/\\([\\`*{}\[\]()#+\-.!_|>])/g,'$1')));
+    offset=part.index+part[0].length;
+  }
+  node.append(document.createTextNode(text.slice(offset)));return node;
+}
 function doc(text){
   const box=el('div');let table=null,code=null;
   for(const line of text.split('\n')){
@@ -27,11 +38,11 @@ function doc(text){
     if(line.trim().startsWith('|')){
       if(/^\s*\|?[\s:|\-]+\|\s*$/.test(line))continue;
       if(!table){table=el('table');box.append(table);}
-      const tr=el('tr');for(const cell of line.trim().replace(/^\||\|$/g,'').split('|'))tr.append(el('td',cell.trim()));
+      const tr=el('tr');for(const cell of line.trim().replace(/^\||\|$/g,'').split('|'))tr.append(prose('td',cell.trim()));
       table.append(tr);continue;
     }
     table=null;if(!line.trim())continue;
-    const h=line.match(/^(#{1,3})\s+(.+)/);box.append(el(h?'h'+Math.min(3,h[1].length):'p',h?h[2]:line));
+    const h=line.match(/^(#{1,3})\s+(.+)/);box.append(prose(h?'h'+Math.min(3,h[1].length):'p',h?h[2]:line));
   }return box;
 }
 async function list(){
@@ -60,7 +71,7 @@ async function refresh(){
   $('job').textContent=busy?working:
     (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?'团队正在等待你的回答或决定，请在“任务与结果”查看。':''));
   if(view.job?.result?.download&&exported!==view.job.result.download){
-    exported=view.job.result.download;$('export-result').hidden=false;$('summary').textContent=view.job.result.summary;
+    exported=view.job.result.download;$('export-result').hidden=false;$('summary').replaceChildren(doc(view.job.result.summary));
   }
   for(const id of ['advance','export','next'])$(id).disabled=busy||(!view.tasks.length&&(!view.ordered));
   $('next').hidden=!view.ordered;
