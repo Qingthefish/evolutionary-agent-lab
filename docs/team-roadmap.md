@@ -915,6 +915,25 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-09 S02 minimal browser readability follow-up:** Qingthefish,
+  owner-requested Codex-assisted maintenance on
+  `fix/S02-browser-readability-20261209`, baseline `2ccebb8`. Keep the existing
+  minimal interface and supported formats. Correct the observed long-title
+  compression of the refresh control, distinguish disabled controls from a
+  running request, and render exported Markdown summaries with the existing
+  safe document renderer, with text-node-only emphasis and escaped punctuation.
+  Raw HTML is never interpreted. Check the preserved completed and failed
+  scenes without a model call. No new workflow, model/provider change, human
+  acceptance or official result is implied.
+  **Observed checks:** JavaScript syntax passes. Actual browser visits to both
+  saved scenes show readable heading/table summaries and disabled run controls
+  on terminal roots. The refresh control stays 60 by 44 px without shrinking.
+  A separate, explicitly synthetic pending task verifies emphasis, literal
+  escaped punctuation and inert script/image text: zero injected script/image
+  elements or console errors. Saved generation reservations remain 16 in the
+  completed scene and one in the failed scene; the new synthetic task has zero.
+  Nine personal presentation files and the original classroom pointer are intact.
+
 - **2026-12-09 S02 observed-failure follow-up:** Qingthefish, owner-requested
   Codex-assisted maintenance on `fix/S02-web-failure-guidance-20261209`, baseline
   `ec3b072`. An actual browser import of the original three classroom files
