@@ -933,6 +933,11 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   elements or console errors. Saved generation reservations remain 16 in the
   completed scene and one in the failed scene; the new synthetic task has zero.
   Nine personal presentation files and the original classroom pointer are intact.
+  Pre-merge review caught overlapping alternatives in the initial formatting
+  pattern: a 20,005-character unmatched escaped-input check exceeded its two-second
+  stop. The corrected alternatives complete that same bounded check in about
+  0.001 seconds; the initial timeout is retained with the private engineering
+  record. This is a renderer check, not a model-performance measurement.
 
 - **2026-12-09 S02 observed-failure follow-up:** Qingthefish, owner-requested
   Codex-assisted maintenance on `fix/S02-web-failure-guidance-20261209`, baseline

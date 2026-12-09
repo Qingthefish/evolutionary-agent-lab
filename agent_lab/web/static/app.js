@@ -21,7 +21,7 @@ async function api(path,data) {
 function query(extra={}) {return new URLSearchParams({id:current,...(scenario?{case:scenario}:{}),...extra}).toString();}
 function prose(tag,text){
   const node=el(tag);let offset=0;
-  const pattern=/\\([\\`*{}\[\]()#+\-.!_|>])|\*\*((?:\\.|[^*])+?)\*\*/g;
+  const pattern=/\\([\\`*{}\[\]()#+\-.!_|>])|\*\*((?:\\.|[^*\\])+?)\*\*/g;
   for(const part of text.matchAll(pattern)){
     node.append(document.createTextNode(text.slice(offset,part.index)));
     if(part[1])node.append(document.createTextNode(part[1]));
