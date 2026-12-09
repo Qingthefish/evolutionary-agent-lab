@@ -246,6 +246,9 @@ def _review_boundaries(scheduler):
                     missing = json.loads(proposal["detail"]).get("mentioned_files_missing") if proposal else None
                     if missing:  # Disclosed for the review (2026-11-29); never decides it.
                         need["mentioned_files_missing"] = missing
+                    unoffered = json.loads(proposal["detail"]).get("failed_subtask_unoffered_files") if proposal else None
+                    if unoffered:  # Reviewer-only disclosure (2026-12-09); never decides it.
+                        need["failed_subtask_unoffered_files"] = unoffered
                     if failed:
                         need["unreplaced_failed_subtasks"] = failed
                         need["required_failed_subtask_waivers"] = [child["id"] for child in failed]

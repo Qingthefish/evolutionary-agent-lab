@@ -216,7 +216,8 @@ class ControlCenter:
             row = b.workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
                                         "ORDER BY sequence DESC LIMIT 1", (task,)).fetchone()
             detail = json.loads(row["detail"]) if row else {}
-            return {"mentioned_files_missing": detail.get("mentioned_files_missing") or []}
+            return {"mentioned_files_missing": detail.get("mentioned_files_missing") or [],
+                    "failed_subtask_unoffered_files": detail.get("failed_subtask_unoffered_files") or {}}
         return self.call(collect)
 
     def document_checks(self, task):

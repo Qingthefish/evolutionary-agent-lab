@@ -940,6 +940,7 @@ class TaskRunner:
                 missing = mentioned_missing_files(summary, held)
             except WorkflowError:
                 missing = []
+            unoffered = completion.failed_subtask_unoffered_files(self.workflow, self.task)
             with self.workflow._transaction():
                 session = self._session()
                 if session['status'] != 'processing' or session['attempts'] != number:
@@ -951,7 +952,9 @@ class TaskRunner:
                         'requests_left_after_proposal': self._phase['available'],
                         # Disclosed by the system, not the model: the reviewer sees them, and accepting is a waiver.
                         'unreplaced_failed_subtasks': completion.unreplaced_failed_subtasks(self.workflow, self.task)}
-                       if self._phase else {})})
+                       if self._phase else {}),
+                    # Reviewer-only (2026-12-09): paths a failed child kept private; never sent to a model.
+                    **({'failed_subtask_unoffered_files': unoffered} if unoffered else {})})
             return self._verify(number, {'role': 'assistant', 'content': summary}, tool_results=outcomes)
         return self._finish_turn(number, outcomes, signature)
 

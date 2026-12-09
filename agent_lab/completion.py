@@ -24,6 +24,7 @@ with its artifacts retained.
 """
 
 import json
+import sqlite3
 
 from . import budget
 from .recovery import links
@@ -134,7 +135,10 @@ def contract(workflow, task, state, allowed):
     if "report_blocker" in allowed:
         rules.append("If required work cannot be finished, call report_blocker with what is done and what is missing. "
                      "It ends this task as failed and keeps its files; it is the honest alternative to submitting "
-                     "incomplete work.")
+                     "incomplete work."
+                     + (" Offer any useful partial file to your parent before it: the parent can recover an offered "
+                        "snapshot of a failed subtask as partial data, but unoffered files stay private to you."
+                        if row["parent"] else ""))
     finish = state["phase"] == "finish"
     return {"phase": state["phase"], "phase_reason": state["reason"], "deliverable_looks_ready": bool(state["ready"]),
             "requests_available_including_current": state["available"] + 1, "finish_window_requests": window,
@@ -187,3 +191,38 @@ def unreplaced_failed_subtasks(workflow, task):
 def submission_refusal(workflow, task):
     """Kept for callers of the earlier protocol: failed subtasks are now disclosed, never a refusal."""
     return None
+
+
+def failed_subtask_unoffered_files(workflow, task):
+    """Paths each unreplaced failed subtask still holds but never offered to this task, as {child: [paths]}.
+
+    Proposed 2026-12-09: a failed child's unoffered files stay private to it (the parent model never sees them),
+    but the human reviewer was not told they existed. This is reviewer-only disclosure from the broker's own
+    write and offer records; it grants no access and is never put into a model prompt.
+    """
+    out = {}
+    for child in unreplaced_failed_subtasks(workflow, task):
+        if child["state"] != "failed":
+            continue
+        current = {}
+        for kind, detail in workflow.db.execute(
+                "SELECT kind,detail FROM events WHERE task=? AND kind IN ('file_created','file_updated','file_deleted',"
+                "'artifact_received','task_input_provided','sandbox_artifact_imported') ORDER BY sequence",
+                (child["id"],)):
+            detail = json.loads(detail)
+            if not isinstance(detail.get("path"), str):
+                continue
+            if kind == "file_deleted":
+                current.pop(detail["path"], None)
+            else:
+                current[detail["path"]] = detail.get("sha256")
+        try:
+            offered = {(row["path"], row["sha256"]) for row in workflow.db.execute(
+                "SELECT l.path,a.sha256 FROM artifacts a JOIN artifact_labels l ON l.artifact=a.id "
+                "WHERE a.source_task=? AND a.target_task=?", (child["id"], task))}
+        except sqlite3.OperationalError:  # No file broker tables: nothing was ever offered.
+            offered = set()
+        paths = sorted(path for path, digest in current.items() if (path, digest) not in offered)
+        if paths:
+            out[child["id"]] = paths[:50]
+    return out

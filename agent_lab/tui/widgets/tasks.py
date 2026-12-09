@@ -252,7 +252,9 @@ class TasksPane(Pane):
         self.review_token += 1
         token = self.review_token
         def load():
-            return {'missing':self.controller.proposal_warnings(task)['mentioned_files_missing'],
+            warnings=self.controller.proposal_warnings(task)
+            return {'missing':warnings['mentioned_files_missing'],
+                    'unoffered':warnings.get('failed_subtask_unoffered_files') or {},
                     'checks':self.controller.document_checks(task),
                     'task':self.controller.task_detail(task)['task']}
 
@@ -263,6 +265,9 @@ class TasksPane(Pane):
             missing, checks, row = data['missing'], data['checks'], data['task']
             warning = ("\n\nNote: the proposal summary mentions files this task does not hold: "
                        + ", ".join(missing) + ". Check them in Artifacts before accepting." if missing else "")
+            for child,paths in data.get('unoffered',{}).items():
+                warning+=(f"\n\nNote: failed subtask {child} still holds files it never offered to this task: "
+                          +", ".join(paths)+". The lead could not use them; check how the summary covers that work.")
             counted=[r for r in checks if 'all_whitespace_fields' in r]
             if counted:
                 warning+='\n\nFile counts (whitespace fields):\n\n| File | Prose | All fields |\n|---|---:|---:|\n'
