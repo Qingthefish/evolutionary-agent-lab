@@ -27,6 +27,7 @@ import json
 import sqlite3
 
 from . import budget
+from .core import WorkflowError
 from .recovery import links
 
 COMPLETION_TOOLS = frozenset({"submit_for_verification", "report_blocker"})
@@ -228,3 +229,44 @@ def failed_subtask_unoffered_files(workflow, task):
         if paths:
             out[child["id"]] = paths[:50]
     return out
+
+
+def accepted_review_check(workflow, task_id, human, runner, feedback, waive_failed_subtasks=(),
+                          how="name each with --waive-failed-subtask", record_empty=True):
+    """The verifier a trusted acceptance passes to finish_task; shared by the CLI, control center and browser.
+
+    Moved here 2026-12-10 from official_live.review_proposal so every review surface applies the same rule:
+    accepting a proposal waives a failed subtask only when the reviewer names exactly the disclosed ones.
+    """
+    def reviewed_checks():
+        state = runner.status()
+        if state["runner_state"] != "awaiting_verification":
+            raise WorkflowError("No current proposal is awaiting review")
+        proposal = workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
+                                       "ORDER BY sequence DESC LIMIT 1", (task_id,)).fetchone()
+        disclosed = (json.loads(proposal["detail"]).get("unreplaced_failed_subtasks") or []) if proposal else []
+        current = unreplaced_failed_subtasks(workflow, task_id)
+        if {child["id"] for child in current} != {child["id"] for child in disclosed}:
+            raise WorkflowError("Failed subtasks changed after the proposal; reject and obtain a new proposal")
+        if set(waive_failed_subtasks) != {child["id"] for child in disclosed}:
+            raise WorkflowError("Acceptance requires explicit failed-subtask waivers matching the disclosed proposal; "
+                                "inspect the failures and " + how)
+        workflow._event(task_id, human, "human_review_recorded", {
+            "decision": "accepted", "feedback": feedback, "proposal_attempt": state["protocol_attempts"],
+            # The CLI always recorded this list; the control center's record is unchanged unless it waives.
+            **({"waive_failed_subtasks": list(waive_failed_subtasks)} if waive_failed_subtasks or record_empty else {}),
+        })
+        for child in disclosed:
+            workflow._event(task_id, human, "failed_subtask_waived",
+                            {"child": child["id"], "basis": "explicitly named in the accepted review"})
+        return {"human_review_accepted": True}
+    return reviewed_checks
+
+
+def waiver_list(value):
+    """Validate reviewer-supplied failed-subtask waiver IDs (distinct non-empty strings)."""
+    if (not isinstance(value, (list, tuple)) or len(value) > 64
+            or any(not isinstance(child, str) or not child or len(child) > 128 for child in value)
+            or len(set(value)) != len(value)):
+        raise WorkflowError("Use distinct explicit failed-subtask waiver IDs only with an acceptance")
+    return tuple(value)

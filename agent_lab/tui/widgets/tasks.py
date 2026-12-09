@@ -255,6 +255,7 @@ class TasksPane(Pane):
             warnings=self.controller.proposal_warnings(task)
             return {'missing':warnings['mentioned_files_missing'],
                     'unoffered':warnings.get('failed_subtask_unoffered_files') or {},
+                    'failed':warnings.get('unreplaced_failed_subtasks') or [],
                     'checks':self.controller.document_checks(task),
                     'task':self.controller.task_detail(task)['task']}
 
@@ -268,6 +269,11 @@ class TasksPane(Pane):
             for child,paths in data.get('unoffered',{}).items():
                 warning+=(f"\n\nNote: failed subtask {child} still holds files it never offered to this task: "
                           +", ".join(paths)+". The lead could not use them; check how the summary covers that work.")
+            failed=[child['id'] for child in data.get('failed',[])]
+            if failed:
+                warning+=("\n\nThis proposal discloses failed subtasks that were not replaced: "+", ".join(failed)
+                          +". Inspect them first. To accept anyway and waive exactly these, type 'accept waive'; "
+                          "plain 'accept' is refused.")
             counted=[r for r in checks if 'all_whitespace_fields' in r]
             if counted:
                 warning+='\n\nFile counts (whitespace fields):\n\n| File | Prose | All fields |\n|---|---:|---:|\n'
@@ -278,8 +284,11 @@ class TasksPane(Pane):
             def decided(feedback):
                 if feedback is None:
                     return
-                accept = feedback.strip().lower() == "accept"
-                self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback),
+                choice = " ".join(feedback.strip().lower().split())
+                accept = choice in {"accept", "accept waive"}
+                waive = failed if choice == "accept waive" else []
+                self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback,
+                                                                    waive_failed_subtasks=waive),
                                      success="Review recorded",advance=task if self.controller.mode=='live' else None)
             self.app.push_screen(TextPromptScreen(
                 "Trusted human review",

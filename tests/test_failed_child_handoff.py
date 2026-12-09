@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 from agent_lab import completion
-from agent_lab.core import Workflow
+from agent_lab.core import Workflow, WorkflowError
 from agent_lab.deepseek import DeepSeekClient
 from agent_lab.files import FileTools
 from agent_lab.gateway import ToolGateway
@@ -26,7 +26,7 @@ def reply(*calls, ident=[0]):
         "message": {"role": "assistant", "content": None, "tool_calls": out}}]}).encode()
 
 
-class FailedChildFilesTests(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -42,6 +42,8 @@ class FailedChildFilesTests(unittest.TestCase):
         self.dev = self.workflow.create_task(chat, "lead", "dev", "Build", parent=self.lead)
         self.workflow.start_task(self.dev, "dev")
 
+
+class FailedChildFilesTests(Base):
     def test_only_files_not_offered_in_their_current_version_are_listed(self):
         app = self.files.create_text(self.dev, "dev", "app.py", "print(1)\n")
         self.files.offer_artifact(self.dev, "dev", "app.py", self.lead, expected_sha256=app["sha256"])
@@ -82,6 +84,50 @@ class FailedChildFilesTests(unittest.TestCase):
         root = json.dumps(completion.contract(self.workflow, self.lead, state, ["report_blocker"]))
         self.assertIn("Offer any useful partial file to your parent before it", child)
         self.assertNotIn("Offer any useful partial file", root)
+
+
+class WaiverReviewTests(Base):
+    """Every review surface shares one acceptance rule (proposed 2026-12-10)."""
+
+    class Runner:
+        def status(self):
+            return {"runner_state": "awaiting_verification", "protocol_attempts": 1}
+
+    def propose(self):
+        self.workflow.finish_task(self.dev, "dev", error="Could not finish")
+        self.workflow._event(self.lead, "lead", "completion_proposed", {"summary": "Done without dev",
+            "unreplaced_failed_subtasks": completion.unreplaced_failed_subtasks(self.workflow, self.lead)})
+
+    def accept(self, waivers):
+        check = completion.accepted_review_check(self.workflow, self.lead, "user", self.Runner(), "Checked", waivers)
+        self.workflow.finish_task(self.lead, "lead", verifier=check)
+
+    def test_plain_accept_is_refused_and_exact_waivers_succeed(self):
+        self.propose()
+        with self.assertRaisesRegex(WorkflowError, "explicit failed-subtask waivers"):
+            self.accept(())
+        with self.assertRaisesRegex(WorkflowError, "explicit failed-subtask waivers"):
+            self.accept(("0" * 32,))
+        self.assertEqual(self.workflow.task(self.lead, "user")["state"], "running")  # Refusals roll back.
+        self.accept((self.dev,))
+        self.assertEqual(self.workflow.task(self.lead, "user")["state"], "succeeded")
+        waived = [json.loads(e["detail"])["child"] for e in self.workflow.events(self.lead, "user")
+                  if e["kind"] == "failed_subtask_waived"]
+        self.assertEqual(waived, [self.dev])
+
+    def test_a_proposal_without_failed_subtasks_needs_no_waiver(self):
+        self.workflow.finish_task(self.dev, "dev", verifier=lambda: {"ok": True})
+        self.workflow._event(self.lead, "lead", "completion_proposed", {"summary": "Done"})
+        self.accept(())
+        self.assertEqual(self.workflow.task(self.lead, "user")["state"], "succeeded")
+
+    def test_browser_waiver_input_is_validated(self):
+        from agent_lab.web.service import waivers
+        self.assertEqual(waivers({}), [])
+        self.assertEqual(waivers({"waive_failed_subtasks": ["a"]}), ["a"])
+        for bad in ("a", ["a", "a"], [""], [1]):
+            with self.assertRaises(WorkflowError):
+                waivers({"waive_failed_subtasks": bad})
 
 
 if __name__ == "__main__":
