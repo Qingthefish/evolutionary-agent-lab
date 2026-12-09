@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-09",
+  "classification": "AI-assisted browser regression of a known original classroom task; not a genuine human trial or official evaluation",
+  "trial_source_revision": "ec3b0726eaeaef67dfe043e5c48a82ca9c6849b3",
+  "plan_sha256": "0411100773e91fb6436d63a0c502b10b36c51f69fae88bb0a20bb418dbb145d0",
+  "input": {
+    "original_files_preserved": 3,
+    "exact_original_task_block": true,
+    "fresh_team": true,
+    "root_role": "chief_editor"
+  },
+  "live_trial": {
+    "reserved_attempts": 1,
+    "http_attempts": 1,
+    "http_status": 401,
+    "requested_model": "t2_hkgai-v3_fp8_1m_e7",
+    "returned_model": null,
+    "known_reported_tokens": 0,
+    "unknown_usage_attempts": 1,
+    "model_responses": 0,
+    "model_tool_calls": 0,
+    "root_state": "failed",
+    "automatic_retry": false,
+    "extension": false,
+    "repair_feedback": false,
+    "acceptance_claimed": false,
+    "failure_interpretation": "Service authentication/access failure; exact credential or account cause is unverified. Not evidence of task-solving capability."
+  },
+  "fixes": [
+    "Show current bounded provider diagnostics and next steps on the task page, including after export/restart.",
+    "Disable advance when there is no active root; retain export and inspection.",
+    "Explain export progress separately from model execution."
+  ],
+  "verification": {
+    "focused_web_checks_passed": 11,
+    "focused_checks_seconds": 5.767,
+    "focused_generation_calls": 0,
+    "check_log_sha256": "84664940144704bae45cb459db75317cf42a21e4622927ed7a43e3f642521781",
+    "javascript_syntax_check_passed": true,
+    "actual_browser_reopened_same_failed_scene": true,
+    "actual_browser_advance_disabled": true,
+    "actual_browser_export_and_input_inspection_worked": true,
+    "download_button_clicked": true,
+    "browser_saved_file_location_confirmed": false,
+    "additional_generation_calls_after_failure": 0,
+    "browser_console_errors": 0
+  },
+  "preservation": {
+    "original_owner_files_unchanged": 9,
+    "original_classroom_pointer_unchanged": true,
+    "request_sha256": "2379bb5d8bbecb50661d6cd4cffea38236bce9d821a67e23d0fe3128022dc7f8",
+    "exports": [
+      {
+        "export": "web-export-20261209T051023872094Z",
+        "results_sha256": "8497a39d638832a29a6fc2c0347b2a745a5023ec07ebf4104508df378acfc1be",
+        "summary_sha256": "d191cb087e5952337713008bb5dc1c84560b40d1c65375a2c5b012728f4fc63b",
+        "goal_sha256": "14b9ae369792e17108f5f1c2f68059d04f71fd079ba790e48da3604dbe5b6246"
+      },
+      {
+        "export": "web-export-20261209T051713311786Z",
+        "results_sha256": "0ab7f19c4cdee2ae44af28e96e6044adfbcbe05f348d1e58389670336599a849",
+        "summary_sha256": "b534cd8bb0b46492915d1a30c431a6d4ed8a3455ec53786e6bb34e1b82ea49af",
+        "goal_sha256": "14b9ae369792e17108f5f1c2f68059d04f71fd079ba790e48da3604dbe5b6246"
+      }
+    ],
+    "zip_archives": [
+      {
+        "sha256": "de5427730753f6813b0cd7e89fc44dc9bb45d080f894110ebca38c46181d5948",
+        "bytes": 7978
+      },
+      {
+        "sha256": "f34854f41a8bc1d56bf64137e1ddb4dabe5ff9bc7be2433f8075032772da4379",
+        "bytes": 7978
+      }
+    ]
+  },
+  "official_submission_performed": false,
+  "genuine_human_acceptance_claimed": false
+}

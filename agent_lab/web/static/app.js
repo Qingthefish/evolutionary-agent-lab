@@ -55,7 +55,9 @@ async function refresh(){
   }
   const busy=!!view.job?.running;
   const waiting=(view.requests||[]).some(r=>['pending','granted_awaiting_release'].includes(r.status));
-  $('job').textContent=busy?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':
+  const working=view.job?.action==='export'?'正在整理已保存的结果和过程；导出不会调用模型。':
+    (view.job?.action==='advance'?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':'正在保存本次操作，请等待记录更新。');
+  $('job').textContent=busy?working:
     (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?'团队正在等待你的回答或决定，请在“任务与结果”查看。':''));
   if(view.job?.result?.download&&exported!==view.job.result.download){
     exported=view.job.result.download;$('export-result').hidden=false;$('summary').textContent=view.job.result.summary;
@@ -64,6 +66,16 @@ async function refresh(){
   $('next').hidden=!view.ordered;
   if(view.ordered)$('next').disabled=busy||!['succeeded','failed','cancelled'].includes(view.ordered[0].state)||view.ordered[1].state!=='not_posted';
   const tasks=view.tasks||[];
+  $('advance').disabled=busy||!tasks.some(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
+  $('attention').replaceChildren();
+  for(const n of view.attention||[]){
+    const card=el('div',undefined,'card warning');
+    card.append(el('strong',n.assignee+' · '+n.title),el('p',n.guidance),
+      el('p','本次请求已停止，没有自动重试。'+(n.usage_unknown?'服务未报告本次用量，不能按零用量计算。':'')),
+      el('p',n.terminal?'此任务已停止，不能用“继续运行”重新发送。可查看文件并导出完整记录；恢复服务后如需重新尝试，请新建任务并保留本次失败现场。':
+        '任务和文件已保留；检查中断情况后，可在下方申请一次新的计数请求。'));
+    $('attention').append(card);
+  }
   if(!tasks.some(t=>t.task.id===selected))selected=tasks.find(t=>!t.task.parent)?.task.id||null;
   $('tasks').replaceChildren();
   for(const d of tasks){
