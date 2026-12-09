@@ -49,6 +49,9 @@ class FailedChildFilesTests(unittest.TestCase):
         self.files.offer_artifact(self.dev, "dev", "notes.md", self.lead, expected_sha256=notes["sha256"])
         self.files.update_text(self.dev, "dev", "notes.md", "# Notes v2\n", expected_sha256=notes["sha256"])
         self.files.create_text(self.dev, "dev", "tests/test_app.py", "pass\n")
+        spec = self.files.create_text(self.lead, "lead", "spec.md", "# Spec\n")
+        given = self.files.offer_artifact(self.lead, "lead", "spec.md", self.dev, expected_sha256=spec["sha256"])
+        self.files.accept_artifact(self.dev, "dev", given["artifact_id"])  # Received, unchanged: not its own work.
         self.assertEqual(completion.failed_subtask_unoffered_files(self.workflow, self.lead), {})  # Still running.
         self.workflow.finish_task(self.dev, "dev", error="Could not finish the tests")
         self.assertEqual(completion.failed_subtask_unoffered_files(self.workflow, self.lead),

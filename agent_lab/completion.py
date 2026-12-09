@@ -136,7 +136,7 @@ def contract(workflow, task, state, allowed):
         rules.append("If required work cannot be finished, call report_blocker with what is done and what is missing. "
                      "It ends this task as failed and keeps its files; it is the honest alternative to submitting "
                      "incomplete work."
-                     + (" Offer any useful partial file to your parent before it: the parent can recover an offered "
+                     + (" Offer any useful partial file to your parent before it or in the same batch: the parent can recover an offered "
                         "snapshot of a failed subtask as partial data, but unoffered files stay private to you."
                         if row["parent"] else ""))
     finish = state["phase"] == "finish"
@@ -194,7 +194,7 @@ def submission_refusal(workflow, task):
 
 
 def failed_subtask_unoffered_files(workflow, task):
-    """Paths each unreplaced failed subtask still holds but never offered to this task, as {child: [paths]}.
+    """Paths an unreplaced failed subtask wrote itself but never offered to this task, as {child: [paths]}.
 
     Proposed 2026-12-09: a failed child's unoffered files stay private to it (the parent model never sees them),
     but the human reviewer was not told they existed. This is reviewer-only disclosure from the broker's own
@@ -214,6 +214,8 @@ def failed_subtask_unoffered_files(workflow, task):
                 continue
             if kind == "file_deleted":
                 current.pop(detail["path"], None)
+            elif kind in {"artifact_received", "task_input_provided"}:
+                current.pop(detail["path"], None)  # Given to the child, not its own work; an edit re-adds it.
             else:
                 current[detail["path"]] = detail.get("sha256")
         try:
