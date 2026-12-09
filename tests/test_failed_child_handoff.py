@@ -1,7 +1,7 @@
 """A failed subtask's unoffered files are disclosed to the human reviewer only (proposed 2026-12-09).
 
-The parent model still cannot see or accept them; this only tells the reviewer they exist, and asks a
-subtask that reports a blocker to offer useful partial files first. Scripted transports; no model calls.
+The parent model still cannot see or accept them; this only tells the reviewer they exist.
+Scripted transports; no model calls.
 """
 import json
 from pathlib import Path
@@ -77,14 +77,6 @@ class FailedChildFilesTests(Base):
                                                                          (self.lead,))])
         self.assertNotIn("draft.md", prompts)  # Disclosure never reaches the parent model's turns.
 
-    def test_a_subtask_is_asked_to_offer_partial_files_before_a_blocker(self):
-        state = {"phase": "working", "reason": None, "ready": False, "available": 9, "finish_left": 10,
-                 "finish_requests": 3, "forced": None, "window_used": 0, "policy": {}, "held_for_other_open_tasks": 0}
-        child = json.dumps(completion.contract(self.workflow, self.dev, state, ["report_blocker", "offer_artifact"]))
-        root = json.dumps(completion.contract(self.workflow, self.lead, state, ["report_blocker"]))
-        self.assertIn("Offer any useful partial file to your parent before it", child)
-        self.assertNotIn("Offer any useful partial file", root)
-
 
 class WaiverReviewTests(Base):
     """Every review surface shares one acceptance rule (proposed 2026-12-10)."""
@@ -128,6 +120,39 @@ class WaiverReviewTests(Base):
         for bad in ("a", ["a", "a"], [""], [1]):
             with self.assertRaises(WorkflowError):
                 waivers({"waive_failed_subtasks": bad})
+
+
+class ReviewChoiceTests(unittest.TestCase):
+    def test_only_accept_waive_names_the_disclosed_failures(self):
+        from agent_lab.tui.widgets.tasks import review_choice
+        self.assertEqual(review_choice(" Accept ", ["c1"]), (True, []))
+        self.assertEqual(review_choice("accept   WAIVE", ["c1"]), (True, ["c1"]))
+        self.assertEqual(review_choice("accept waive", []), (True, []))
+        self.assertEqual(review_choice("Please fix the table", ["c1"]), (False, []))
+
+
+class BrowserReviewPassThroughTests(unittest.TestCase):
+    """Real loopback service; ControlCenter.review is replaced to capture what the browser sends."""
+    from tests.test_web_platform import WebPlatformTests as _Web
+    setUp, request, create, finish = _Web.setUp, _Web.request, _Web.create, _Web.finish
+
+    def test_waivers_reach_the_shared_review_and_bad_input_is_refused(self):
+        from unittest.mock import patch
+        from agent_lab.tui.controller import ControlCenter
+        id = self.create()
+        detail = self.service.view(id)["tasks"][0]
+        base = {"action": "review", "task": detail["task"]["id"], "accept": True,
+                "confirmation": detail["confirmation"], "text": "Checked the files"}
+        with patch.object(ControlCenter, "review", return_value={"ok": True}) as review:
+            self.service.mutate(id, dict(base, waive_failed_subtasks=["c1"]))
+            self.assertNotIn("error", self.finish(id))
+            self.assertEqual(review.call_args.kwargs["waive_failed_subtasks"], ["c1"])
+            self.service.mutate(id, base)
+            self.assertNotIn("error", self.finish(id))
+            self.assertEqual(review.call_args.kwargs["waive_failed_subtasks"], [])
+            self.service.mutate(id, dict(base, waive_failed_subtasks="c1"))
+            self.assertIn("waiver", self.finish(id)["error"])
+            self.assertEqual(review.call_count, 2)
 
 
 if __name__ == "__main__":

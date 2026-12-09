@@ -136,10 +136,7 @@ def contract(workflow, task, state, allowed):
     if "report_blocker" in allowed:
         rules.append("If required work cannot be finished, call report_blocker with what is done and what is missing. "
                      "It ends this task as failed and keeps its files; it is the honest alternative to submitting "
-                     "incomplete work."
-                     + (" Offer any useful partial file to your parent before it or in the same batch: the parent can recover an offered "
-                        "snapshot of a failed subtask as partial data, but unoffered files stay private to you."
-                        if row["parent"] else ""))
+                     "incomplete work.")
     finish = state["phase"] == "finish"
     return {"phase": state["phase"], "phase_reason": state["reason"], "deliverable_looks_ready": bool(state["ready"]),
             "requests_available_including_current": state["available"] + 1, "finish_window_requests": window,

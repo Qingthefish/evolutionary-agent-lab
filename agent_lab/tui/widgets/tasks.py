@@ -10,6 +10,12 @@ from .base import Pane
 ANY = "__any__"
 
 
+
+def review_choice(feedback, failed):
+    """(accept, waivers) from the review text: 'accept' accepts, 'accept waive' also waives the disclosed failures."""
+    choice = " ".join(feedback.strip().lower().split())
+    return choice in {"accept", "accept waive"}, (list(failed) if choice == "accept waive" else [])
+
 class TasksPane(Pane):
     """Task tree with filters and a persisted-evidence execution inspector."""
 
@@ -284,9 +290,7 @@ class TasksPane(Pane):
             def decided(feedback):
                 if feedback is None:
                     return
-                choice = " ".join(feedback.strip().lower().split())
-                accept = choice in {"accept", "accept waive"}
-                waive = failed if choice == "accept waive" else []
+                accept, waive = review_choice(feedback, failed)
                 self.app.run_backend(lambda: self.controller.review(task, accept=accept, feedback=feedback,
                                                                     waive_failed_subtasks=waive),
                                      success="Review recorded",advance=task if self.controller.mode=='live' else None)
