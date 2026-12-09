@@ -1,6 +1,6 @@
 # Evolutionary Multi-Agent Collaboration System — Draft Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-08 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Development draft, updated 2026-12-09 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
@@ -43,6 +43,8 @@ records where a lesson came from and whether it was selected again.
 | November 25 classroom task | Child accepted; root still awaiting verification after 18 requests | Owner reports presentation delivered; final task acceptance and teacher grade are not claimed |
 | Fresh December 6 energy-review task | 1/1 started root accepted; another planned case unrun; 40 requests | Actual internal draft-error checks and corrected delivery, after an archived 32-call pause and an explicitly inspected shared extension; no causal improvement claim |
 | Configured December 6 operator-input run | 1048/1048, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1006 core checks, with 42 explicit optional skips |
+| December 8 local browser task, AI-operated answers and review | Root and two children completed in 16 requests; 83,951 reported tokens | Small known-value usability test; not independent human acceptance. [Conditions](../evaluation/evidence/local-browser-20261208.json) |
+| December 9 original three-file classroom task through the browser | First request returned HTTP 401; stopped with one unknown-usage attempt, no model response | Current service authentication/access is unresolved. Preserved failure, exact inputs and exports; repaired explanation/control path checked without additional generation. [Failure record](../evaluation/evidence/browser-source-failure-20261209.json) |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later

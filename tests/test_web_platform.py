@@ -20,6 +20,8 @@ from agent_lab.web.server import LocalServer
 from agent_lab.web.service import BrowserService
 from agent_lab.tui.controller import ControlCenter
 from agent_lab.hkgai import HKGAIHTTP
+from agent_lab.deepseek import ProviderError
+from agent_lab.web.service import task_attention
 from tests.test_role_package import source
 from tests.official_mid_fixture import write_archive, README_SHA256
 
@@ -180,6 +182,59 @@ class WebPlatformTests(unittest.TestCase):
             self.assertTrue(self.service.view(id)['job']['running'])
             with self.assertRaises(WorkflowError):self.service.mutate(id,{'action':'advance'})
             release.set();self.finish(id)
+
+    def test_auth_failure_is_explained_after_export_and_restart_without_reissue(self):
+        id=self.create()
+        failure=ProviderError('Provider HTTP status 401; no automatic retry',
+                              kind='http_status',phase='opening',http_status=401)
+        with patch.object(HKGAIHTTP,'__call__',side_effect=failure) as provider:
+            self.service.mutate(id,{'action':'advance','task':self.service.view(id)['tasks'][0]['task']['id']})
+            self.assertNotIn('error',self.finish(id))
+            status,_,raw=self.request('GET','/api/view?id='+id)
+            self.assertEqual(status,200);view=json.loads(raw)
+            notice=view['attention'][0]
+            self.assertEqual((notice['http_status'],notice['attempt'],notice['terminal']),(401,1,True))
+            self.assertTrue(notice['usage_unknown'])
+            self.assertIn('密钥',notice['guidance'])
+            self.assertEqual(view['tasks'][0]['task']['state'],'failed')
+            self.service.mutate(id,{'action':'export'});job=self.finish(id)
+            self.assertNotIn('error',job)
+            self.assertIn('turns without usage: 1',job['result']['summary'])
+            self.assertEqual(self.service.view(id)['attention'],[notice])
+            reopened=BrowserService(self.service.root,self.config)
+            self.assertEqual(reopened.view(id)['attention'],[notice])
+            self.assertEqual(provider.call_count,1)
+
+    def test_transient_service_failure_remains_explicit_and_resend_is_not_automatic(self):
+        id=self.create()
+        failure=ProviderError('Provider HTTP status 503; no automatic retry',
+                              kind='http_status',phase='opening',http_status=503)
+        with patch.object(HKGAIHTTP,'__call__',side_effect=failure) as provider:
+            task=self.service.view(id)['tasks'][0]['task']['id']
+            self.service.mutate(id,{'action':'advance','task':task});self.finish(id)
+            view=self.service.view(id);notice=view['attention'][0]
+            self.assertEqual((notice['http_status'],notice['terminal']),(503,False))
+            self.assertEqual(view['tasks'][0]['runner']['status'],'provider_uncertain')
+            # Viewing an unresolved request or exporting is not permission to resend it.
+            self.service.mutate(id,{'action':'export'});self.assertNotIn('error',self.finish(id))
+            self.assertEqual(self.service.view(id)['attention'],[notice])
+            self.assertEqual(provider.call_count,1)
+
+    def test_provider_attention_uses_only_current_bounded_diagnostics(self):
+        detail={'task':{'id':'fixture','assignee':'writer','state':'failed'},
+                'runner':{'status':'stopped','turns':[{'number':2,'status':'provider_error','usage':None,
+                    'error':'untrusted raw error containing private data'}]},
+                'events':[{'kind':'provider_request_failed','detail':{'number':1,'diagnostics':{'http_status':401}}},
+                          {'kind':'provider_request_failed','detail':{'number':2,'diagnostics':{'http_status':429}}}]}
+        notice=task_attention(detail)
+        self.assertEqual(notice['http_status'],429)
+        self.assertNotIn('untrusted',json.dumps(notice))
+        detail['events'][-1]['detail']['diagnostics']['http_status']='401 private data'
+        self.assertIsNone(task_attention(detail)['http_status'])
+        detail['runner']['turns'].append({'number':3,'status':'calling'})
+        self.assertIsNone(task_attention(detail))
+        detail['runner']['status']='ready'
+        self.assertIsNone(task_attention(detail))
 
 
 @contextmanager

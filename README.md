@@ -29,6 +29,15 @@ or an official score. Configured source d5501df passed 1056 checks with zero
 skips; the later HTTP access/download changes passed 32 focused checks.
 [Evidence and limitations](evaluation/evidence/local-browser-20261208.json)
 
+**December 9 follow-up:** the original three-file classroom task imported through
+the browser with exact prompts and a fresh team, but its first HKGAI request
+returned HTTP 401. The trial stopped without retry; usage is unknown and no task
+acceptance is claimed. The observed missing failure explanation and misleading
+run control are corrected; 11 focused web checks pass, and reopening/exporting
+the same failed scene makes no further generation call. Check the local course
+credential/service access before attempting another live task.
+[Failure and fix evidence](evaluation/evidence/browser-source-failure-20261209.json)
+
 The December 6 configured engineering regression passed **1048/1048 checks, zero
 skips**, including actual isolated execution, interface interaction, saved-state
 export and opt-in numerical review. These checks made zero generation calls.

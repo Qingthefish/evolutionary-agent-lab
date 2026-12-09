@@ -28,6 +28,38 @@ def fingerprint(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def task_attention(detail):
+    """Present only bounded, current provider diagnostics, never raw errors or credentials."""
+    runner=detail.get('runner') or {}
+    turns=runner.get('turns') or []
+    if (runner.get('status') not in {'stopped','provider_uncertain'} or not turns
+            or turns[-1].get('status')!='provider_error'):
+        return None
+    number=turns[-1]['number']
+    event=next((e for e in reversed(detail.get('events',[]))
+                if e['kind']=='provider_request_failed' and e.get('detail',{}).get('number')==number),{})
+    diagnostic=event.get('detail',{}).get('diagnostics',{})
+    status=diagnostic.get('http_status')
+    if type(status) is not int or not 100<=status<=599:status=None
+    if status in {401,403}:
+        title='模型服务认证或访问权限未通过'
+        guidance='请检查本机课程密钥和服务权限；网页登录与模型服务认证是两回事。不要在任务或聊天中粘贴密钥。'
+    elif status==429:
+        title='模型服务限制了本次请求'
+        guidance='请检查服务限额、并发限制或账户状态；仅凭这个状态无法判断余额。'
+    elif status and status>=500:
+        title='模型服务暂未完成请求'
+        guidance='请先检查服务恢复情况和旧请求记录，再决定是否申请一次新的计数请求。'
+    else:
+        title='模型请求未完成'
+        guidance='请查看过程记录中的服务诊断，确认旧请求的处理情况后再决定下一步。'
+    if status:title+='（HTTP '+str(status)+'）'
+    return {'task':detail['task']['id'],'assignee':detail['task']['assignee'],
+            'title':title,'guidance':guidance,'http_status':status,'attempt':number,
+            'usage_unknown':turns[-1].get('usage') is None,
+            'terminal':detail['task']['state'] in c.TERMINAL}
+
+
 def snapshot(state, human):
     """Consistent read-only snapshot; stays available while a model job is running."""
     check_journal_mode(state/'workflow.sqlite3')
@@ -52,6 +84,7 @@ def snapshot(state, human):
                 request['confirmation']=fingerprint({k:request.get(k) for k in
                     ('id','task','kind','action','digest','status','answered','approved','consumed','revision','task_revision')})
             return {'tasks':details,'requests':requests,'metrics':q.metrics(human),
+                    'attention':[notice for d in details if (notice:=task_attention(d)) is not None],
                     'uncertain':q.uncertain(human),
                     'conversations':[{'conversation':chat,'feed':q.conversation_feed(chat['id'],human)}
                                      for chat in q.conversations(human)]}

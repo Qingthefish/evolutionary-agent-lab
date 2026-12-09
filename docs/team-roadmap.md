@@ -915,6 +915,25 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-09 S02 observed-failure follow-up:** Qingthefish, owner-requested
+  Codex-assisted maintenance on `fix/S02-web-failure-guidance-20261209`, baseline
+  `ec3b072`. An actual browser import of the original three classroom files
+  preserved a fresh chief-editor task; its first HKGAI request returned HTTP 401.
+  Stop this live trial without retry or extension and preserve unknown usage.
+  Correct the observed missing failure explanation, misleading active-run control
+  on a terminal scene and generic export-in-progress wording. Keep diagnosis
+  separate from retries and original evidence; use offline failure fixtures and
+  the preserved failed scene to check the fix. No new model capability result,
+  independent human trial or official acceptance is claimed.
+  **Observed correction:** 11 focused web checks pass in 5.767 seconds, zero
+  generation calls; JavaScript syntax check passes. The actual browser reopened
+  the same failed scene, showed HTTP 401/unknown-usage guidance, disabled advance,
+  inspected the original input and exported another complete failure snapshot.
+  No provider reissue occurred. Nine personal presentation files and the original
+  classroom pointer remain unchanged. The service authentication cause is not
+  established beyond the recorded HTTP status.
+  [Evidence](../evaluation/evidence/browser-source-failure-20261209.json)
+
 - **2026-12-08 S02 local browser integration, owner-requested:** Qingthefish,
   Codex-assisted on feat/S02-local-web-product-20261208, baseline 3f41851.
   The owner explicitly requests a non-Terminal local product and browser testing.
