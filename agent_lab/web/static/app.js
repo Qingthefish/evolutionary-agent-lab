@@ -53,6 +53,35 @@ async function openScene(id){
   current=id;scenario=null;selected=null;exported=null;sessionStorage.setItem('agent-lab-scene',id);
   $('intake').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
 }
+function nextStep(state){
+  if(state.job?.running)return null;
+  if(state.job?.error)return ['先检查本次操作','本次操作未完成，请查看上方原因。当前记录保留；检查后再决定下一步。'];
+  if(state.attention?.length)return ['先检查服务或运行中断','查看上方原因和处理说明。可以先导出保存的结果与过程；查看和导出不会重发模型请求。'];
+  const requests=state.requests||[];
+  if(requests.some(r=>r.status==='pending'&&r.kind==='clarification'))
+    return ['需要你回答','在“任务与结果”点击“回答这个问题”，用自己的话回答。回答保存后，再点“开始 / 继续运行”。'];
+  if(requests.some(r=>r.status==='pending'&&r.kind==='approval'))
+    return ['需要你决定','在“任务与结果”核对操作目标和参数，再选择同意或拒绝。同意后仍需单独释放才会执行。'];
+  if(requests.some(r=>r.status==='granted_awaiting_release'))
+    return ['已批准，尚未执行','核对目标、参数和版本后，才点击“释放并执行已批准操作”。批准本身不会执行操作。'];
+  const tasks=state.tasks||[];
+  if(tasks.some(d=>d.task.state==='running'&&d.runner?.status==='awaiting_verification'))
+    return ['有提交待检查','在“任务与结果”的任务树选中“待检查”的任务，打开文件核对，再检查通过或退回修改。检查后再继续运行。'];
+  if(tasks.some(d=>['budget_paused','progress_paused','calling','provider_uncertain'].includes(d.runner?.status)))
+    return ['到达运行检查点','先查看过程记录中的暂停或中断原因，保留文件并导出现场。不要反复点击运行或重发。'];
+  if(!tasks.length)return state.cases?.length?['先选择原题场景','在上方选择场景，再查看对应题目和任务。']:null;
+  const roots=tasks.filter(d=>!d.task.parent);
+  if(roots.length&&roots.every(d=>['succeeded','failed','cancelled'].includes(d.task.state))){
+    if(state.ordered?.[1]?.state==='not_posted')
+      return ['本题已结束，第二题尚未发布','先查看本题状态和文件并导出记录，再按原题要求发布同组第二题。本题失败也会保留在结果中。'];
+    return roots.every(d=>d.task.state==='succeeded')?
+      ['主任务已完成','先打开提交文件检查，再点“导出结果与过程”保存总览和文件。完成状态不代替内容正确性的判断。']:
+      ['任务已结束，含未完成结果','查看失败或取消原因，并导出当时的文件和过程。保留这次结果，不把它当作完成。'];
+  }
+  return roots.length&&roots.every(d=>d.task.state==='pending')?
+    ['任务已保存，尚未开始','点击“开始 / 继续运行”才会调用模型处理任务。只保存题目不会启动团队。']:
+    ['等待你继续运行','当前网页没有运行中的任务操作。点击“开始 / 继续运行”推进到下一个检查点；回答、验收和普通聊天不会自行启动任务。'];
+}
 async function refresh(){
   if(!current)return;
   view=await api('/api/view?'+query());
@@ -87,6 +116,8 @@ async function refresh(){
         '任务和文件已保留；检查中断情况后，可在下方申请一次新的计数请求。'));
     $('attention').append(card);
   }
+  const guidance=nextStep(view);$('guidance').hidden=!guidance;
+  $('guidance-title').textContent=guidance?.[0]||'';$('guidance-text').textContent=guidance?.[1]||'';
   if(!tasks.some(t=>t.task.id===selected))selected=tasks.find(t=>!t.task.parent)?.task.id||null;
   $('tasks').replaceChildren();
   for(const d of tasks){
@@ -155,6 +186,19 @@ function renderRequests(busy){
 }
 function decision(payload,title,body,label){
   pendingDecision=payload;$('decision-title').textContent=title;$('decision-body').textContent=body;
+  const context=$('decision-context');context.replaceChildren();
+  const record=$('decision-record');record.hidden=payload.action==='answer';record.open=true;
+  if(['approve','deny','release'].includes(payload.action)){
+    const request=JSON.parse(body),action=request.action||{},args=action.arguments||{};
+    const tools={delete_text:'删除任务文件',git_push:'推送 Git 提交'};
+    const fields={path:'目标文件',expected_sha256:'目标文件版本 SHA-256',repository:'代码仓库',remote:'远端',branch:'目标分支',commit:'提交',expected_commit:'预期提交'};
+    context.append(el('p','本次操作：'+(tools[action.tool]||action.tool||'关键操作')),el('p',request.prompt));
+    const values=el('dl',undefined,'decision-arguments');
+    for(const [key,value] of Object.entries(args))values.append(el('dt',fields[key]||key),el('dd',typeof value==='string'?value:JSON.stringify(value)));
+    context.append(values,el('p',payload.action==='release'?'确认后将释放并执行上述已批准操作。请再次核对目标、参数和版本。':
+      (payload.action==='deny'?'拒绝后，这项请求所在任务及其未完成子任务会被取消。':'本次只记录同意；仍需单独点击“释放并执行已批准操作”，才会执行。')));
+    record.open=false;
+  }else context.append(el('p',payload.action==='answer'?body:(payload.action==='review'?'先检查本次提交的文件，再记录实际检查依据或修改意见。':'请检查本次操作的具体内容。')));
   $('decision-label').firstChild.textContent=label;$('decision-text').value='';$('decision-text').required=true;$('decision').showModal();
 }
 async function action(payload){

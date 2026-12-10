@@ -13,6 +13,15 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
+**December 10 human-operated browser follow-up.** The page now explains the
+next step after saving, answering, approving, reviewing and finishing. Exact
+action arguments stay visible in clearer decision dialogs; full records remain
+inspectable. [Browser-first walkthrough](docs/platform-operation.md#第一次亲自试用)
+and [labelled offline checks](evaluation/evidence/human-journey-20261210.json)
+record 18 presentation assertions, 20 existing HTTP/review checks and an actual
+browser export/download. These are AI-operated fixtures with zero HKGAI calls,
+not independent human acceptance or live task results.
+
 **December 10 submission-candidate review.** Read the
 [current requirement map](docs/requirements.md#implementation-evidence-audit-2026-10-21),
 [full-process evidence route](docs/final-report.md#31-submission-closeout-and-full-process-evidence-10-december)

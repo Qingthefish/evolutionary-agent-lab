@@ -15,6 +15,7 @@
 <button class="primary" type="submit">保存任务，进入工作台</button></form></section>
 <section id="workspace" hidden><div class="heading"><div><p class="eyebrow">当前现场</p><h1 id="scene-title"></h1></div><button id="refresh">刷新</button></div>
 <p id="operator-note" class="muted"></p><div id="cases"></div><div id="job" role="status" aria-live="polite"></div><div id="attention" role="status" aria-live="polite"></div>
+<div id="guidance" class="card guidance" role="status" aria-live="polite" hidden><strong id="guidance-title"></strong><p id="guidance-text"></p></div>
 <nav id="tabs"><button data-tab="work" class="active">任务与结果</button><button data-tab="chat">对话</button><button data-tab="records">过程记录</button></nav>
 <div id="work"><div class="toolbar"><button id="advance" class="primary">开始 / 继续运行</button><button id="export">导出结果与过程</button><button id="next" hidden>发布同组第二题</button></div>
 <div id="requests"></div><div class="split"><div><h2>任务树</h2><div id="tasks"></div></div><div><h2>提交与文件</h2><div id="detail"></div></div></div></div>
@@ -24,7 +25,8 @@
 <div id="records" hidden><h2>状态、用量和事件</h2><pre id="record-json"></pre></div>
 <section id="export-result" hidden><h2>本次导出</h2><button id="download">下载结果 ZIP</button><div id="summary" class="result-overview"></div></section></section>
 </article></main>
-<dialog id="decision"><form id="decision-form"><h2 id="decision-title"></h2><pre id="decision-body"></pre>
+<dialog id="decision"><form id="decision-form"><h2 id="decision-title"></h2><div id="decision-context"></div>
+<details id="decision-record"><summary>查看完整精确记录</summary><pre id="decision-body"></pre></details>
 <label id="decision-label">回答或检查依据<textarea id="decision-text" rows="5" maxlength="4096"></textarea></label>
 <p class="muted">只对本次显示的提交或精确操作作决定。批准不会自动执行；关键操作仍需单独释放。</p>
 <div class="toolbar"><button id="decision-submit" class="primary" type="submit">确认</button><button id="decision-cancel" type="button">取消</button></div></form></dialog>
