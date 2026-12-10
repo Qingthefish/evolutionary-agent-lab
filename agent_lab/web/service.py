@@ -97,17 +97,22 @@ def waivers(data):
 
 
 class BrowserService:
-    def __init__(self, root, config, *, attempts=256, seconds=14400, operator_note=''):
+    def __init__(self, root, config=None, *, attempts=256, seconds=14400, operator_note=''):
         self.root=Path(root).resolve();self.root.mkdir(parents=True,mode=0o700,exist_ok=True)
         if type(attempts) is not int or not 1<=attempts<=2048:raise ValueError('Invalid request allowance')
         if type(seconds) is not int or not 60<=seconds<=14400:raise ValueError('Invalid time allowance')
-        self.config=config;self.attempts=attempts;self.seconds=seconds;self.operator_note=operator_note
+        self.config=config;self.read_only=config is None
+        self.attempts=attempts;self.seconds=seconds;self.operator_note=operator_note
         self.jobs={};self.lock=threading.RLock()
 
     def runtime(self):
+        self.require_execution()
         live=c.live(self.config)
         return replace(live, role_limits=replace(live.role_limits,model_attempts=self.attempts,duration_seconds=self.seconds),
                        tree_limits=replace(live.tree_limits,model_attempts=self.attempts,duration_seconds=self.seconds))
+
+    def require_execution(self):
+        if self.read_only:raise WorkflowError('当前仅查看与导出。请配置课程模型后，从运行入口重新打开。')
 
     def scene(self, identifier):
         if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
@@ -129,6 +134,7 @@ class BrowserService:
         return values
 
     def create(self, data):
+        self.require_execution()
         mode=data.get('mode','text');goal=data.get('goal','');uploads=data.get('files',[])
         if mode not in {'text','role_files','mid_test'} or not isinstance(uploads,list) or len(uploads)>16:
             raise WorkflowError('Choose a supported task format and at most 16 files')
@@ -187,13 +193,14 @@ class BrowserService:
     def view(self, identifier, case=None):
         directory,meta=self.scene(identifier)
         cases=list(c.read(directory/'session.json')['cases']) if meta['mode']=='mid_test' else []
-        if cases and case is None:return {'id':identifier,'meta':meta,'cases':cases,'tasks':[],'requests':[],'conversations':[]}
+        if cases and case is None:return {'id':identifier,'meta':meta,'cases':cases,'tasks':[],'requests':[],'conversations':[],
+                                         'read_only':self.read_only}
         location,_,human=self.location(identifier,case)
         value=snapshot(location/'state',human)
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
         with self.lock:job=dict(self.jobs.get(identifier,{}))
-        return {'id':identifier,'meta':meta,'cases':cases,'job':job,**value}
+        return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
 
     @contextmanager
     def center(self, directory, meta):
@@ -242,6 +249,7 @@ class BrowserService:
                 return ArtifactInspector(w,files).read_file(task,human,path)
 
     def mutate(self, identifier, data):
+        if data.get('action')!='export':self.require_execution()
         directory,meta,human=self.location(identifier,data.get('case'))
         action=data.get('action');task=data.get('task');request=data.get('request')
         if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export'}:
@@ -260,6 +268,7 @@ class BrowserService:
         return {'queued':True}
 
     def _perform(self, directory, meta, human, data):
+        if data.get('action')!='export':self.require_execution()
         action=data['action'];task=data.get('task');request=data.get('request')
         text=data.get('text','')
         if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')

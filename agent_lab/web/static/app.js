@@ -5,6 +5,7 @@ let access=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorag
 if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.replaceState(null,'',location.pathname);}
 let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
 let polling = false;
+let readOnly = false;
 const previews=new Map();
 const labels = {pending:'待开始',running:'进行中',waiting_input:'等你回答',waiting_approval:'等你决定',
   succeeded:'已完成',failed:'失败',cancelled:'已取消',not_posted:'尚未发布',
@@ -46,15 +47,19 @@ function doc(text){
   }return box;
 }
 async function list(){
-  const data=await api('/api/sessions');$('sessions').replaceChildren();
+  const data=await api('/api/sessions');readOnly=data.read_only===true;
+  $('inspection-note').hidden=!readOnly;$('new-session').disabled=readOnly;
+  if(readOnly){$('intake').hidden=true;$('inspection-empty').hidden=!!current;}
+  $('sessions').replaceChildren();
   for(const s of data.sessions)$('sessions').append(button(s.title,()=>openScene(s.id),'session'));
 }
 async function openScene(id){
   current=id;scenario=null;selected=null;exported=null;sessionStorage.setItem('agent-lab-scene',id);
-  $('intake').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
+  $('intake').hidden=true;$('inspection-empty').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
 }
 function nextStep(state){
   if(state.job?.running)return null;
+  if(state.read_only)return ['仅查看与导出','可以选择任务、打开文件、查看对话和导出结果。待回答、待验收或待执行的事项会保留，本次不会替你作决定。'];
   if(state.job?.error)return ['先检查本次操作','本次操作未完成，请查看上方原因。当前记录保留；检查后再决定下一步。'];
   if(state.attention?.length)return ['先检查服务或运行中断','查看上方原因和处理说明。可以先导出保存的结果与过程；查看和导出不会重发模型请求。'];
   const requests=state.requests||[];
@@ -85,6 +90,7 @@ function nextStep(state){
 async function refresh(){
   if(!current)return;
   view=await api('/api/view?'+query());
+  readOnly=view.read_only===true;
   $('scene-title').textContent=view.meta.title;
   $('operator-note').textContent=view.meta.operator_note||'真实问答、检查和授权由当前使用者作出；关闭页面不会改变保存状态。';
   const cases=$('cases');cases.replaceChildren();
@@ -98,15 +104,15 @@ async function refresh(){
   const working=view.job?.action==='export'?'正在整理已保存的结果和过程；导出不会调用模型。':
     (view.job?.action==='advance'?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':'正在保存本次操作，请等待记录更新。');
   $('job').textContent=busy?working:
-    (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?'团队正在等待你的回答或决定，请在“任务与结果”查看。':''));
+    (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?(readOnly?'保存的任务仍有待处理事项；本次仅查看与导出。':'团队正在等待你的回答或决定，请在“任务与结果”查看。'):''));
   if(view.job?.result?.download&&exported!==view.job.result.download){
     exported=view.job.result.download;$('export-result').hidden=false;$('summary').replaceChildren(doc(view.job.result.summary));
   }
   for(const id of ['advance','export','next'])$(id).disabled=busy||(!view.tasks.length&&(!view.ordered));
   $('next').hidden=!view.ordered;
-  if(view.ordered)$('next').disabled=busy||!['succeeded','failed','cancelled'].includes(view.ordered[0].state)||view.ordered[1].state!=='not_posted';
+  if(view.ordered)$('next').disabled=readOnly||busy||!['succeeded','failed','cancelled'].includes(view.ordered[0].state)||view.ordered[1].state!=='not_posted';
   const tasks=view.tasks||[];
-  $('advance').disabled=busy||!tasks.some(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
+  $('advance').disabled=readOnly||busy||!tasks.some(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
   $('attention').replaceChildren();
   for(const n of view.attention||[]){
     const card=el('div',undefined,'card warning');
@@ -166,6 +172,7 @@ function renderDetail(){
   if(!view.job?.running&&['calling','provider_uncertain'].includes(d.runner?.status))
     box.append(button('检查中断后申请重发',()=>decision({action:'resend',task:selected},'允许一次新的、计数的请求',
       '先确认旧运行已停止。前次请求可能已被服务处理；此操作不会重放已执行的工具。','写明检查情况和重发原因')));
+  if(readOnly)for(const b of box.querySelectorAll('button'))if(!b.classList.contains('file'))b.disabled=true;
 }
 function renderRequests(busy){
   const box=$('requests');box.replaceChildren();
@@ -181,10 +188,11 @@ function renderRequests(busy){
       card.append(button('拒绝',()=>decision({action:'deny',...bound},'拒绝这项操作',JSON.stringify(r,null,2),'写明决定依据'),'danger'));
     }else card.append(button('释放并执行已批准操作',()=>decision({action:'release',...bound},'执行已批准的精确操作',
       JSON.stringify(r,null,2),'确认你已核对目标、参数和版本'),'danger'));
-    for(const b of card.querySelectorAll('button'))b.disabled=busy;box.append(card);
+    for(const b of card.querySelectorAll('button'))b.disabled=readOnly||busy;box.append(card);
   }
 }
 function decision(payload,title,body,label){
+  if(readOnly)throw Error('当前仅查看与导出；任务决定已停用。');
   pendingDecision=payload;$('decision-title').textContent=title;$('decision-body').textContent=body;
   const context=$('decision-context');context.replaceChildren();
   const record=$('decision-record');record.hidden=payload.action==='answer';record.open=true;
@@ -202,6 +210,7 @@ function decision(payload,title,body,label){
   $('decision-label').firstChild.textContent=label;$('decision-text').value='';$('decision-text').required=true;$('decision').showModal();
 }
 async function action(payload){
+  if(readOnly&&payload.action!=='export')throw Error('当前仅查看与导出；任务操作已停用。');
   await api('/api/action',{id:current,...(scenario?{case:scenario}:{}),...payload});await refresh();
 }
 function renderChat(){
@@ -216,7 +225,8 @@ function renderChat(){
   const chat=(view.conversations||[]).find(c=>c.conversation.id===select.value);
   for(const m of chat?.conversation.members||[])if(m.kind==='agent')$('assignee').append(new Option(m.id,m.id));
   if([...$('assignee').options].some(o=>o.value===old))$('assignee').value=old;
-  $('chat-form').hidden=view.meta.mode==='mid_test';$('task-form').hidden=view.meta.mode==='mid_test';
+  $('message-form').hidden=readOnly;
+  $('chat-form').hidden=readOnly||view.meta.mode==='mid_test';$('task-form').hidden=readOnly||view.meta.mode==='mid_test';
 }
 function renderFeed(){
   $('feed').replaceChildren();
@@ -246,7 +256,7 @@ $('intake-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
 $('mode').onchange=()=>{$('goal-label').hidden=$('mode').value!=='text';$('upload-help').textContent=$('mode').value==='role_files'?
   '同时选择 README.md、01_role_initialization.md、02_task.md，或它们的 ZIP。原文与角色保持不变。':($('mode').value==='mid_test'?
   '仅接受已支持的原中期 ZIP；三个场景分别保留原角色与连续两题规则。':'附件限 UTF-8 MD/TXT。创建不调用模型。');};
-$('new-session').onclick=()=>{current=null;view=null;sessionStorage.removeItem('agent-lab-scene');$('intake-form').reset();$('mode').onchange();$('intake').hidden=false;$('workspace').hidden=true;};
+$('new-session').onclick=()=>{if(readOnly)return;current=null;view=null;sessionStorage.removeItem('agent-lab-scene');$('intake-form').reset();$('mode').onchange();$('intake').hidden=false;$('workspace').hidden=true;};
 $('refresh').onclick=()=>guard(refresh);
 $('advance').onclick=()=>guard(async()=>{const root=view.tasks.find(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
   if(!root)throw Error('当前没有活动主任务');await action({action:'advance',task:root.task.id});});
