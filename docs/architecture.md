@@ -33,7 +33,7 @@ The detailed sections below retain the staged implementation history.
 
 ## Implemented boundary
 
-The standard-library Python package `agent_lab` owns local SQLite-backed workflow state, a controlled text-file broker, scoped candidate experience memory, explicit DeepSeek/HKGAI adapters, a model-facing tool gateway, an opt-in Docker Python executor, and a cooperative multi-agent scheduler. Its public API is called by a trusted local application. A bounded runner executes one assigned task; the scheduler advances eligible delegated tasks across configured roles. The native UI and the loopback-only browser service call the same trusted backend. The browser serves one local operator; remote authenticated user sessions are not implemented. Bounded live delegation and delivery traces exist; general long-task planning/negotiation and complete mid-test delivery remain unestablished. The [README](../README.md#status) and [report](final-report.md) retain current observations and failures. Actual Python execution requires the explicit Docker backend; there is no host-code fallback. Opening the database or raw workspace paths directly bypasses application checks; protect them using normal operating-system access controls. Tests use temporary directories and demos use fresh ignored run directories.
+The standard-library Python package `agent_lab` owns local SQLite-backed workflow state, a controlled text-file broker, scoped candidate experience memory, explicit DeepSeek/HKGAI adapters, a model-facing tool gateway, an opt-in Docker Python executor, and a cooperative multi-agent scheduler. Its public API is called by a trusted local application. A bounded runner executes one assigned task; the scheduler advances eligible delegated tasks across configured roles. The native UI and the loopback-only browser service call the same trusted backend. The browser serves one local operator; remote authenticated user sessions are not implemented. Bounded live delegation and delivery traces exist. The known six-task development reached 6/6 with external review/repair and 4/6 in a separate stricter round; general long-task planning/negotiation and final-test performance remain unestablished. The [README](../README.md#status) and [report](final-report.md) retain current observations and failures. Actual Python execution requires the explicit Docker backend; there is no host-code fallback. Opening the database or raw workspace paths directly bypasses application checks; protect them using normal operating-system access controls. Tests use temporary directories and demos use fresh ignored run directories.
 
 The tool gateway keeps identity, transition authority, and completion validation outside model-controlled arguments. Never expose `register_actor`, `respond`, or arbitrary passing `checks` as tools a model can call to impersonate a user or certify its own result.
 
@@ -63,6 +63,17 @@ Approval is bound to the canonical JSON representation of an exact action, inclu
 At-most-once release does not guarantee exactly-once effects. A process may crash after consuming approval and before or after the external action. Do not replay the effect automatically: reconcile the external state and obtain a new applicable approval when needed. Similarly, cancellation cannot undo an already released/in-flight effect. Future tools need idempotency or explicit reconciliation.
 
 ## Operator input and local trial scope
+
+The lightweight browser is another client of the same backend. Original-role
+and canonical imports preserve their source contracts; ordinary goals use the
+configured default team. HTTP is IPv4 loopback only, with a process access key,
+same-origin/CSRF checks and one server lock per scene root. This web access key
+is distinct from the course model credential and a separately scoped runtime
+Git credential. Files and summaries use safe DOM text rather than executing
+generated HTML, JavaScript or Python. A service authentication failure stays a
+failed recorded attempt with unknown usage, not a successful zero-token result.
+Viewing and exporting saved records do not issue model requests or change their
+acceptance. [Full-process evidence](final-report.md#31-submission-closeout-and-full-process-evidence-10-december)
 
 Ordinary file intake and direct terminal entry use the same goal-import path:
 validate bounded UTF-8 text and attachments, preserve the supplied goal as task

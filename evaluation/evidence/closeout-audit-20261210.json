@@ -1,0 +1,462 @@
+{
+  "date": "2026-12-10",
+  "classification": "Documentation/evidence closeout and offline reproduction; not an official test, independent human acceptance or final submission",
+  "checked_runtime_revision": "89c1f0077e8a413708eb47fe173bf3a90a59cea0",
+  "new_generation_requests": 0,
+  "product_features_added": false,
+  "instructor_sources": {
+    "date": "2026-12-10",
+    "announcementsUrl": "https://canvas.ust.hk/courses/73253/announcements",
+    "announcementCount": 7,
+    "announcementIds": [
+      "659506",
+      "659125",
+      "659120",
+      "658936",
+      "657348",
+      "651390",
+      "648693"
+    ],
+    "assignmentsUrl": "https://canvas.ust.hk/courses/73253/assignments",
+    "visibleAssignmentIds": [
+      "463473",
+      "460875",
+      "455819"
+    ],
+    "finalProjectAssignmentVisible": false,
+    "specUrl": "https://canvas.ust.hk/courses/73253/announcements/648693",
+    "deadlineSourceUrl": "https://canvas.ust.hk/courses/73253/announcements/659120",
+    "deadline": "December 19",
+    "cutoffTimeStated": false,
+    "scopeLimit": "Only the visible announcements and assignments lists plus these two original notices were inspected; not all course Files or Modules.",
+    "original_spec_receipt_sha256": "a87b072122166b3788fb48b10870dfead8c098b13e7358ed193fd031c01fd2b5",
+    "replacement_notice_receipt_sha256": "f6474350bfcf6c8e6a03b158e83d8eee53de31def3ebfa274407b09b2cd8f727"
+  },
+  "provider_availability": {
+    "checked_at_hong_kong": "2026-12-10T12:03:19.618826+08:00",
+    "path": "/v1/models",
+    "http_status": 401,
+    "model_listing_attempts": 1,
+    "generation_attempts": 0,
+    "receipt_sha256": "77d79c6575eb1404e913b98a991a48605bd9ab9ed961ea9dc0bf767b47a69136",
+    "interpretation": "Current configured course credential was rejected; no HKGAI-wide outage diagnosis or recovery claim."
+  },
+  "clean_extracted_source": {
+    "source_revision": "89c1f0077e8a413708eb47fe173bf3a90a59cea0",
+    "archive_sha256": "655967254e82fb45cc93b9ef9a0232d34835a4cc45dc0f760ea6b7aba6412c99",
+    "setup_commands_passed": 16,
+    "setup_commands_failed": 0,
+    "python": "3.14.7",
+    "package_free_venv": true,
+    "suite_discovered": 1059,
+    "suite_passed": 1017,
+    "suite_skipped": 42,
+    "suite_failures": 0,
+    "suite_errors": 0,
+    "suite_seconds": 106.4,
+    "actual_container_checks": "Explicitly skipped in this run; earlier configured evidence stays separate",
+    "textual_checks": "Explicitly skipped in this run",
+    "parent_git_identity_refused": true,
+    "summary_sha256": "0bcf24fdf79fb3a4996175d33ea0d066a208da3aa26faa2c5eeafdf10d4bc0cf",
+    "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stderr_sha256": "a33825dc0c789113ddbec2be985cfe83858c5cbbc86db676354a2697d1f72f83",
+    "model_generation_calls": 0
+  },
+  "browser_readability_followup": {
+    "reviewed_revision": "683ae24bf1ad5228769c6559f6fae9a58d8f8b3b",
+    "merged_revision": "89c1f0077e8a413708eb47fe173bf3a90a59cea0",
+    "source_trees_matched": true,
+    "required_ci_checks_passed": 3,
+    "preserved_completed_scene_requests": 16,
+    "preserved_failed_scene_requests": 1,
+    "new_synthetic_scene_requests": 0,
+    "new_generation_requests": 0,
+    "safe_render_injected_scripts": 0,
+    "safe_render_injected_images": 0,
+    "formatting_stress_check": {
+      "reviewed_initial_regex": {
+        "passed": false,
+        "stopped_at_seconds": 2,
+        "reason": "Bounded local regex stress check exceeded timeout"
+      },
+      "corrected_nonoverlapping_regex": {
+        "passed": true,
+        "seconds": 0.0010121669999999998,
+        "inputCharacters": 20005
+      }
+    }
+  },
+  "contribution_captures": {
+    "count": 4,
+    "all_hashes_and_sizes_match": true,
+    "captured_date": "2026-11-20",
+    "manifest_sha256": "38e925af76c26b27b9d57ec0c9f4f1bcea7064658730f7d2b99f04b0f606dfb0",
+    "final_member_statements_confirmed": false,
+    "hours_or_grades_inferred": false,
+    "embedded_in_report": true
+  },
+  "published_programming_artifacts": {
+    "count": 7,
+    "all_hashes_match": true
+  },
+  "preservation": {
+    "original_classroom_source_files_verified": 3,
+    "personal_presentation_files_unchanged": 9,
+    "original_classroom_pointer_unchanged": true,
+    "earlier_outcomes_replaced": false
+  },
+  "requirement_evidence": [
+    {
+      "id": "R01",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/development-summary.json",
+        "evaluation/evidence/local-browser-20261208.json"
+      ],
+      "remaining_limit": "Actual human records and labelled AI exercises remain distinct; final interaction rules await the instructor."
+    },
+    {
+      "id": "R02",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/finalization-development-20261202.json",
+        "evaluation/evidence/known-six-first-proposal-20261125.json"
+      ],
+      "remaining_limit": "General planning/role-negotiation reliability and final-task accuracy are unestablished."
+    },
+    {
+      "id": "R03",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/development-summary.json",
+        "evaluation/evidence/runtime-github-proof-20261204.json"
+      ],
+      "remaining_limit": "Critical decisions remain exact-action approvals followed by separate release; final intervention rules are unknown."
+    },
+    {
+      "id": "R04",
+      "evidence_level": "mechanism_exercised_improvement_unproven",
+      "paths": [
+        "evaluation/evidence/finalization-development-20261202.json"
+      ],
+      "remaining_limit": "ON and OFF each completed 4/4 simple probes; ON 18 calls versus OFF 12 does not establish improvement."
+    },
+    {
+      "id": "R05",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/d04-setup-reproduction.json",
+        "evaluation/evidence/local-browser-20261208.json"
+      ],
+      "remaining_limit": "Latest clean-core skips do not count as actual-container checks; POSIX/Linux/macOS support boundary remains."
+    },
+    {
+      "id": "R06",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/development-summary.json"
+      ],
+      "remaining_limit": "Saved search/retrieval evidence does not guarantee relevance or current service availability."
+    },
+    {
+      "id": "R07",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/development-summary.json"
+      ],
+      "remaining_limit": "Private ownership, exact versions and critical deletion decisions remain enforced."
+    },
+    {
+      "id": "R08",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/finalization-development-20261202.json"
+      ],
+      "remaining_limit": "Independent cases validate specific outputs, not arbitrary generated-code correctness."
+    },
+    {
+      "id": "R09",
+      "evidence_level": "bounded_live_and_engineering",
+      "paths": [
+        "evaluation/evidence/runtime-github-proof-20261204.json"
+      ],
+      "remaining_limit": "The five-call, one-push proof is retained; another runtime push needs an unexpired separately authorized credential."
+    },
+    {
+      "id": "R10",
+      "evidence_level": "documented_and_checked",
+      "paths": [
+        "docs/requirements.md",
+        "evaluation/evidence/known-six-assisted-20261124.json"
+      ],
+      "remaining_limit": "MD/TXT with only the original securities Task2 HTML exception; no universal proprietary-format ingestion claim."
+    },
+    {
+      "id": "R11",
+      "evidence_level": "bounded_browser_and_engineering",
+      "paths": [
+        "evaluation/evidence/local-browser-20261208.json",
+        "evaluation/evidence/browser-source-failure-20261209.json"
+      ],
+      "remaining_limit": "Minimal local interface; AI browser review is not independent human acceptance or extra instructor credit."
+    },
+    {
+      "id": "R12",
+      "evidence_level": "live_history_current_authentication_blocked",
+      "paths": [
+        "agent_lab/hkgai.py",
+        "evaluation/evidence/browser-source-failure-20261209.json"
+      ],
+      "remaining_limit": "Current course credential received HTTP401; no alternative provider or credential was silently substituted."
+    },
+    {
+      "id": "R13",
+      "evidence_level": "implemented_recording_and_export",
+      "paths": [
+        "evaluation/evidence/readable-delivery-20261206.json"
+      ],
+      "remaining_limit": "Root/subtask denominators, failures, waits and unknown usage are distinct; official final metrics remain pending."
+    },
+    {
+      "id": "R14",
+      "evidence_level": "instructor_final_protocol_pending",
+      "paths": [
+        "evaluation/evidence/known-six-first-proposal-20261125.json",
+        "evaluation/evidence/classroom-result-20261125.json"
+      ],
+      "remaining_limit": "Known-six development and classroom presentation do not substitute for the issued final evaluation."
+    },
+    {
+      "id": "R15",
+      "evidence_level": "historical_captures_verified_member_confirmation_pending",
+      "paths": [
+        "docs/contributions/manifest.json"
+      ],
+      "remaining_limit": "All four capture hashes match; genuine final member statements and significant-contribution judgment are not fabricated."
+    },
+    {
+      "id": "R16",
+      "evidence_level": "documented_source_alignment",
+      "paths": [
+        "docs/architecture.md"
+      ],
+      "remaining_limit": "Documentation-only closeout must remain byte-identical in runtime/configuration/launchers/tests to the checked source."
+    },
+    {
+      "id": "R17",
+      "evidence_level": "report_candidate_final_delivery_pending",
+      "paths": [
+        "docs/final-report.md"
+      ],
+      "remaining_limit": "Presentation delivered per owner; final results, final contribution confirmation and instructor submission receipt remain open."
+    }
+  ],
+  "public_evidence_inventory": [
+    {
+      "path": "evaluation/evidence/browser-source-failure-20261209.json",
+      "bytes": 3246,
+      "sha256": "adf0f1348e666b72d7e5000f09d9d7d208856b4440faaa52255ab704d462bfca"
+    },
+    {
+      "path": "evaluation/evidence/classroom-integration-20261124.json",
+      "bytes": 6855,
+      "sha256": "76fb1deadcd2bd9e6260f666c58a6cae50382505b7a9d066e56846e12a0e243f"
+    },
+    {
+      "path": "evaluation/evidence/classroom-readiness-20261123.json",
+      "bytes": 1655,
+      "sha256": "cec718b468cb6931f0e286d3c77fab1c7f873092284a61ab52402c71669d90f1"
+    },
+    {
+      "path": "evaluation/evidence/classroom-rehearsal-20261124.json",
+      "bytes": 4937,
+      "sha256": "f53d17e88aac1ccb20df8e42ccb5a4fd4ed4fb2b29f6d96bcb5c837b00e3fe93"
+    },
+    {
+      "path": "evaluation/evidence/classroom-result-20261125.json",
+      "bytes": 1299,
+      "sha256": "0a335fff85d51847b93ab9a162a2183225c72f243e3e7b92433ab61989c7bd5c"
+    },
+    {
+      "path": "evaluation/evidence/clean-archive-20261202.json",
+      "bytes": 1480,
+      "sha256": "25a6d1c12087ed16f92777c7bc8fa71ff887f75449991ae1b4b94a5f06c37f4b"
+    },
+    {
+      "path": "evaluation/evidence/clean-archive-20261203.json",
+      "bytes": 13219,
+      "sha256": "9416671df303c52cee4eef8017d1d717df671b6f1955dfcb1167c3d799a6199c"
+    },
+    {
+      "path": "evaluation/evidence/closeout-development-20261206.json",
+      "bytes": 4926,
+      "sha256": "e2595e63895ffb955ae1d4bf1f05182b8717ef8ee643e57361c3ab9d666e7bdf"
+    },
+    {
+      "path": "evaluation/evidence/d04-setup-reproduction.json",
+      "bytes": 12147,
+      "sha256": "7f97abf7a006f33d4184966f76ec6cf56fa6030fdc47c4b8eaaed285ec72fd92"
+    },
+    {
+      "path": "evaluation/evidence/development-summary.json",
+      "bytes": 101789,
+      "sha256": "03381177e15871344f492dd62d39e56e00c2298dab9a8de8fa5166d5400edfa4"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/README.md",
+      "bytes": 1826,
+      "sha256": "359cd0a3b3517a19717414b738d7a8240076cc49de0ca1707967e182b665fe0a"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/allocation-readme.md",
+      "bytes": 2168,
+      "sha256": "7277280b2f5d10115e1bf673d35c8f4aaef2b781bc1b55be5345533befec87bb"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/allocation-solution.txt",
+      "bytes": 4392,
+      "sha256": "f5c5cae63e62efeffbafe84fa5b1e16cd5756ac6f59a6169b411e7c794903a67"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/container-check.txt",
+      "bytes": 842,
+      "sha256": "bbfc61c03bdc1e64b04a5e17a138c0b0f7ef4ef3f6af7d837cd1be48a6c788f0"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/independent-cases.json",
+      "bytes": 57623,
+      "sha256": "069295b08383e137b20be8100ad518fe23fff39c6286f153fcbcbb0203895353"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/intervals-readme.md",
+      "bytes": 3324,
+      "sha256": "c11fa6e877aacb4308d7088190e3b1822b6e312dac79268ed5af93eea222e6ae"
+    },
+    {
+      "path": "evaluation/evidence/finalization-20261202/intervals-solution.txt",
+      "bytes": 4366,
+      "sha256": "da1949421cf740369b26ae13ac22d27a99bff41d84de8e35a5a0ea2a4afd523a"
+    },
+    {
+      "path": "evaluation/evidence/finalization-development-20261202.json",
+      "bytes": 49837,
+      "sha256": "7659bdaf96d8c5ab1511677339924a2e2cc64811501205414fee72665ff4e138"
+    },
+    {
+      "path": "evaluation/evidence/finalization-engineering-20261203.json",
+      "bytes": 2915,
+      "sha256": "2c20312e7d2c0a815a8b00d1e198af8f6a2d35aa8741b017b855c81e4914432e"
+    },
+    {
+      "path": "evaluation/evidence/finalization-stability-20261202.json",
+      "bytes": 990,
+      "sha256": "65f6dd1239214f8b404e4bb59091de600758e86c01ba7f61b6d2cdde70130078"
+    },
+    {
+      "path": "evaluation/evidence/known-six-assisted-20261124.json",
+      "bytes": 8382,
+      "sha256": "eb503bc7a9293511974d8ecb1e958baa053f991abfd72a48726f12aa5855cfcc"
+    },
+    {
+      "path": "evaluation/evidence/known-six-first-proposal-20261125.json",
+      "bytes": 17394,
+      "sha256": "61ba4b9d7f9c25b4bd83fb9bf450143a9be5a02a75d83380877a741ded2ea870"
+    },
+    {
+      "path": "evaluation/evidence/local-browser-20261208.json",
+      "bytes": 2908,
+      "sha256": "801255961238d37c909ca66d7294cf4a35edbb9bac9dae29e3a3aba92286085e"
+    },
+    {
+      "path": "evaluation/evidence/mid-test-six-20261123.json",
+      "bytes": 12359,
+      "sha256": "e428ebbd4b31dec1b3b163c82fceb9cd6a261af25b84afc601e9c9c1bf39b94e"
+    },
+    {
+      "path": "evaluation/evidence/numerical-team-development-20261203.json",
+      "bytes": 5472,
+      "sha256": "96a2dffea43916835144b2c649b2d25d35f2aac99a19aeafdd94c9846f2615bf"
+    },
+    {
+      "path": "evaluation/evidence/operator-input-20261206.json",
+      "bytes": 3841,
+      "sha256": "af660b8d8820f9b9047a204c7766a2f0929e1dd65b68fbabf5fdf31ab16a6056"
+    },
+    {
+      "path": "evaluation/evidence/overnight-rehearsal-20261124.json",
+      "bytes": 4325,
+      "sha256": "393e7ac9d1d7d3021d4e2d10b0878f4040c6018f1efe5690094d3785705a0a7f"
+    },
+    {
+      "path": "evaluation/evidence/presentation-attendance-20261124.json",
+      "bytes": 826,
+      "sha256": "a45c3e154d0fd213c2107e8401cc6cdf0d5ea409b83b826d72e32017f489876b"
+    },
+    {
+      "path": "evaluation/evidence/presentation-script-20261124.json",
+      "bytes": 2391,
+      "sha256": "b5b8ff020b52060ba00c12084572be233982551698a9285136da200d5d53ed7f"
+    },
+    {
+      "path": "evaluation/evidence/presentation-script-20261125.json",
+      "bytes": 3682,
+      "sha256": "ad7a46e4607b2b292a14e1a7adc010de6cb0b936d96b5a3688db661438d46b86"
+    },
+    {
+      "path": "evaluation/evidence/presentation-technical-20261125.json",
+      "bytes": 7402,
+      "sha256": "7fb29a063de4fa9fc940483363803457d9567a1a7f124b7bf676b3b0aef26b57"
+    },
+    {
+      "path": "evaluation/evidence/presentation-update-20261123.json",
+      "bytes": 2086,
+      "sha256": "00399ccba52641d8b2499ba58ee599735e42da466e762d3966155520b4090426"
+    },
+    {
+      "path": "evaluation/evidence/quality-execution-20261123.json",
+      "bytes": 4127,
+      "sha256": "1b9fcb168ec9babcb43b62d48f06543bca88a66769d6cb1e6c5c8275738b5911"
+    },
+    {
+      "path": "evaluation/evidence/readable-delivery-20261206.json",
+      "bytes": 3769,
+      "sha256": "940b700e9bb25c3bcb4ea1b02b35e9a7006c2ec328cf5e16efc300d03dc6ca25"
+    },
+    {
+      "path": "evaluation/evidence/role-intake-engineering-20261202.json",
+      "bytes": 1322,
+      "sha256": "501f3d52ac25f39f237158132b309c5a42047675796d83a6fb719e865f16ba4b"
+    },
+    {
+      "path": "evaluation/evidence/runtime-github-proof-20261204.json",
+      "bytes": 4978,
+      "sha256": "5eae083193f69ddf84af7f3670ef4e0d7391adbf3c264d40b753a75b04f7ea35"
+    },
+    {
+      "path": "evaluation/evidence/source-release-engineering-20261202.json",
+      "bytes": 1362,
+      "sha256": "ac3fa83a77d505dddf6980124470d3bc367fb31f86900608e935e22043e042c6"
+    }
+  ],
+  "final_gates": {
+    "learning_improvement_established": false,
+    "official_final_protocol_confirmed": false,
+    "official_final_evaluation_completed": false,
+    "exact_cutoff_time_confirmed": false,
+    "final_submission_channel_confirmed": false,
+    "official_submission_performed": false,
+    "member_confirmation_fabricated": false
+  },
+  "documentation_only_source_alignment": {
+    "baseline_revision": "89c1f0077e8a413708eb47fe173bf3a90a59cea0",
+    "runtime_configuration_launcher_test_files_compared": 205,
+    "all_byte_identical": true,
+    "new_product_features": false
+  },
+  "local_document_links": {
+    "markdown_files": 19,
+    "local_targets_and_fragments_checked": 448,
+    "issues": 0,
+    "external_urls_availability_checked": false
+  }
+}
