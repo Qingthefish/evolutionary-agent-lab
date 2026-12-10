@@ -6,7 +6,9 @@ Read the overview below first. [Section 31](#31-submission-closeout-and-full-pro
 maps the full workflow to retained evidence and the required delivery files.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
-binds the public evidence inventory and latest offline reproduction.
+binds the public evidence inventory at the documentation-only PR #117 snapshot.
+[Section 32](#32-failed-child-review-integration-10-december) records the later
+review integration and its own source-bound checks.
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
@@ -51,7 +53,8 @@ records where a lesson came from and whether it was selected again.
 | Configured December 6 operator-input run | 1048/1048, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1006 core checks, with 42 explicit optional skips |
 | December 8 local browser task, AI-operated answers and review | Root and two children completed in 16 requests; 83,951 reported tokens | Small known-value usability test; not independent human acceptance. [Conditions](../evaluation/evidence/local-browser-20261208.json) |
 | December 9 original three-file classroom task through the browser | First request returned HTTP 401; stopped with one unknown-usage attempt, no model response | Current service authentication/access is unresolved. Preserved failure, exact inputs and exports; repaired explanation/control path checked without additional generation. [Failure record](../evaluation/evidence/browser-source-failure-20261209.json) |
-| December 10 clean extracted-source setup, baseline 89c1f00 | 16/16 setup commands; 1017 core checks pass, 42 explicit optional skips, 1059 discovered | Package-free Python 3.14.7, no inherited Git identity, zero model calls; not a new actual-container or live-model result. [Closeout audit](../evaluation/evidence/closeout-audit-20261210.json) |
+| December 10 documentation-only clean setup, baseline 89c1f00 | 16/16 setup commands; 1017 core checks pass, 42 explicit optional skips, 1059 discovered | Package-free Python 3.14.7, no inherited Git identity, zero model calls; not a new actual-container or live-model result. [Closeout audit](../evaluation/evidence/closeout-audit-20261210.json) |
+| December 10 reviewed failed-child integration, runtime 5e17c2b | 1068/1068 configured checks, zero skips; separate clean archive passes 16 setup commands, 1025 core checks with 43 optional skips | Actual configured containers/UI plus package-free reproduction; zero generation calls, no live/official score. [Integration evidence](../evaluation/evidence/failed-child-review-20261210.json) |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -2034,13 +2037,14 @@ private source receipts and original runtime records stay outside the source
 ZIP. A hash binds bytes; it does not authenticate an experiment, prove semantic
 correctness or establish a member's actual work hours.
 
-The current runtime tree at `89c1f00` was extracted from a verified committed
+For the documentation-only PR #117 snapshot, runtime `89c1f00` was extracted from a verified committed
 archive and tested in a new package-free Python 3.14.7 venv. All 16 documented
 setup commands passed. The suite discovered 1059 checks: 1017 passed, 42 optional
 Docker/Textual checks were explicitly skipped, with zero failures/errors. Parent
-Git metadata was refused. This closeout changes documentation/evidence only;
-runtime, configuration, launchers and tests remain byte-identical to that checked
-archive. Later source candidates bind their own exact committed revision.
+Git metadata was refused. That snapshot changes documentation/evidence only;
+its runtime, configuration, launchers and tests are byte-identical to that
+checked archive. The later code integration in section 32 has separate checks
+and supersedes this runtime identity for the latest candidate.
 
 The authenticated original specification and replacement presentation notice
 were reread on December 10. The inspected Canvas lists contained seven course
@@ -2058,3 +2062,47 @@ Actual final member statements still require the members' confirmation. Final
 testing must use the issued source data and operating rules once available,
 retain all outcomes and then be delivered through the instructor's actual
 submission process. This candidate has not been submitted officially.
+
+## 32. Failed-child review integration, 10 December
+
+The closeout review incorporated HelloWorld2333666's existing [PR #116](https://github.com/Qingthefish/evolutionary-agent-lab/pull/116),
+reviewed at `07e4087e70ca318bfbcf1565838546b09f381b3a`. The contributor reports
+Claude Code assistance. The owner-requested Codex integration preserves those
+commits; it is assisted engineering review, not independent human acceptance.
+No real task was resumed and no new HKGAI generation was attempted.
+
+CLI, native and browser completion review now share the existing exact-ID
+failed-child waiver rule. Plain acceptance refuses unresolved failed children;
+a separate explicit waiver must name precisely the currently disclosed failures.
+Human-facing review also lists files written but not offered by failed children.
+This grants no file access and adds no model-prompt hint. A waiver leaves the
+child failed in the task record and completion denominator. Issued strict
+benchmark rules can still prohibit waivers altogether.
+
+An independent scripted runner exposed a boundary missed by the original seven
+checks: with optional budget display disabled, the proposal omitted failed-child
+IDs and even an explicit waiver could not be accepted. Revision
+`5e17c2ba61588b95214e06e74cc35b38d0b981dd` always records those IDs independently
+of that display setting. Two added runner checks cover the complete proposal,
+explicit review, unchanged child-failure metrics and private child filenames
+staying out of model turns even after a rejection and new proposal.
+
+All nine focused checks passed. The configured full suite passed **1068/1068,
+zero skips**, including actual restricted containers and optional native UI.
+A separately verified committed archive of that revision was extracted into a
+new directory and checked with package-free Python 3.14.7: **16/16 setup commands,
+1025 core checks passed, 43 optional Docker/Textual skips**, no errors/failures.
+The clean source refused parent Git metadata. Scripted models make these
+engineering checks, not live-model performance evidence.
+
+The [integration JSON](../evaluation/evidence/failed-child-review-20261210.json)
+retains the negative control, exact source/archive identity, raw-log hashes,
+skip reasons and preservation checks. Later delivery documentation is checked
+against the tested runtime bytes; the final ZIP manifest binds its own committed
+revision. The earlier section 31 inventory remains a dated snapshot and is not
+rewritten to imply those code changes were already tested there.
+
+Course access, the final issued evaluation protocol and actual final member
+confirmations remain open. The required delivery remains source/history,
+architecture, performance/failure report and contribution evidence; this update
+adds no new course deliverable and performs no official submission.

@@ -24,8 +24,10 @@ with its artifacts retained.
 """
 
 import json
+import sqlite3
 
 from . import budget
+from .core import WorkflowError
 from .recovery import links
 
 COMPLETION_TOOLS = frozenset({"submit_for_verification", "report_blocker"})
@@ -187,3 +189,81 @@ def unreplaced_failed_subtasks(workflow, task):
 def submission_refusal(workflow, task):
     """Kept for callers of the earlier protocol: failed subtasks are now disclosed, never a refusal."""
     return None
+
+
+def failed_subtask_unoffered_files(workflow, task):
+    """Paths an unreplaced failed subtask wrote itself but never offered to this task, as {child: [paths]}.
+
+    Proposed 2026-12-09: a failed child's unoffered files stay private to it (the parent model never sees them),
+    but the human reviewer was not told they existed. This is reviewer-only disclosure from the broker's own
+    write and offer records; it grants no access and is never put into a model prompt.
+    """
+    out = {}
+    for child in unreplaced_failed_subtasks(workflow, task):
+        if child["state"] != "failed":
+            continue
+        current = {}
+        for kind, detail in workflow.db.execute(
+                "SELECT kind,detail FROM events WHERE task=? AND kind IN ('file_created','file_updated','file_deleted',"
+                "'artifact_received','task_input_provided','sandbox_artifact_imported') ORDER BY sequence",
+                (child["id"],)):
+            detail = json.loads(detail)
+            if not isinstance(detail.get("path"), str):
+                continue
+            if kind == "file_deleted":
+                current.pop(detail["path"], None)
+            elif kind in {"artifact_received", "task_input_provided"}:
+                current.pop(detail["path"], None)  # Given to the child, not its own work; an edit re-adds it.
+            else:
+                current[detail["path"]] = detail.get("sha256")
+        try:
+            offered = {(row["path"], row["sha256"]) for row in workflow.db.execute(
+                "SELECT l.path,a.sha256 FROM artifacts a JOIN artifact_labels l ON l.artifact=a.id "
+                "WHERE a.source_task=? AND a.target_task=?", (child["id"], task))}
+        except sqlite3.OperationalError:  # No file broker tables: nothing was ever offered.
+            offered = set()
+        paths = sorted(path for path, digest in current.items() if (path, digest) not in offered)
+        if paths:
+            out[child["id"]] = paths[:50]
+    return out
+
+
+def accepted_review_check(workflow, task_id, human, runner, feedback, waive_failed_subtasks=(),
+                          how="name each with --waive-failed-subtask", record_empty=True):
+    """The verifier a trusted acceptance passes to finish_task; shared by the CLI, control center and browser.
+
+    Moved here 2026-12-10 from official_live.review_proposal so every review surface applies the same rule:
+    accepting a proposal waives a failed subtask only when the reviewer names exactly the disclosed ones.
+    """
+    def reviewed_checks():
+        state = runner.status()
+        if state["runner_state"] != "awaiting_verification":
+            raise WorkflowError("No current proposal is awaiting review")
+        proposal = workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
+                                       "ORDER BY sequence DESC LIMIT 1", (task_id,)).fetchone()
+        disclosed = (json.loads(proposal["detail"]).get("unreplaced_failed_subtasks") or []) if proposal else []
+        current = unreplaced_failed_subtasks(workflow, task_id)
+        if {child["id"] for child in current} != {child["id"] for child in disclosed}:
+            raise WorkflowError("Failed subtasks changed after the proposal; reject and obtain a new proposal")
+        if set(waive_failed_subtasks) != {child["id"] for child in disclosed}:
+            raise WorkflowError("Acceptance requires explicit failed-subtask waivers matching the disclosed proposal; "
+                                "inspect the failures and " + how)
+        workflow._event(task_id, human, "human_review_recorded", {
+            "decision": "accepted", "feedback": feedback, "proposal_attempt": state["protocol_attempts"],
+            # The CLI always recorded this list; the control center's record is unchanged unless it waives.
+            **({"waive_failed_subtasks": list(waive_failed_subtasks)} if waive_failed_subtasks or record_empty else {}),
+        })
+        for child in disclosed:
+            workflow._event(task_id, human, "failed_subtask_waived",
+                            {"child": child["id"], "basis": "explicitly named in the accepted review"})
+        return {"human_review_accepted": True}
+    return reviewed_checks
+
+
+def waiver_list(value):
+    """Validate reviewer-supplied failed-subtask waiver IDs (distinct non-empty strings)."""
+    if (not isinstance(value, (list, tuple)) or len(value) > 64
+            or any(not isinstance(child, str) or not child or len(child) > 128 for child in value)
+            or len(set(value)) != len(value)):
+        raise WorkflowError("Use distinct explicit failed-subtask waiver IDs only with an acceptance")
+    return tuple(value)

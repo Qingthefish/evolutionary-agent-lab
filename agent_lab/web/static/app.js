@@ -121,6 +121,14 @@ function renderDetail(){
   if(d.runner?.status==='awaiting_verification'&&d.task.state==='running'){
     box.append(button('检查通过',()=>decision({action:'review',task:selected,accept:true,confirmation:d.confirmation},'确认当前提交通过',
       JSON.stringify({task:d.task,files:d.files},null,2),'写明具体检查依据')));
+    const proposal=[...(d.events||[])].reverse().find(e=>e.kind==='completion_proposed')?.detail||{};
+    const failed=(proposal.unreplaced_failed_subtasks||[]).map(c=>c.id);
+    if(failed.length){
+      const unoffered=proposal.failed_subtask_unoffered_files||{};
+      box.append(el('p','这次提交带有未替换的失败子任务：'+failed.join('，')+'。“检查通过”会被拒绝；确认可以接受时请用“豁免失败子任务并通过”。','muted'));
+      box.append(button('豁免失败子任务并通过',()=>decision({action:'review',task:selected,accept:true,waive_failed_subtasks:failed,confirmation:d.confirmation},
+        '豁免以下失败子任务并确认通过',JSON.stringify({failed_subtasks:proposal.unreplaced_failed_subtasks,unoffered_files:unoffered},null,2),'写明为什么可以接受这些失败')));
+    }
     box.append(button('退回修改',()=>decision({action:'review',task:selected,accept:false,confirmation:d.confirmation},'退回当前提交',
       d.task.title,'写明需要修改的内容')));
   }

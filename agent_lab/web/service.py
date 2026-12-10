@@ -90,6 +90,12 @@ def snapshot(state, human):
                                      for chat in q.conversations(human)]}
 
 
+def waivers(data):
+    """Failed-subtask waivers the reviewer explicitly confirmed in the browser (2026-12-10); empty by default."""
+    from ..completion import waiver_list
+    return list(waiver_list(data.get('waive_failed_subtasks',[])))
+
+
 class BrowserService:
     def __init__(self, root, config, *, attempts=256, seconds=14400, operator_note=''):
         self.root=Path(root).resolve();self.root.mkdir(parents=True,mode=0o700,exist_ok=True)
@@ -297,7 +303,8 @@ class BrowserService:
                 if task and task not in {r['id'] for r in WorkflowQueries(session.workflow).tasks(human)}:
                     raise WorkflowError('Unknown task')
                 if action=='advance':return run_to_boundary(scheduler)
-                if action=='review':return review_proposal(scheduler,task,'accept' if data.get('accept') is True else 'reject',text)
+                if action=='review':return review_proposal(scheduler,task,'accept' if data.get('accept') is True else 'reject',text,
+                                                           waive_failed_subtasks=waivers(data))
                 if action=='answer':return session.workflow.respond(request,human,answer=text)
                 if action in {'approve','deny'}:return session.workflow.respond(request,human,approve=action=='approve')
                 if action=='release':
@@ -308,7 +315,8 @@ class BrowserService:
                 raise WorkflowError('Original scenario roles and task order cannot be replaced')
         with self.center(directory,meta) as center:
             if action=='advance':return center.advance(task)
-            if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text)
+            if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text,
+                                                     waive_failed_subtasks=waivers(data),how='use 豁免失败子任务并通过')
             if action=='answer':return center.answer(request,text)
             if action in {'approve','deny'}:return center.decide(request,action=='approve')
             if action=='release':return center.release(request)

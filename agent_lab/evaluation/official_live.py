@@ -246,6 +246,9 @@ def _review_boundaries(scheduler):
                     missing = json.loads(proposal["detail"]).get("mentioned_files_missing") if proposal else None
                     if missing:  # Disclosed for the review (2026-11-29); never decides it.
                         need["mentioned_files_missing"] = missing
+                    unoffered = json.loads(proposal["detail"]).get("failed_subtask_unoffered_files") if proposal else None
+                    if unoffered:  # Reviewer-only disclosure (2026-12-09); never decides it.
+                        need["failed_subtask_unoffered_files"] = unoffered
                     if failed:
                         need["unreplaced_failed_subtasks"] = failed
                         need["required_failed_subtask_waivers"] = [child["id"] for child in failed]
@@ -354,30 +357,8 @@ def review_proposal(scheduler, task_id, decision, feedback, *, waive_failed_subt
         return
     workflow = scheduler.workflow
     task = workflow.task(task_id, scheduler.human)
-
-    def reviewed_checks():
-        state = runner.status()
-        if state["runner_state"] != "awaiting_verification":
-            raise WorkflowError("No current proposal is awaiting review")
-        proposal = workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
-                                       "ORDER BY sequence DESC LIMIT 1", (task_id,)).fetchone()
-        disclosed = (json.loads(proposal["detail"]).get("unreplaced_failed_subtasks") or []) if proposal else []
-        from ..completion import unreplaced_failed_subtasks
-        current = unreplaced_failed_subtasks(workflow, task_id)
-        if {child["id"] for child in current} != {child["id"] for child in disclosed}:
-            raise WorkflowError("Failed subtasks changed after the proposal; reject and obtain a new proposal")
-        if set(waive_failed_subtasks) != {child["id"] for child in disclosed}:
-            raise WorkflowError("Acceptance requires explicit failed-subtask waivers matching the disclosed proposal; "
-                                "inspect the failures and name each with --waive-failed-subtask")
-        workflow._event(task_id, scheduler.human, "human_review_recorded", {
-            "decision": "accepted", "feedback": feedback, "proposal_attempt": state["protocol_attempts"],
-            "waive_failed_subtasks": list(waive_failed_subtasks),
-        })
-        for child in disclosed:
-            workflow._event(task_id, scheduler.human, "failed_subtask_waived",
-                            {"child": child["id"], "basis": "explicitly named in the accepted review"})
-        return {"human_review_accepted": True}
-
+    from ..completion import accepted_review_check
+    reviewed_checks = accepted_review_check(workflow, task_id, scheduler.human, runner, feedback, waive_failed_subtasks)
     workflow.finish_task(task_id, task["assignee"], verifier=reviewed_checks)
 
 

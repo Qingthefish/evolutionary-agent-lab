@@ -216,7 +216,9 @@ class ControlCenter:
             row = b.workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
                                         "ORDER BY sequence DESC LIMIT 1", (task,)).fetchone()
             detail = json.loads(row["detail"]) if row else {}
-            return {"mentioned_files_missing": detail.get("mentioned_files_missing") or []}
+            return {"mentioned_files_missing": detail.get("mentioned_files_missing") or [],
+                    "unreplaced_failed_subtasks": detail.get("unreplaced_failed_subtasks") or [],
+                    "failed_subtask_unoffered_files": detail.get("failed_subtask_unoffered_files") or {}}
         return self.call(collect)
 
     def document_checks(self, task):
@@ -420,10 +422,18 @@ class ControlCenter:
             return scheduler.run()
         return self._action(f"Advanced scheduler for {task[:8]}", run)
 
-    def review(self, task, *, accept, feedback):
-        """Trusted human review of a proposal awaiting independent verification."""
+    def review(self, task, *, accept, feedback, waive_failed_subtasks=(), how="type 'accept waive' to waive them"):
+        """Trusted human review of a proposal awaiting independent verification.
+
+        2026-12-10: an acceptance may waive failed subtasks only by naming exactly those disclosed with the
+        proposal (the same rule as official_live --waive-failed-subtask); before, it could never succeed.
+        """
         if type(accept) is not bool or not isinstance(feedback, str) or len(feedback) > 4096:
             raise ControllerError("Provide a review decision and feedback of at most 4096 characters")
+        from ..completion import accepted_review_check, waiver_list
+        waive_failed_subtasks = waiver_list(waive_failed_subtasks)
+        if waive_failed_subtasks and not accept:
+            raise ControllerError("Use distinct explicit failed-subtask waiver IDs only with an acceptance")
         def run(b):
             require_human(b.queries, b.human)
             task_record = b.workflow.task(task, b.human)
@@ -437,16 +447,8 @@ class ControlCenter:
                 raise ControllerError("No proposal from this task is awaiting review")
             if accept:
                 assignee = task_record["assignee"]
-                def reviewed_checks():
-                    state = runner.status()
-                    if state["runner_state"] != "awaiting_verification":
-                        raise ControllerError("No proposal from this task is awaiting review")
-                    # This event commits with task success, or both roll back.
-                    b.workflow._event(task, b.human, "human_review_recorded", {
-                        "decision": "accepted", "feedback": feedback,
-                        "proposal_attempt": state["protocol_attempts"],
-                    })
-                    return {"human_review_accepted": True}
+                reviewed_checks = accepted_review_check(b.workflow, task, b.human, runner, feedback,
+                                                        waive_failed_subtasks, how, record_empty=False)
                 b.workflow.finish_task(task, assignee, verifier=reviewed_checks)
                 if b.services is not None and b.services.memory is not None:
                     b.services.memory.observe_terminal(task, assignee)
