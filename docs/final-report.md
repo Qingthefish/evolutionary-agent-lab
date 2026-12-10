@@ -2106,3 +2106,41 @@ Course access, the final issued evaluation protocol and actual final member
 confirmations remain open. The required delivery remains source/history,
 architecture, performance/failure report and contribution evidence; this update
 adds no new course deliverable and performs no official submission.
+
+## 33. Human-operated browser walkthrough, 10 December
+
+Normal operation uses the browser and the course HKGAI/DeepSeek runtime; Codex is
+not required to interpret menus or relay answers. The human supplies the task,
+answers genuine questions, decides critical actions and inspects delivery. The
+team performs its delegated work and file handoffs through the trusted backend.
+
+An actual-browser check on isolated, explicitly synthetic scenes found two
+presentation obstacles: after an answer, “running” task labels gave no indication
+that the operator still needed to advance; approval dialogs foregrounded internal
+request records. The UI now explains the next step from the saved state, including
+approval versus release, review, failed work and an unposted second task. Decision
+dialogs show the operation and every supplied argument as inert text, retain the
+complete exact record, and explain the consequence. No model prompt, approval
+scope, execution or completion policy changes.
+
+Checked UI revision `ef56bdcf99f4430d810e9263313e360235e8064a` passed JavaScript
+syntax checking, 18 deterministic presentation assertions and 20 existing
+real-loopback HTTP/review checks with zero failures/skips. Through the actual
+browser, an ordinary multiline goal was saved with zero reservations; a scripted
+team question received an explicitly synthetic answer, the operator continued,
+and the saved note and export were inspected. A ZIP containing the overview,
+records and three files was actually downloaded. A separate test approval left
+its scratch file intact; the release dialog was inspected and cancelled.
+
+All browser actions were performed by Codex, and provider responses came from
+existing offline fixtures. This demonstrates interface wiring and clearer
+instructions, not independent human usability acceptance or live-model ability.
+The separate service was stopped, real credentials were not used, and old live
+outcomes were untouched. [Source hashes and full check scope](../evaluation/evidence/human-journey-20261210.json)
+· [Browser-first operator instructions](platform-operation.md#第一次亲自试用)
+
+Actual browser captures, unedited and visibly labelled as synthetic:
+
+![After an answer, the browser explicitly asks the operator to continue](../evaluation/evidence/human-journey-20261210/after-answer.jpg)
+
+![Exact operation arguments and the separate release consequence](../evaluation/evidence/human-journey-20261210/exact-decision.jpg)

@@ -1,0 +1,186 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Hong_Kong",
+  "classification": "Actual-browser interaction with explicitly labelled offline fixtures; AI operated, not live-model performance or independent human acceptance",
+  "baseline_revision": "20201054b24595576ea77de2b7f920c76d0a6488",
+  "checked_ui_revision": "ef56bdcf99f4430d810e9263313e360235e8064a",
+  "ui_assets": [
+    {
+      "path": "agent_lab/web/static/app.js",
+      "sha256": "0a5bd57be70213c397315bb5e6bae56980af02d320add562bf34cabf81c34e79"
+    },
+    {
+      "path": "agent_lab/web/static/index.html",
+      "sha256": "223308d18aa0f6608be88ed6ba519f17beac21ee18a93d6803b15ec8987aca23"
+    },
+    {
+      "path": "agent_lab/web/static/style.css",
+      "sha256": "4ac0037bf44d43a60d623dbe2dc72d0c4d0bd343897a4fcadbeac89f7f354b2e"
+    }
+  ],
+  "core_runtime_approval_policy_and_model_prompts_unchanged": true,
+  "new_hkgai_requests": 0,
+  "observed_issues": [
+    {
+      "before": "After an answer, task labels stayed running while no next-step instruction explained that Advance was still needed.",
+      "after": "State-derived guidance explicitly asks the operator to continue and distinguishes waiting, review, completed, failed and unposted work."
+    },
+    {
+      "before": "The approval modal foregrounded internal request IDs and full raw JSON.",
+      "after": "Operation, all supplied arguments and approve/release consequences are visible; the complete exact record remains expandable."
+    }
+  ],
+  "checks": {
+    "javascript_syntax": "node --check passed",
+    "presentation_assertions": {
+      "passed": 18,
+      "failed": 0,
+      "node": "v25.1.0",
+      "scope": "Saved/answered/waiting/approval/review/pause/terminal/unposted states, exact argument retention and inert text"
+    },
+    "existing_http_and_review_tests": {
+      "passed": 20,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "seconds": 6.394
+    },
+    "browser_steps": [
+      "Original multiline text saved without inference; UI shows pending and zero reservations.",
+      "A separately labelled scripted team paused for clarification; an explicitly synthetic answer was submitted through the browser.",
+      "The page then showed waiting for explicit Advance. The operator advanced the actual offline workflow.",
+      "Root and two children completed using pre-existing scripted fixture responses and technical checks; note.txt was opened.",
+      "Approval dialog showed the exact test path and SHA-256. Synthetic approval left scratch.txt intact and showed granted but unreleased.",
+      "Release dialog was opened for inspection then cancelled; no deletion was released.",
+      "Refreshing recovered the saved scene. Export and actual ZIP download succeeded."
+    ],
+    "download": {
+      "entries": 8,
+      "sha256": "07484543f38fadeb231f3618bebeb90208bb3a0e313c3da134ff3e5667c8a4f8",
+      "contains": [
+        "SUMMARY.md",
+        "summary.json",
+        "results.json",
+        "files.json",
+        "conversations.json",
+        "three note.txt files"
+      ],
+      "evidence": "synthetic_offline_fixture"
+    }
+  },
+  "screenshots": [
+    {
+      "path": "evaluation/evidence/human-journey-20261210/after-answer.jpg",
+      "sha256": "cdc671967bd2a005495cf4e1992c82b92ea958f3aa208ae498513baa28f71efe",
+      "edited": false,
+      "synthetic_fixture_visible": true
+    },
+    {
+      "path": "evaluation/evidence/human-journey-20261210/exact-decision.jpg",
+      "sha256": "003e3da86693d6d4a9032099300d20279f0a9634c213b7e439909027737a8fc8",
+      "edited": false,
+      "synthetic_fixture_visible": true
+    }
+  ],
+  "private_raw_receipts": [
+    {
+      "path_relative_to_private_evidence_root": "plan.json",
+      "sha256": "86eb5d3a3bbf737bdbed74c1e395df46a38fc064329496a8f6f7a70bb42f8e98",
+      "bytes": 691
+    },
+    {
+      "path_relative_to_private_evidence_root": "check-guidance.cjs",
+      "sha256": "b5a67c17f9007e7d7c7cfdf059933a2dca276ceaec6e6fbac2b05dd35bc7555a",
+      "bytes": 4740
+    },
+    {
+      "path_relative_to_private_evidence_root": "focused-completion.log",
+      "sha256": "5c28f0b60b4fab31986f97f3548c3a6c4374697d88652413ac84ae4c1c89bc7f",
+      "bytes": 3446
+    },
+    {
+      "path_relative_to_private_evidence_root": "server-result.json",
+      "sha256": "38e45f76c8df2dea1974dbf56506243dbf62e431dc69ef5e80105cbaec414b29",
+      "bytes": 105
+    },
+    {
+      "path_relative_to_private_evidence_root": "after-answer-before-fix.ax.txt",
+      "sha256": "177c694ed02d7f1af3c9fee02b1c0896543fc1a2a03e1df2b7afd46a9264293b",
+      "bytes": 426
+    },
+    {
+      "path_relative_to_private_evidence_root": "after-answer-before-fix.jpg",
+      "sha256": "5d853303c803b804b9ff00c69b747edb496f81477da8d86127a0b472efc964fb",
+      "bytes": 61589
+    },
+    {
+      "path_relative_to_private_evidence_root": "approval-before-fix.ax.txt",
+      "sha256": "0a0f4d1e98a69595d2da323366901eaa33c81de6c06486daa34a1a8b76410a5d",
+      "bytes": 950
+    },
+    {
+      "path_relative_to_private_evidence_root": "saved-pending-after-fix.ax.txt",
+      "sha256": "596fbdb190d6588594b77e0e7d525e126d7344941752ea24c1aa9d03c604ad63",
+      "bytes": 1399
+    },
+    {
+      "path_relative_to_private_evidence_root": "after-answer-after-fix.ax.txt",
+      "sha256": "6ea56a824b070f0c3cdaea99618b59abcbc9b54c35f12d35e74159c906e7baed",
+      "bytes": 426
+    },
+    {
+      "path_relative_to_private_evidence_root": "after-answer-after-fix.jpg",
+      "sha256": "cdc671967bd2a005495cf4e1992c82b92ea958f3aa208ae498513baa28f71efe",
+      "bytes": 75154
+    },
+    {
+      "path_relative_to_private_evidence_root": "approval-after-fix.ax.txt",
+      "sha256": "c9b8c43a9944f07a6618153105ca7f5244b721273450b7fb6eb3c8a8a44747c3",
+      "bytes": 240
+    },
+    {
+      "path_relative_to_private_evidence_root": "granted-unreleased-after-fix.ax.txt",
+      "sha256": "afa5f50f14a93885236156539968ff9f314a6ff03b1ff436e2c30c4436e33b8f",
+      "bytes": 232
+    },
+    {
+      "path_relative_to_private_evidence_root": "completed-after-fix.ax.txt",
+      "sha256": "aa2c241f973681345eab3fcef2003951b141a23c50acf9d372ea5ac6c829a10b",
+      "bytes": 1554
+    },
+    {
+      "path_relative_to_private_evidence_root": "decision-after-fix.jpg",
+      "sha256": "003e3da86693d6d4a9032099300d20279f0a9634c213b7e439909027737a8fc8",
+      "bytes": 51608
+    },
+    {
+      "path_relative_to_private_evidence_root": "download-result.zip",
+      "sha256": "07484543f38fadeb231f3618bebeb90208bb3a0e313c3da134ff3e5667c8a4f8",
+      "bytes": 8132
+    },
+    {
+      "path_relative_to_private_evidence_root": "download-summary.json",
+      "sha256": "3ab2b746119461162eee3c308024826dc1d583f6fdcc47b8f9736787ad995055",
+      "bytes": 4239
+    }
+  ],
+  "preservation": {
+    "owner_files_unchanged": 9,
+    "old_live_tasks_not_resumed": true,
+    "no_real_credential_used_in_fixture_server": true,
+    "test_server_stopped": true
+  },
+  "limitations": [
+    "All operator choices were made by Codex and labelled synthetic; no genuine human acceptance is claimed.",
+    "No live task or general autonomous capability is established by scripted provider replies.",
+    "Initial harness setup used an invalid test socket; it was corrected before the successful intake check.",
+    "Live model service access and final instructor protocol remain unresolved."
+  ],
+  "official_submission": false,
+  "local_document_links": {
+    "tracked_markdown_files": 19,
+    "local_links_checked": 462,
+    "issues": [],
+    "scope": "Local file/heading integrity only; external URLs are not availability-tested."
+  }
+}

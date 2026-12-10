@@ -943,6 +943,13 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   while retaining exact arguments and all existing checks. No model/runtime,
   approval authority or official scoring change; no HKGAI call. Record AI-operated
   fixture checks separately from actual human acceptance and live capability.
+  **Observed checks:** UI revision `ef56bdc` passes syntax, 18 presentation
+  assertions and 20 existing real-HTTP/review tests, zero failures/skips.
+  Actual browser intake, synthetic question/answer/continue, file inspection,
+  restart and ZIP download pass. A synthetic approval leaves the test file
+  intact; its release dialog is cancelled. No real model transport is invoked.
+  Original user files and live scenes remain unchanged; test service stopped.
+  [Walkthrough evidence](../evaluation/evidence/human-journey-20261210.json)
 
 - **2026-12-10 S02 final-delivery evidence alignment, owner-requested:**
   Qingthefish, Codex-assisted maintenance on
