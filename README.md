@@ -26,14 +26,19 @@ The required materials are already in this source tree:
 | Performance and failures | [Report overview](docs/final-report.md#current-report-overview) | Development results and assistance are labelled; final instructor results remain pending. |
 | Operating and recording a task | [Original input to exported evidence](docs/platform-operation.md#按老师要求试用与留档) | Original roles, human decisions, root/subtask outcomes and files stay traceable. |
 
-A fresh package-free environment reproduced all 16 offline setup commands:
-**1017 checks passed, 42 optional Docker/Textual checks skipped**, 1059 discovered.
-The extracted source refused its parent repository's Git identity. This is
-installation/engineering evidence, not model accuracy. At 12:03 Hong Kong time
+The reviewed failed-child handoff update passed **1068/1068 configured checks,
+zero skips**, including actual isolated containers and the optional native UI.
+Its [integration record](evaluation/evidence/failed-child-review-20261210.json)
+binds the exact tested revision. A separate package-free archive passed all
+16 setup commands, **1025 core checks**, with **43 optional checks skipped**. The earlier
+documentation-only snapshot reproduced 1017 core checks with 42 optional skips;
+those historical counts remain in the closeout audit. These are engineering
+checks, not model accuracy. At 12:03 Hong Kong time
 on December 10 the existing course credential still received HTTP 401 from the
 model-list endpoint; no generation was attempted. Saved-result inspection,
 export and offline checks remain available. This closeout adds zero model calls
 and makes no official submission or memory-improvement claim.
+[Latest reviewed integration](docs/final-report.md#32-failed-child-review-integration-10-december)
 
 **Local browser product (December 8).** On the configured Mac, double-click
 [打开网页平台.command](打开网页平台.command). The lightweight browser client supports

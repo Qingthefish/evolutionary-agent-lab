@@ -62,6 +62,16 @@ Approval is bound to the canonical JSON representation of an exact action, inclu
 
 At-most-once release does not guarantee exactly-once effects. A process may crash after consuming approval and before or after the external action. Do not replay the effect automatically: reconcile the external state and obtain a new applicable approval when needed. Similarly, cancellation cannot undo an already released/in-flight effect. Future tools need idempotency or explicit reconciliation.
 
+Human-facing completion review records failed descendants independently of the
+optional budget display. CLI, native and browser clients share an exact-ID
+waiver guard: ordinary acceptance refuses an unresolved failed child; a separate
+explicit waiver must match the proposal's current disclosure. The reviewer can
+inspect filenames written but not handed off by failed children. Those audit
+fields do not enter the parent model's turns or grant file access. A waiver
+accepts the parent only; it leaves the child's failure and metrics unchanged.
+The applicable instructor evaluation may prohibit any such waiver.
+[Integration evidence](../evaluation/evidence/failed-child-review-20261210.json)
+
 ## Operator input and local trial scope
 
 The lightweight browser is another client of the same backend. Original-role

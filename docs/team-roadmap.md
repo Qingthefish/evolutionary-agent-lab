@@ -712,6 +712,12 @@ One accountable owner per claimed card; multiple people may review or help. Shar
   explicit acceptance, retained child-failure metrics and private filenames
   staying out of model turns after rejection. No real task is resumed, no
   model prompt/permission is expanded and no new HKGAI call is made.
+  **Observed checks:** corrected runtime `5e17c2b` passes 9 focused and
+  1068/1068 configured full checks, zero skips; separately extracted source
+  passes 16 setup commands, 1025 core checks and 43 explicit optional skips.
+  The original missing-ID failure is retained; parent waiver leaves child
+  failures and their metrics unchanged. No genuine human review is inferred
+  from scripted fixtures. [Integration evidence](../evaluation/evidence/failed-child-review-20261210.json)
 
 - **2026-12-02 final-delivery maintenance (owner requested):** Qingthefish,
   Codex-assisted integration review of HelloWorld2333666's PR #103. Preserve
@@ -942,8 +948,9 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   three coursework assignments, with no final-project submission item in that
   bounded view. A verified `89c1f00` archive in a fresh package-free Python 3.14.7
   venv passed 16/16 setup commands and 1017 core checks, with 42 explicit optional
-  skips (1059 discovered). Parent Git identity was refused. All 205 runtime,
-  configuration, launcher and test files remain byte-identical to that archive.
+  skips (1059 discovered). Parent Git identity was refused. At the PR #117
+  snapshot all 205 runtime, configuration, launcher and test files were
+  byte-identical to that archive. The later S01 integration has its own checks.
   The evidence route maps R01–R17; 37 existing public evidence files, four
   contribution screenshots and seven published programming artifacts have
   verified hashes. The current HTTP401 observation and unproven memory gain
