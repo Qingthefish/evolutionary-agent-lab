@@ -50,6 +50,17 @@ local browser client over the existing backend; this is an interface choice,
 not a new instructor requirement. [Browser path](platform-operation.md#本地网页入口)
 · [Operator evidence path](platform-operation.md#按老师要求试用与留档)
 
+**Temporary service permission, December 10:** the owner supplied a screenshot
+of the course TA's reply permitting DeepSeek or other APIs while HKGAI access
+is investigated, then authorized the provided relay and existing DeepSeek
+access. This is a user-supplied source, not an independently fetched message in
+the owner's mailbox, and does not establish final-test provider/scoring rules.
+Keep original results unchanged and label every new service/protocol/model
+explicitly. The campus relay timed out; the other relay authenticated but both
+toy generation probes returned HTTP 400, with usage unknown and no platform task
+accepted. Further probes are paused at the owner's request.
+[Permission source and observations](../evaluation/evidence/temporary-api-permission-20261210.json)
+
 ## Dates and unresolved wording
 
 **December 10 source recheck:** the authenticated Canvas

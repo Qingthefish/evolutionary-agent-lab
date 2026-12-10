@@ -78,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
                     ('image/svg+xml' if path.endswith('.svg') else 'text/css; charset=utf-8'))
                 return self.send(200,raw,kind)
             service=self.server.service
-            if path=='/api/sessions':return self.send(200,{'sessions':service.sessions()})
+            if path=='/api/sessions':return self.send(200,{'sessions':service.sessions(),'read_only':service.read_only})
             if path=='/api/view':return self.send(200,service.view(q.get('id',[''])[0],q.get('case',[None])[0]))
             if path=='/api/file':return self.send(200,service.read(q.get('id',[''])[0],q.get('case',[None])[0],
                                                                 q.get('task',[''])[0],q.get('path',[''])[0]))
@@ -126,7 +126,8 @@ class Handler(BaseHTTPRequestHandler):
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--root',type=Path,default=Path('runs/web-local'))
-    p.add_argument('--settings',type=Path,required=True)
+    p.add_argument('--settings',type=Path,help='Local model settings; unavailable settings allow inspection/export only')
+    p.add_argument('--inspect-only',action='store_true',help='Inspect and export saved tasks without model settings or task decisions')
     p.add_argument('--port',type=int,default=8766)
     p.add_argument('--attempts',type=int,default=256)
     p.add_argument('--seconds',type=int,default=14400)
@@ -134,11 +135,22 @@ def main(argv=None):
     p.add_argument('--open-browser',action='store_true',help='Open the local page after starting')
     a=p.parse_args(argv)
     from scripts.classroom import settings
-    service=BrowserService(a.root,settings(a.settings),attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
+    config=None
+    if not a.inspect_only:
+        try:config=settings(a.settings or a.root/'settings.json')
+        except (OSError,ValueError,TypeError,KeyError):
+            print('本机模型设置未配置或无法读取；本次仅查看与导出，已停用运行和任务决定。',flush=True)
+    service=BrowserService(a.root,config,attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
     try:server=LocalServer(('127.0.0.1',a.port),service)
     except BlockingIOError:
-        entry=json.loads((service.root/'.browser-access.json').read_text())['url']
-        if a.open_browser and entry.startswith('http://127.0.0.1:'+str(a.port)+'/#key='):
+        try:
+            saved=json.loads((service.root/'.browser-access.json').read_text())
+            entry=saved['url']
+        except (OSError,ValueError,KeyError,TypeError):
+            p.exit(1,'该现场的服务已在运行，但入口记录不可用。请保留原服务窗口，使用原网页入口。\n')
+        if saved.get('read_only') is not service.read_only:
+            p.exit(1,'该现场已有不同模式的服务，未切换或重启。请先停止原服务，再重新打开所需入口；任务记录保留。\n')
+        if a.open_browser and isinstance(entry,str) and re.fullmatch(re.escape('http://127.0.0.1:'+str(a.port)+'/#key=')+'[a-f0-9]{64}',entry):
             import webbrowser
             webbrowser.open(entry)
             return
@@ -147,9 +159,10 @@ def main(argv=None):
         p.exit(1,'本机端口不可用，请关闭旧服务或选择另一个 --port。\n')
     access_file=service.root/'.browser-access.json'
     from scripts.classroom import write
-    write(access_file,{'url':server.origin+'/#key='+server.access})
+    write(access_file,{'url':server.origin+'/#key='+server.access,'read_only':service.read_only})
     print('Agent Lab · '+server.origin,flush=True)
-    print('仅限本机；创建任务不调用模型。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
+    print(('仅查看与导出；不会调用模型或修改任务决定。' if service.read_only else '运行模式；创建任务不调用模型。')+
+          '仅限本机。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
     if a.open_browser:
         import webbrowser
         webbrowser.open(server.origin+'/#key='+server.access)

@@ -72,6 +72,14 @@ accepts the parent only; it leaves the child's failure and metrics unchanged.
 The applicable instructor evaluation may prohibit any such waiver.
 [Integration evidence](../evaluation/evidence/failed-child-review-20261210.json)
 
+Without readable model settings, or with an explicit inspection-only startup,
+the browser creates no live configuration. Its service rejects new tasks and
+all task decisions before queuing a job; only saved-data inspection and export
+remain available. The access key, local origin/CSRF checks and task/file ownership
+still apply. Reopening a different or unknown active mode is refused without
+replacing that service. This is no-model inspection, not a provider fallback.
+[Recovery checks](../evaluation/evidence/entry-recovery-20261210.json)
+
 ## Operator input and local trial scope
 
 The lightweight browser is another client of the same backend. Original-role

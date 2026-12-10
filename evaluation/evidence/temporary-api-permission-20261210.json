@@ -1,0 +1,54 @@
+{
+  "source": "User-supplied screenshot of a reply by course TA LIN Sida; not independently authenticated in this mailbox",
+  "displayed_date": "2026-12-10 15:09 Asia/Hong_Kong (screenshot Today; user supplied December10)",
+  "substance": "Temporarily permits DeepSeek or other APIs while HKGAI key issue is investigated. Promises a further reply; does not specify a new final evaluation protocol.",
+  "source_sha256": "2466c5e7b0c3d083a48266e2ed9e6f647d1ff43bb716037c5b3fcfb2a119ac01",
+  "credential_screenshots_saved": false,
+  "reporting_rule": "Retain provider/endpoint/requested and returned model identity for each fresh run; never relabel other-provider results as HKGAI.",
+  "date": "2026-12-10",
+  "scope": "Temporary development while HKGAI issue is investigated; no new final evaluation protocol or retrospective result relabelling",
+  "operator_authorization": "Owner explicitly authorized reuse of existing course DeepSeek access and the supplied relay on December10",
+  "provider_observations": {
+    "campus_deepseek_relay": {
+      "generation_requests": 0,
+      "endpoint": "http://sccpu6.cse.ust.hk/v1/",
+      "redirects_allowed": false,
+      "error_type": "TimeoutError",
+      "seconds": 12.019
+    },
+    "user_relay_models": {
+      "generation_requests": 0,
+      "endpoint": "https://api.jiu96.com/v1/models",
+      "http_status": 200,
+      "models": [
+        "deepseek-v4-pro",
+        "deepseek-v4.1-flash"
+      ],
+      "seconds": 0.644
+    },
+    "openai_toy_probe": {
+      "generation_requests": 1,
+      "automatic_retries": 0,
+      "model_requested": "deepseek-v4.1-flash",
+      "endpoint": "https://api.jiu96.com/v1/chat/completions",
+      "http_status": 400,
+      "usage_unknown": true,
+      "seconds": 9.399
+    },
+    "anthropic_toy_probe": {
+      "endpoint": "https://api.jiu96.com/v1/messages",
+      "model_requested": "deepseek-v4.1-flash",
+      "generation_requests": 1,
+      "cumulative_generation_requests": 2,
+      "automatic_retries": 0,
+      "http_status": 400,
+      "usage_unknown": true,
+      "seconds": 2.494
+    }
+  },
+  "generation_requests": 2,
+  "accepted_platform_tasks": 0,
+  "live_use_stopped_per_owner": true,
+  "credentials_included": false,
+  "official_submission": false
+}

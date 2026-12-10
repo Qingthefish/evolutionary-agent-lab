@@ -4,9 +4,11 @@
 <link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
 <body><header><div class="brand"><img src="/icons/agent.svg" alt="">Agent Lab <span>本地协作平台</span></div><span class="local">仅限本机 · HKGAI / DeepSeek</span></header>
 <div id="notice" role="status" aria-live="polite"></div>
+<div id="inspection-note" class="mode-note" role="status" hidden>当前仅查看与导出：不会调用模型，也不能新建、运行、回答或授权。保存的任务和文件仍可检查、导出。需要处理新题时，请从配置好的运行入口重新打开。</div>
 <main><aside><button id="new-session" class="primary">＋ 新建任务</button><h3>保存的现场</h3><div id="sessions"></div>
 <p class="muted">关闭网页后记录保留。未完成任务会如实保存，不会自动通过或重发。</p></aside>
 <article>
+<section id="inspection-empty" hidden><h1>查看保存的任务</h1><p>从左侧选择一个现场，查看文件和过程，再导出结果。</p><p class="muted">如果还没有保存的现场，请先按项目 README 配好本机课程模型，再重新打开运行入口。</p></section>
 <section id="intake"><p class="eyebrow">从一个任务开始</p><h1>把任务交给团队</h1><p>团队会分工处理；需要信息或授权时停下来等你。先保存题目，再由你开始运行。</p>
 <form id="intake-form"><label>题目形式<select id="mode"><option value="text">普通任务 · 自己描述或附加 MD / TXT</option><option value="role_files">老师指定角色 · 三份原始文件或其 ZIP</option><option value="mid_test">原中期题包 · 三个场景、同组连续两题</option></select></label>
 <label id="goal-label">原始任务<textarea id="goal" rows="7" placeholder="说明目标、交付文件和限制；保留原题内容"></textarea></label>

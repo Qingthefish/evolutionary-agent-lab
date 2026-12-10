@@ -1,0 +1,425 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Hong_Kong",
+  "classification": "Engineering recovery/inspection; actual browser use of synthetic saved data, not live-model capability or human acceptance",
+  "baseline_revision": "7d5cc294d80adbb94fd95ab1cba8e36e54de30f1",
+  "tested_revision": "f0d1028728f25144940ceced55d7f810d79e31b9",
+  "observed_problem": {
+    "missing_settings_before_browser": "FileNotFoundError; startup exited before browser access",
+    "packaged_mac_entry": "A usable global Python was ignored when neither historical venv path existed"
+  },
+  "correction": {
+    "missing_or_unreadable_configuration": "Clearly marked inspection/export only; no provider/config fallback",
+    "explicit_inspection_switch": "--inspect-only bypasses model settings entirely",
+    "server_enforced_denials": [
+      "create",
+      "advance",
+      "answer",
+      "approve",
+      "deny",
+      "release",
+      "review",
+      "resend",
+      "message",
+      "chat",
+      "task",
+      "next"
+    ],
+    "allowed": "authenticated local listing, snapshots, conversations, file reading and export/download",
+    "mode_reopen": "Only reuse a recorded matching mode; refuse unknown/different mode without replacing the active server",
+    "launcher": "Prefer valid project Python; allow existing Python 3.12+ without installing packages or requiring presentation venv",
+    "credentials_or_task_decisions_not_inferred": true,
+    "normal_configured_approval_and_execution_policy_unchanged": true
+  },
+  "checks": {
+    "new_inspection_checks_passed": 11,
+    "existing_web_review_checks_preceding_additional_case_passed": 20,
+    "configured_full_suite": {
+      "revision": "f0d1028728f25144940ceced55d7f810d79e31b9",
+      "exit_code": 0,
+      "seconds": 181.218,
+      "model_generation_requests": 0,
+      "actual_docker": true,
+      "optional_textual": true,
+      "discovered": 1079,
+      "passed": 1079,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0
+    },
+    "clean_archive": {
+      "revision": "f0d1028728f25144940ceced55d7f810d79e31b9",
+      "archive_sha256": "455459e2cb8a65364459264d0a4428b62b5fd9f4d6baa8fbe008f58535d8c17c",
+      "files": 334,
+      "python": "3.14.7",
+      "setup_commands_passed": 16,
+      "suite": {
+        "discovered": 1079,
+        "skipped": 43,
+        "failures": 0,
+        "errors": 0,
+        "expected_failures": 0,
+        "unexpected_successes": 0,
+        "passed": 1036
+      },
+      "skip_details": [
+        {
+          "test": "test_resend_needs_a_typed_reason_then_resends_once_and_advances (test_classroom_robustness.ResendButtonTests.test_resend_needs_a_typed_reason_then_resends_once_and_advances)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_late_file_reads_cannot_replace_a_newer_path_or_task_and_failures_clear_content (test_delivery_ui.SourceRoleDeliveryUITests.test_late_file_reads_cannot_replace_a_newer_path_or_task_and_failures_clear_content)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_review_loading_keeps_ui_responsive_and_discards_a_changed_task_selection (test_delivery_ui.SourceRoleDeliveryUITests.test_review_loading_keeps_ui_responsive_and_discards_a_changed_task_selection)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_run_show_counts_human_review_resume_and_export_with_no_typed_task_ids (test_delivery_ui.SourceRoleDeliveryUITests.test_run_show_counts_human_review_resume_and_export_with_no_typed_task_ids)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_switch_to_an_empty_task_clears_the_previous_file_preview (test_delivery_ui.SourceRoleDeliveryUITests.test_switch_to_an_empty_task_clears_the_previous_file_preview)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_synthetic_question_approval_review_restart_and_actual_export_remain_distinct (test_delivery_ui.SourceRoleDeliveryUITests.test_synthetic_question_approval_review_restart_and_actual_export_remain_distinct)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_only_accept_waive_names_the_disclosed_failures (test_failed_child_handoff.ReviewChoiceTests.test_only_accept_waive_names_the_disclosed_failures)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_html_joined_in_the_real_sandbox_is_handed_off_and_read_unchanged (test_html_delivery_pipeline.HtmlDeliveryPipeline.test_html_joined_in_the_real_sandbox_is_handed_off_and_read_unchanged)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_source_inputs_actual_execution_approval_restart_push_and_memory (test_integrated_workflow.IntegratedWorkflowTests.test_source_inputs_actual_execution_approval_restart_push_and_memory)",
+          "reason": "'Set explicit Docker socket and pinned image for combined actual-tool checks'"
+        },
+        {
+          "test": "test_wrong_executed_result_never_reaches_commit_or_false_success (test_integrated_workflow.IntegratedWorkflowTests.test_wrong_executed_result_never_reaches_commit_or_false_success)",
+          "reason": "'Set explicit Docker socket and pinned image for combined actual-tool checks'"
+        },
+        {
+          "test": "test_multi_line_tables_render_without_raw_pipes (test_markdown_display.AgentTextTests.test_multi_line_tables_render_without_raw_pipes)",
+          "reason": "'Rich is installed with the optional console UI; install requirements-tui.txt'"
+        },
+        {
+          "test": "test_single_line_text_and_markup_stay_literal (test_markdown_display.AgentTextTests.test_single_line_text_and_markup_stay_literal)",
+          "reason": "'Rich is installed with the optional console UI; install requirements-tui.txt'"
+        },
+        {
+          "test": "test_group_message_table_is_rendered_in_the_feed (test_markdown_display.ConversationFeedTests.test_group_message_table_is_rendered_in_the_feed)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_cancel_and_input_limits_leave_task_state_untouched (test_operator_input.OperatorInputTests.test_cancel_and_input_limits_leave_task_state_untouched)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_multiline_response_requires_submit_and_preserves_feedback (test_operator_input.OperatorInputTests.test_multiline_response_requires_submit_and_preserves_feedback)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_multiline_task_is_saved_exactly_and_enter_does_not_start_it (test_operator_input.OperatorInputTests.test_multiline_task_is_saved_exactly_and_enter_does_not_start_it)",
+          "reason": "'Optional Textual UI is not installed'"
+        },
+        {
+          "test": "test_actual_multi_file_tests_and_export_require_independent_acceptance (test_sandbox_integration.DockerIntegrationTests.test_actual_multi_file_tests_and_export_require_independent_acceptance)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_actual_reexecution_replaces_only_the_expected_output_version (test_sandbox_integration.DockerIntegrationTests.test_actual_reexecution_replaces_only_the_expected_output_version)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_another_agents_workspace_is_not_visible_and_inputs_are_private (test_sandbox_integration.DockerIntegrationTests.test_another_agents_workspace_is_not_visible_and_inputs_are_private)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_bad_code_has_real_nonzero_exit_and_no_export (test_sandbox_integration.DockerIntegrationTests.test_bad_code_has_real_nonzero_exit_and_no_export)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_independent_watchdog_stops_container_without_host_execution_loop (test_sandbox_integration.DockerIntegrationTests.test_independent_watchdog_stops_container_without_host_execution_loop)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_memory_limit_terminates_oversized_allocation (test_sandbox_integration.DockerIntegrationTests.test_memory_limit_terminates_oversized_allocation)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_missing_declared_output_is_diagnosed_after_successful_execution (test_sandbox_integration.DockerIntegrationTests.test_missing_declared_output_is_diagnosed_after_successful_execution)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_network_host_files_secrets_root_writes_and_supervisor_signals_are_blocked (test_sandbox_integration.DockerIntegrationTests.test_network_host_files_secrets_root_writes_and_supervisor_signals_are_blocked)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_output_flood_is_bounded_then_container_is_removed (test_sandbox_integration.DockerIntegrationTests.test_output_flood_is_bounded_then_container_is_removed)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_process_limit_rejects_additional_children (test_sandbox_integration.DockerIntegrationTests.test_process_limit_rejects_additional_children)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_provided_input_rejected_result_repair_and_batched_submission_use_real_containers (test_sandbox_integration.DockerIntegrationTests.test_provided_input_rejected_result_repair_and_batched_submission_use_real_containers)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_required_actions_reject_repair_and_complete_with_actual_containers (test_sandbox_integration.DockerIntegrationTests.test_required_actions_reject_repair_and_complete_with_actual_containers)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_scheduler_delegates_actual_python_and_verifies_handoff (test_sandbox_integration.DockerIntegrationTests.test_scheduler_delegates_actual_python_and_verifies_handoff)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_scheduler_rejects_matching_file_after_failed_actual_execution (test_sandbox_integration.DockerIntegrationTests.test_scheduler_rejects_matching_file_after_failed_actual_execution)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_shared_execution_criterion_rejects_changed_code_after_actual_success (test_sandbox_integration.DockerIntegrationTests.test_shared_execution_criterion_rejects_changed_code_after_actual_success)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_symlink_fifo_and_binary_exports_are_rejected (test_sandbox_integration.DockerIntegrationTests.test_symlink_fifo_and_binary_exports_are_rejected)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_task_cancellation_stops_actual_execution (test_sandbox_integration.DockerIntegrationTests.test_task_cancellation_stops_actual_execution)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_timeout_kills_the_container_and_its_descendants (test_sandbox_integration.DockerIntegrationTests.test_timeout_kills_the_container_and_its_descendants)",
+          "reason": "'Set AGENT_LAB_DOCKER_HOST and a digest-pinned AGENT_LAB_PYTHON_IMAGE for real-container checks'"
+        },
+        {
+          "test": "test_approve_release_and_reject_through_modals (test_tui_app.ControlCenterAppTests.test_approve_release_and_reject_through_modals)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_evaluation_tab_runs_cases_and_labels_results (test_tui_app.ControlCenterAppTests.test_evaluation_tab_runs_cases_and_labels_results)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_git_dashboard_shows_repository_and_verified_push (test_tui_app.ControlCenterAppTests.test_git_dashboard_shows_repository_and_verified_push)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_history_is_visible_after_restart (test_tui_app.ControlCenterAppTests.test_history_is_visible_after_restart)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_invalid_action_is_reported_and_app_keeps_running (test_tui_app.ControlCenterAppTests.test_invalid_action_is_reported_and_app_keeps_running)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_launch_shows_offline_mode_and_keyboard_navigation (test_tui_app.ControlCenterAppTests.test_launch_shows_offline_mode_and_keyboard_navigation)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_new_conversation_message_and_task_dialogs (test_tui_app.ControlCenterAppTests.test_new_conversation_message_and_task_dialogs)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_run_scenario_and_answer_clarification_from_ui (test_tui_app.ControlCenterAppTests.test_run_scenario_and_answer_clarification_from_ui)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        },
+        {
+          "test": "test_ui_stays_responsive_during_slow_backend_work (test_tui_app.ControlCenterAppTests.test_ui_stays_responsive_during_slow_backend_work)",
+          "reason": "'Textual is optional; install requirements-tui.txt to run UI checks'"
+        }
+      ],
+      "parent_git_refused": true
+    },
+    "packaged_launcher_help": "Success without a local venv or historical settings; --help did not open a browser or copy credentials",
+    "actual_browser": [
+      "Opened with absent model settings; clear inspection banner and disabled new/run/approval controls.",
+      "Inspected pending exact operation without accepting, denying or releasing it.",
+      "Opened an existing note and exported the complete saved workflow without model configuration.",
+      "Refreshed and restored the same scene; all three saved database files remained byte-identical."
+    ],
+    "javascript_and_zsh_syntax": "passed"
+  },
+  "harness_failures_preserved": [
+    "Initial delegation fixture had no saved file; explicit synthetic owned file added for read/export checks.",
+    "Attempt to provide a human input to an already running task was correctly rejected by existing file policy; corrected fixture uses an actor-owned saved test file.",
+    "The synthetic canonical ZIP needed its declared README test identity to stay active during reopening/export; real-source adapter unchanged."
+  ],
+  "screenshot": {
+    "path": "evaluation/evidence/entry-recovery-20261210/inspection.jpg",
+    "sha256": "a442c9d984d35c8d27e2f69059db85eec5ce006ad66102c73581faa67275c835",
+    "unedited": true,
+    "synthetic_context_visible": true
+  },
+  "private_raw_receipts": [
+    {
+      "path_relative_to_private_evidence_root": "plan.json",
+      "sha256": "ddd0e4e72eb977c8803e1d1e543a7b2ffd7a604ad028fe819a273fd35fc2aeb2",
+      "bytes": 351
+    },
+    {
+      "path_relative_to_private_evidence_root": "missing-config-before.json",
+      "sha256": "b3448871fa015375c946afa09cd439446d8239c743d0d3c8810b29f59bf2465c",
+      "bytes": 139
+    },
+    {
+      "path_relative_to_private_evidence_root": "missing-config-before.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path_relative_to_private_evidence_root": "missing-config-before.stderr.log",
+      "sha256": "c592ac28ce83cd234cc4fae0146499fd76b41a5e143b65ec0f96ab2756acf543",
+      "bytes": 1690
+    },
+    {
+      "path_relative_to_private_evidence_root": "packaged-launcher-before.stdout.log",
+      "sha256": "cf53e7ad84ac38ebe0106786150baf35ca9264b4d47c509c4b55c36fccead6ca",
+      "bytes": 41
+    },
+    {
+      "path_relative_to_private_evidence_root": "packaged-launcher-before.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path_relative_to_private_evidence_root": "packaged-launcher-after.stdout.log",
+      "sha256": "adaba7f5d62c8309c04e223839e6cfcb7164e9794ba71e03f7a412b7328f098e",
+      "bytes": 1097
+    },
+    {
+      "path_relative_to_private_evidence_root": "packaged-launcher-after.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path_relative_to_private_evidence_root": "focused-tests.log",
+      "sha256": "ece77b00d48895c3fe29d93b13287e5765559453471174f639483e5a888580a9",
+      "bytes": 6213
+    },
+    {
+      "path_relative_to_private_evidence_root": "focused-tests-corrected.log",
+      "sha256": "66f66270958f62edc93f3d297752ce442e62c033a38c2f4b2d1e49bb2127fda4",
+      "bytes": 24017
+    },
+    {
+      "path_relative_to_private_evidence_root": "focused-tests-final.log",
+      "sha256": "f2819571b14de4c628696963c84ec110588dbbefbf5108ff4cb80fa7d955b2f4",
+      "bytes": 5536
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-tests-final.log",
+      "sha256": "a61903b501110f529a5e2809b4a4d1ee008475785757273ef0ed95a876116360",
+      "bytes": 2892
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-tests-complete.log",
+      "sha256": "9c2a10bf0444ab78875cf6ba9f1697240a71f596162cbe4de3f3d9afbd003401",
+      "bytes": 4065
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-tests-reviewed.log",
+      "sha256": "d4b677f5a9fbcc4cb7fd93d970e09f95d22eedb3cc47419d63627606e9922ec6",
+      "bytes": 2067
+    },
+    {
+      "path_relative_to_private_evidence_root": "full-check-plan.json",
+      "sha256": "bbb9a97bf7953a6bd28df7827b9c921100f5988139f3f8009f96ea6f8786b0e7",
+      "bytes": 206
+    },
+    {
+      "path_relative_to_private_evidence_root": "full-suite.json",
+      "sha256": "80a3ee781e6b5ef8bfd1953a21ec1f7375eb47cc3afd43ee2cdd892c254d8ade",
+      "bytes": 188
+    },
+    {
+      "path_relative_to_private_evidence_root": "full-suite.stdout.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    },
+    {
+      "path_relative_to_private_evidence_root": "full-suite.stderr.log",
+      "sha256": "50bc4f9bde83986c6d847dd68c9fdf34e3fb6fd1e9c285995c9484902e7ae464",
+      "bytes": 200218
+    },
+    {
+      "path_relative_to_private_evidence_root": "clean-setup/summary.json",
+      "sha256": "b01f6a5e45697950b2aa9671c3abf375f65236a855e2904a95cbc2a8d05a33a6",
+      "bytes": 28306
+    },
+    {
+      "path_relative_to_private_evidence_root": "clean-setup/16-unittest.stderr.log",
+      "sha256": "9e4a5b6961765a2fe5e863a24b8c250eb484f14c8f9c23ba30808b36cdcb7c0c",
+      "bytes": 191678
+    },
+    {
+      "path_relative_to_private_evidence_root": "browser-before.json",
+      "sha256": "4970879b8a8623a5b4a9249340564b31ca3832b6db97c79beeeee4ba02fabb2e",
+      "bytes": 383
+    },
+    {
+      "path_relative_to_private_evidence_root": "browser-after.json",
+      "sha256": "14fe20d21a91e4f4c0e1d63c0943e05db65809e2d81b305ae6f87bbf7edada25",
+      "bytes": 449
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-final.ax.txt",
+      "sha256": "4d5d0efe8c0e4cd402a10503ad7633e97d866ab53f8028665a5525ae4e41617b",
+      "bytes": 214
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-final.jpg",
+      "sha256": "a442c9d984d35c8d27e2f69059db85eec5ce006ad66102c73581faa67275c835",
+      "bytes": 75599
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-export.ax.txt",
+      "sha256": "6c0cb7da3689231089b8583974d47aea8fc99d89fd0e3af27f7f042bc53e1293",
+      "bytes": 1726
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-launcher.stdout.log",
+      "sha256": "adaba7f5d62c8309c04e223839e6cfcb7164e9794ba71e03f7a412b7328f098e",
+      "bytes": 1097
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-launcher.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
+    }
+  ],
+  "preservation": {
+    "synthetic_database_files_unchanged": 3,
+    "original_live_tasks_not_resumed": true,
+    "test_service_stopped": true
+  },
+  "new_model_generation_requests_for_this_repair": 0,
+  "official_submission": false,
+  "limits": [
+    "Inspection is not task execution or a model fallback.",
+    "Actual live service results and independent human acceptance remain separate.",
+    "Provider compatibility work prompted later by the owner has its own counts and receipts."
+  ],
+  "local_document_links": {
+    "tracked_markdown_files": 19,
+    "local_links_checked": 472,
+    "issues": [],
+    "scope": "Local file/heading integrity only; external URLs are not availability-tested."
+  },
+  "source_alignment": {
+    "non_documentation_source_config_test_case_files_compared": 267,
+    "all_byte_identical_to_checked_archive": true
+  },
+  "additional_entry": {
+    "path": "查看已保存结果.command",
+    "sha256": "34dd93da8a3a32cc427ea65add38fe94031473bbf827f529eae787a276ccdb1a",
+    "scope": "Minimal delegation to the already checked entry with --inspect-only; separately tested syntax/help in extracted no-venv source, no browser/model request"
+  }
+}
