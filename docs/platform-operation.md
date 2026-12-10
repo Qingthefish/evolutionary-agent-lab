@@ -10,18 +10,34 @@ HKGAI / DeepSeek 完成分工、工具调用和文件交接。页面会提示下
 
 ## 本地网页入口
 
-准备好本页所述 Python、课程凭证和本机容器配置后，Mac 可双击项目根目录的
-“打开网页平台.command”。首次启动沿用已有演示设置的凭证引用，并建立独立的
-runs/web-local/；原课堂现场不变。网页地址是 http://127.0.0.1:8766。
-如果没有旧演示设置，先把 config/platform-settings.example.json 复制到
-runs/web-local/settings.json，填写自己的本机路径和课程凭证引用。
-只需标准库 Python，不需要安装 Open WebUI 或 Textual 才能使用网页。
+Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平台.command”。
+网页只需要标准库；入口优先使用项目环境，也可使用可用的系统/Homebrew Python，
+不要求保留旧演示环境，也不需要安装 Open WebUI 或 Textual。
+网页地址是 http://127.0.0.1:8766，现场保存在独立的 runs/web-local/，原课堂现场不变。
+
+有可用的本机设置时，入口沿用其凭证引用，进入运行模式。没有旧演示设置时，
+先打开明确标注的 **仅查看与导出**：可看保存的文件、对话及过程，并导出记录；
+不能新建、运行、回答、授权、释放、验收或重发。后端同样拒绝这些操作。
+要处理新题，再按下文配置 Python、课程凭证和本机容器；把
+config/platform-settings.example.json 复制到 runs/web-local/settings.json，
+填写本机设置后，先关闭原服务窗口，再从运行入口重新打开。
+配置缺失或格式无法读取时也只打开查看入口，不会自动选择另一服务或模型。
 
 其他支持的 Linux/macOS 环境在项目根目录运行：
 
 ```bash
 python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json --open-browser
 ```
+
+如只需检查已有现场，可明确使用查看入口，不读取模型设置：
+
+```bash
+python -m agent_lab.web.server --root runs/web-local --inspect-only --open-browser
+```
+
+同一现场重复打开会复用相同模式的原服务，不会新开一轮运行。已有服务模式不同
+时会明确拒绝切换；先停止原服务再重开。服务重启后请从入口重新打开网页，以取得
+本机访问钥匙。切换模式不会改变任务的待回答、待验收或批准状态。
 
 在网页选择原题形式：普通文本及 MD/TXT 附件、老师三份原角色文件/单题 ZIP，
 或原中期六题 ZIP。普通任务留空时，第一份 MD/TXT 文件作为原题。

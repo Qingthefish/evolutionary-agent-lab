@@ -13,6 +13,19 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
+**December 10 startup/recovery follow-up.** Missing or unreadable model settings
+now open a clearly marked inspection/export-only browser. The backend refuses
+new work and decisions; saved files and records remain inspectable. The Mac
+entry can use existing Python 3.12+ without a presentation venv. Corrected source
+passed **1079 configured checks, zero skips**; a separate package-free archive
+passed **16 setup commands, 1036 core checks and 43 explicit optional skips**.
+[Recovery evidence](evaluation/evidence/entry-recovery-20261210.json)
+The owner's later TA-permission source allows temporary alternative-service
+development. Separate probes recorded one campus-relay timeout and two HTTP400
+generation attempts at the supplied HTTPS relay, with unknown usage and no
+accepted platform task. Further live probes are paused at the owner's request.
+[Separate service observations](evaluation/evidence/temporary-api-permission-20261210.json)
+
 **December 10 human-operated browser follow-up.** The page now explains the
 next step after saving, answering, approving, reviewing and finishing. Exact
 action arguments stay visible in clearer decision dialogs; full records remain
@@ -45,7 +58,7 @@ those historical counts remain in the closeout audit. These are engineering
 checks, not model accuracy. At 12:03 Hong Kong time
 on December 10 the existing course credential still received HTTP 401 from the
 model-list endpoint; no generation was attempted. Saved-result inspection,
-export and offline checks remain available. This closeout adds zero model calls
+export and offline checks remain available. That documentation/integration check added zero model calls
 and makes no official submission or memory-improvement claim.
 [Latest reviewed integration](docs/final-report.md#32-failed-child-review-integration-10-december)
 

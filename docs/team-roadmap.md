@@ -944,6 +944,19 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   Inspect first launch, reopening and export with no new HKGAI request; preserve
   all old tasks and personal presentation edits. No provider fallback, automatic
   retry, new credential or remote hosting.
+  **Observed checks:** source `f0d1028` passes 1079/1079 configured checks, zero
+  skips, including actual container/UI checks. Clean extracted source passes
+  16 setup commands and 1036 core checks with 43 explicit optional skips.
+  Eleven new inspection checks cover backend denials, unchanged pending tasks,
+  original ordered-case export, missing/malformed settings and safe reopening.
+  The packaged Mac launcher works with global Python and no old venv. Actual
+  browser file reading/export/reload passes; three synthetic DB files remain
+  byte-identical and the test service is stopped. [Recovery evidence](../evaluation/evidence/entry-recovery-20261210.json)
+  **Separate later service authorization:** user-supplied TA permission and owner
+  authorization permit temporary alternative-service development; two public toy
+  generation probes fail with HTTP400, usage unknown, zero accepted platform
+  tasks. Campus DeepSeek relay times out. No credential appears in public records;
+  further live probes paused at the owner's request. [Separate observations](../evaluation/evidence/temporary-api-permission-20261210.json)
 
 - **2026-12-10 human-operated browser walkthrough, owner requested:** Qingthefish,
   Codex-assisted maintenance on `fix/S02-human-guidance-20261210`, baseline

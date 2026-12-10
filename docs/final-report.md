@@ -2146,3 +2146,43 @@ as synthetic context and records no released deletion:
 ![After an answer, the browser explicitly asks the operator to continue](../evaluation/evidence/human-journey-20261210/after-answer.jpg)
 
 ![Exact operation arguments and the separate release consequence](../evaluation/evidence/human-journey-20261210/exact-decision.jpg)
+
+## 34. Startup, inspection and service-access boundary, 10 December
+
+Missing local model settings previously raised FileNotFoundError before the
+browser could open. This prevented viewing or exporting saved work even though
+those operations need no model. The Mac launcher also required one of two old
+virtual-environment paths despite using only standard-library Python.
+
+Corrected source `f0d1028728f25144940ceced55d7f810d79e31b9` opens an explicitly
+identified inspection/export-only mode for absent or unreadable settings, or
+when `--inspect-only` is chosen. Its backend rejects new tasks, running,
+answers, decisions, release, review, resend, messages and further assignments.
+Inspection and export retain the original task state and exact file receipts.
+Existing settings still select normal operation; a different/unknown running
+mode is never silently reused. The Mac entry can use an existing Python 3.12+
+without installing packages or copying old settings merely to display help.
+
+All **1079 configured checks passed, zero skips**, including actual containers
+and optional native UI. Eleven added checks cover denials and unchanged task
+state, original ordered-case export, setting failures and repeated-launch mode
+binding. A separately extracted committed source passed **16/16 setup commands,
+1036 core checks with 43 explicit optional skips** in package-free Python 3.14.7.
+The fresh Mac launcher also displayed help with no historical venv/settings.
+Actual-browser inspection, saved-file reading, export and refresh succeeded;
+three synthetic database files stayed byte-identical. The test server was stopped.
+[Exact source/archive, negative controls and raw hashes](../evaluation/evidence/entry-recovery-20261210.json)
+
+![Inspection/export-only browser with preserved pending operation; synthetic test data](../evaluation/evidence/entry-recovery-20261210/inspection.jpg)
+
+Later that day, the owner supplied a screenshot of a TA reply allowing DeepSeek
+or other APIs temporarily while HKGAI is investigated. This supplied evidence
+and explicit owner authorization are recorded separately; no final-test
+protocol or retrospective provider substitution is inferred. The existing
+campus DeepSeek-Flash relay timed out on one model-list request. The supplied
+HTTPS relay returned HTTP200 and two service-advertised DeepSeek model IDs,
+but an OpenAI tool probe and a distinct Anthropic tool probe each returned
+HTTP400. These are **two generation requests with unknown usage, zero accepted
+platform tasks**, separate from the zero-generation engineering work above.
+Further live probes were paused at the owner's request. Credentials remain
+local and excluded from delivery. [Separate permission and service record](../evaluation/evidence/temporary-api-permission-20261210.json)
