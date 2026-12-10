@@ -949,7 +949,9 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
   16 setup commands and 1036 core checks with 43 explicit optional skips.
   Eleven new inspection checks cover backend denials, unchanged pending tasks,
   original ordered-case export, missing/malformed settings and safe reopening.
-  The packaged Mac launcher works with global Python and no old venv. Actual
+  The packaged Mac launcher works with global Python and no old venv. A small
+  separate double-click inspection entry delegates with --inspect-only; syntax
+  and help pass in that extracted no-venv source. Actual
   browser file reading/export/reload passes; three synthetic DB files remain
   byte-identical and the test service is stopped. [Recovery evidence](../evaluation/evidence/entry-recovery-20261210.json)
   **Separate later service authorization:** user-supplied TA permission and owner

@@ -20,6 +20,7 @@ entry can use existing Python 3.12+ without a presentation venv. Corrected sourc
 passed **1079 configured checks, zero skips**; a separate package-free archive
 passed **16 setup commands, 1036 core checks and 43 explicit optional skips**.
 [Recovery evidence](evaluation/evidence/entry-recovery-20261210.json)
+Mac users can double-click [查看已保存结果.command](查看已保存结果.command) to inspect/export without loading model settings.
 The owner's later TA-permission source allows temporary alternative-service
 development. Separate probes recorded one campus-relay timeout and two HTTP400
 generation attempts at the supplied HTTPS relay, with unknown usage and no

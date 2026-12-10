@@ -2162,6 +2162,9 @@ Inspection and export retain the original task state and exact file receipts.
 Existing settings still select normal operation; a different/unknown running
 mode is never silently reused. The Mac entry can use an existing Python 3.12+
 without installing packages or copying old settings merely to display help.
+A separate Mac double-click entry, `查看已保存结果.command`, selects inspection
+explicitly, including on an already configured computer. Its syntax and help
+delegation were separately checked in the extracted no-venv source.
 
 All **1079 configured checks passed, zero skips**, including actual containers
 and optional native UI. Eleven added checks cover denials and unchanged task

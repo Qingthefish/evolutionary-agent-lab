@@ -29,7 +29,8 @@ config/platform-settings.example.json 复制到 runs/web-local/settings.json，
 python -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json --open-browser
 ```
 
-如只需检查已有现场，可明确使用查看入口，不读取模型设置：
+Mac 只需双击“查看已保存结果.command”，明确进入查看与导出模式，不读取模型设置。
+其他支持的环境可使用：
 
 ```bash
 python -m agent_lab.web.server --root runs/web-local --inspect-only --open-browser

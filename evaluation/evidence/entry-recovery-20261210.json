@@ -383,6 +383,16 @@
       "path_relative_to_private_evidence_root": "inspection-export.ax.txt",
       "sha256": "6c0cb7da3689231089b8583974d47aea8fc99d89fd0e3af27f7f042bc53e1293",
       "bytes": 1726
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-launcher.stdout.log",
+      "sha256": "adaba7f5d62c8309c04e223839e6cfcb7164e9794ba71e03f7a412b7328f098e",
+      "bytes": 1097
+    },
+    {
+      "path_relative_to_private_evidence_root": "inspection-launcher.stderr.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "bytes": 0
     }
   ],
   "preservation": {
@@ -406,5 +416,10 @@
   "source_alignment": {
     "non_documentation_source_config_test_case_files_compared": 267,
     "all_byte_identical_to_checked_archive": true
+  },
+  "additional_entry": {
+    "path": "查看已保存结果.command",
+    "sha256": "34dd93da8a3a32cc427ea65add38fe94031473bbf827f529eae787a276ccdb1a",
+    "scope": "Minimal delegation to the already checked entry with --inspect-only; separately tested syntax/help in extracted no-venv source, no browser/model request"
   }
 }
