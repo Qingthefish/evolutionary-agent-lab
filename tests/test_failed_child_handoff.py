@@ -122,6 +122,14 @@ class WaiverReviewTests(Base):
                 waivers({"waive_failed_subtasks": bad})
 
 
+try:
+    import textual  # noqa: F401  The Core CI job deliberately runs without the optional UI.
+    HAVE_TEXTUAL = True
+except ImportError:
+    HAVE_TEXTUAL = False
+
+
+@unittest.skipUnless(HAVE_TEXTUAL, "Textual is optional; install requirements-tui.txt to run UI checks")
 class ReviewChoiceTests(unittest.TestCase):
     def test_only_accept_waive_names_the_disclosed_failures(self):
         from agent_lab.tui.widgets.tasks import review_choice
