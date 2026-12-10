@@ -73,13 +73,15 @@
       "path": "evaluation/evidence/human-journey-20261210/after-answer.jpg",
       "sha256": "cdc671967bd2a005495cf4e1992c82b92ea958f3aa208ae498513baa28f71efe",
       "edited": false,
-      "synthetic_fixture_visible": true
+      "synthetic_fixture_label_visible_in_capture": true,
+      "context": "Actual capture of the isolated synthetic scene; this metadata and the report caption identify its test-only status."
     },
     {
       "path": "evaluation/evidence/human-journey-20261210/exact-decision.jpg",
       "sha256": "003e3da86693d6d4a9032099300d20279f0a9634c213b7e439909027737a8fc8",
       "edited": false,
-      "synthetic_fixture_visible": true
+      "synthetic_fixture_label_visible_in_capture": false,
+      "context": "Actual capture of the isolated synthetic scene; this metadata and the report caption identify its test-only status."
     }
   ],
   "private_raw_receipts": [

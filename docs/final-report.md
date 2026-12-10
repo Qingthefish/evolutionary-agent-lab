@@ -2139,7 +2139,9 @@ The separate service was stopped, real credentials were not used, and old live
 outcomes were untouched. [Source hashes and full check scope](../evaluation/evidence/human-journey-20261210.json)
 · [Browser-first operator instructions](platform-operation.md#第一次亲自试用)
 
-Actual browser captures, unedited and visibly labelled as synthetic:
+Actual browser captures from the isolated synthetic test scenes, unedited. The
+first includes the test label; the operation-dialog capture is identified here
+as synthetic context and records no released deletion:
 
 ![After an answer, the browser explicitly asks the operator to continue](../evaluation/evidence/human-journey-20261210/after-answer.jpg)
 
