@@ -933,6 +933,17 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-10 human-operated browser walkthrough, owner requested:** Qingthefish,
+  Codex-assisted maintenance on `fix/S02-human-guidance-20261210`, baseline
+  `2020105`. Inspect the minimal browser as an ordinary operator without terminal
+  commands or external Codex instructions. Real browser use of separately labelled
+  offline fixtures showed no next-step instruction after answering a question
+  (tasks still read "running"), and raw internal review/approval JSON dominated
+  the decision dialog. Add state-derived guidance and clearer decision context
+  while retaining exact arguments and all existing checks. No model/runtime,
+  approval authority or official scoring change; no HKGAI call. Record AI-operated
+  fixture checks separately from actual human acceptance and live capability.
+
 - **2026-12-10 S02 final-delivery evidence alignment, owner-requested:**
   Qingthefish, Codex-assisted maintenance on
   `closeout/S02-evidence-alignment-20261210`, baseline `89c1f00`.
