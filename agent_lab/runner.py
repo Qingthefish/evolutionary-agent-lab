@@ -948,10 +948,10 @@ class TaskRunner:
                 self.workflow._event(self.task, self.actor, 'completion_proposed', {
                     'via': 'tool', 'call_id': calls[-1]['id'], 'attempt': number, 'summary': summary,
                     **({'mentioned_files_missing': missing} if missing else {}),
+                    # Review disclosure is independent of the optional execution-budget display.
+                    'unreplaced_failed_subtasks': completion.unreplaced_failed_subtasks(self.workflow, self.task),
                     **({'in_finish_window': self._in_finish(), 'forced_finish': bool(self._phase.get('forced')),
-                        'requests_left_after_proposal': self._phase['available'],
-                        # Disclosed by the system, not the model: the reviewer sees them, and accepting is a waiver.
-                        'unreplaced_failed_subtasks': completion.unreplaced_failed_subtasks(self.workflow, self.task)}
+                        'requests_left_after_proposal': self._phase['available']}
                        if self._phase else {}),
                     # Reviewer-only (2026-12-09): paths a failed child kept private; never sent to a model.
                     **({'failed_subtask_unoffered_files': unoffered} if unoffered else {})})

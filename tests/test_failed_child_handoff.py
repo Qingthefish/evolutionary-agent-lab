@@ -44,6 +44,46 @@ class Base(unittest.TestCase):
 
 
 class FailedChildFilesTests(Base):
+    def make_proposal(self, *, retry=False):
+        """Exercise actual runner proposals without the optional budget display."""
+        self.files.create_text(self.dev, "dev", "private-draft.md", "# Private draft\n")
+        self.workflow.finish_task(self.dev, "dev", error="Synthetic failed child")
+        steps = [reply(("create_text", {"path": "report.md", "content": "# Report\n"})),
+                 reply(("submit_for_verification", {"summary": "Independent report; child failed."}))]
+        if retry:
+            steps.append(reply(("submit_for_verification", {"summary": "Clarified limitations; report.md retained."})))
+        transport = DeepSeekClient("synthetic", lambda payload: steps.pop(0))
+        gateway = ToolGateway(self.workflow, self.files, self.lead, "lead", human="user",
+                              allowed=["create_text", "submit_for_verification"], max_calls=8)
+        runner = TaskRunner(gateway, transport, mode="offline_fixture", constraints=[], show_execution_budget=False)
+        runner.run()
+        return runner
+
+    def test_failed_child_review_does_not_depend_on_budget_display(self):
+        runner = self.make_proposal()
+        proposal = json.loads(self.workflow.db.execute("SELECT detail FROM events WHERE task=? "
+            "AND kind='completion_proposed' ORDER BY sequence DESC LIMIT 1", (self.lead,)).fetchone()[0])
+        self.assertEqual([c["id"] for c in proposal["unreplaced_failed_subtasks"]], [self.dev])
+        with self.assertRaisesRegex(WorkflowError, "explicit failed-subtask waivers"):
+            self.workflow.finish_task(self.lead, "lead", verifier=completion.accepted_review_check(
+                self.workflow, self.lead, "user", runner, "Synthetic technical check"))
+        self.workflow.finish_task(self.lead, "lead", verifier=completion.accepted_review_check(
+            self.workflow, self.lead, "user", runner, "Synthetic exact waiver", [self.dev]))
+        self.assertEqual(self.workflow.task(self.dev, "user")["state"], "failed")
+        metrics = self.workflow.metrics(self.workflow.task(self.lead, "user")["chat"], "user")
+        self.assertEqual(metrics["goals"]["succeeded"], 1)
+        self.assertEqual(metrics["subtasks"]["succeeded"], 0)
+
+    def test_reviewer_only_paths_stay_out_of_model_turns_after_rejection(self):
+        runner = self.make_proposal(retry=True)
+        runner.review_failed("Synthetic review: clarify the limitations.", reviewer="user")
+        runner.run()
+        turns = json.dumps([dict(r) for r in self.workflow.db.execute(
+            "SELECT * FROM runner_turns WHERE task=?", (self.lead,))])
+        self.assertNotIn("private-draft.md", turns)
+        with self.assertRaises(WorkflowError):
+            self.files.read_text(self.lead, "lead", "private-draft.md")
+
     def test_only_files_not_offered_in_their_current_version_are_listed(self):
         app = self.files.create_text(self.dev, "dev", "app.py", "print(1)\n")
         self.files.offer_artifact(self.dev, "dev", "app.py", self.lead, expected_sha256=app["sha256"])

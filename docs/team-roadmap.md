@@ -701,6 +701,18 @@ One accountable owner per claimed card; multiple people may review or help. Shar
 
 ### S01
 
+- **2026-12-10 closeout integration review:** Qingthefish, owner-requested
+  Codex-assisted review of HelloWorld2333666's PR #116, head `07e4087`, on
+  `review/S01-failed-child-20261210`. Preserve the contributor commits and the
+  existing CLI exact-ID waiver rule. The proposed seven offline checks pass.
+  An independent scripted runner reproduction found that disabling optional
+  budget display omitted failed-child IDs from a real proposal, so even an
+  explicit waiver was refused. Always record this reviewer disclosure,
+  independently of that display setting. Add full-proposal regressions for
+  explicit acceptance, retained child-failure metrics and private filenames
+  staying out of model turns after rejection. No real task is resumed, no
+  model prompt/permission is expanded and no new HKGAI call is made.
+
 - **2026-12-02 final-delivery maintenance (owner requested):** Qingthefish,
   Codex-assisted integration review of HelloWorld2333666's PR #103. Preserve
   the contributor commits. The six proposed robustness checks pass; independent
