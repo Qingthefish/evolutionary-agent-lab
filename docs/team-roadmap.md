@@ -933,6 +933,18 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-10 startup and inspection recovery, owner requested:** Qingthefish,
+  Codex-assisted maintenance on `fix/S02-entry-recovery-20261210`, baseline
+  `7d5cc29`. A missing-settings reproduction exits with FileNotFoundError before
+  opening the browser, blocking saved-result inspection that needs no model.
+  Add a clearly identified inspection/export-only startup path, enforced in the
+  backend as well as the UI. Retain configured operation and its exact decision
+  rules. Let the Mac web launcher use an available Python 3.12+ for its
+  standard-library client, without requiring an old presentation environment.
+  Inspect first launch, reopening and export with no new HKGAI request; preserve
+  all old tasks and personal presentation edits. No provider fallback, automatic
+  retry, new credential or remote hosting.
+
 - **2026-12-10 human-operated browser walkthrough, owner requested:** Qingthefish,
   Codex-assisted maintenance on `fix/S02-human-guidance-20261210`, baseline
   `2020105`. Inspect the minimal browser as an ordinary operator without terminal
