@@ -1,6 +1,12 @@
-# Evolutionary Multi-Agent Collaboration System — Draft Report
+# Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
-MAIE5221 / ARIN5202. **Development draft, updated 2026-12-09 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-10 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+
+Read the overview below first. [Section 31](#31-submission-closeout-and-full-process-evidence-10-december)
+maps the full workflow to retained evidence and the required delivery files.
+Sections 11 onward preserve dated development records; their earlier status and
+test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
+binds the public evidence inventory and latest offline reproduction.
 
 The post-presentation record starts in sections 20–23: the retained classroom
 checkpoint, source-role programming tasks, single/team and frozen-experience
@@ -45,6 +51,7 @@ records where a lesson came from and whether it was selected again.
 | Configured December 6 operator-input run | 1048/1048, zero skips | Actual container and headless interface checks; zero generation calls. Separately extracted runtime passed 16 setup commands and 1006 core checks, with 42 explicit optional skips |
 | December 8 local browser task, AI-operated answers and review | Root and two children completed in 16 requests; 83,951 reported tokens | Small known-value usability test; not independent human acceptance. [Conditions](../evaluation/evidence/local-browser-20261208.json) |
 | December 9 original three-file classroom task through the browser | First request returned HTTP 401; stopped with one unknown-usage attempt, no model response | Current service authentication/access is unresolved. Preserved failure, exact inputs and exports; repaired explanation/control path checked without additional generation. [Failure record](../evaluation/evidence/browser-source-failure-20261209.json) |
+| December 10 clean extracted-source setup, baseline 89c1f00 | 16/16 setup commands; 1017 core checks pass, 42 explicit optional skips, 1059 discovered | Package-free Python 3.14.7, no inherited Git identity, zero model calls; not a new actual-container or live-model result. [Closeout audit](../evaluation/evidence/closeout-audit-20261210.json) |
 
 The mismatched-model pilot, stopped memory training trial and older failures
 remain in the dated sections and public evidence. They are not replaced by later
@@ -71,6 +78,10 @@ The simple matched pilots make overhead visible and do not justify a universal
 claim for multiple agents or memory. The final instructor dataset, its scoring,
 reset/intervention protocol and final delivery remain open. Human/Codex technical
 assistance and independently configured machine checks are identified where used.
+On December 10 at 12:03 Hong Kong time, the current course credential still
+received HTTP 401 from the model-list endpoint. That read-only check generated
+nothing. New live trials await valid course access; saved inspection, export and
+offline checks remain available. This does not diagnose an HKGAI-wide outage.
 
 ### Reproduce and inspect
 
@@ -98,7 +109,7 @@ Two earlier real HKGAI code/report probes and two current JSONL probes completed
 
 ## 2. System design
 
-The minimal terminal interface and batch evaluator use a common backend. SQLite records conversations, task trees, messages, model/tool reservations, human requests, artifact receipts and outcomes. Trusted configuration sets role capabilities, acceptance criteria and budgets; model requests choose actions within those boundaries.
+The native interface, lightweight local browser and batch evaluator use a common backend. SQLite records conversations, task trees, messages, model/tool reservations, human requests, artifact receipts and outcomes. Trusted configuration sets role capabilities, acceptance criteria and budgets; model requests choose actions within those boundaries.
 
 - **Input and context:** the creating human can provide bounded new UTF-8 files to a pending root task. Descriptor-based writes preserve exact bytes, ownership and human attribution. Agents receive original receipt metadata and read their own current files. Data contents grant no permission. Child tasks receive only explicitly offered snapshots; private files and full transcripts are not automatically shared. Declared tasks use the versioned concise model view: full own-role/global constraints, bounded peer descriptions without private experience tools, and execution replies retaining outcomes/errors/receipts. Full original sandbox records remain independent evidence; configurations/manifests bind the effective prompt/view policy.
 - **Delegation:** the scheduler runs eligible tasks, waits for children and returns checked child outcomes and explicit offers. Current complete live probes use declared role/title contracts. These constrain automatic acceptance and do not establish open-ended planning or negotiation.
@@ -253,12 +264,14 @@ Case-provided files are authored test inputs, not model-authored outputs, simula
 
 ## 7. Required evidence still missing
 
-As of December 6, the remaining final-delivery work is:
+As of December 10, the remaining final-delivery work is:
 
+- Restore valid course model access. The original three-file browser trial and
+  later read-only check both stopped on HTTP 401; previous results are preserved.
 - Obtain and follow the final dataset and issued scoring, timing, memory/reset,
   repetition and human-intervention protocol. Run and report that evaluation;
   known-task development results do not substitute for it.
-- Finish the performance report for that selected source and protocol, retaining
+- Add final-test results to this report for the selected source and protocol, retaining
   incomplete/failed runs, assistance conditions and the lack of a measured memory
   benefit in the existing probes. Do not claim the learning objective is proven.
 - Verify the final per-member contribution statements against repository history
@@ -277,6 +290,10 @@ planning reliability, semantic accuracy and useful experience reuse remain
 limitations, not a promise that extra development trials will improve a grade.
 The local owner walkthrough checks usability of required interactions; it is not
 a separately specified official assessment or a reason to redesign the frontend.
+
+The offline alignment and clean-source checks in section 31 are complete as a
+preparation scope. They do not close the above final evaluation, member
+confirmation or instructor-delivery requirements.
 
 Detailed ownership, acceptance and dependencies remain in the Roadmap; this draft does not create another task register. No score, completion percentage or final grade is inferred from check counts.
 
@@ -306,7 +323,22 @@ individual grades; the coordinator capture shows the first history page.
 | Minho / aminoacid11 | [Setup/CI history](contributions/01-minho-main-history.jpg) |
 | Jingran / jingran-jupiter | [Mid-test adapter history](contributions/03-jingran-main-history.jpg) |
 
+The same unedited captures are included here for document review; their date
+is November 20, not this report's update date. Open an image for full resolution.
+
+![Minho / aminoacid11 — actual GitHub history captured November 20](contributions/01-minho-main-history.jpg)
+
+![HelloWorld2333666 — actual GitHub history captured November 20](contributions/02-helloworld-main-history.jpg)
+
+![Jingran / jingran-jupiter — actual GitHub history captured November 20](contributions/03-jingran-main-history.jpg)
+
+![Qingthefish — actual GitHub history captured November 20](contributions/04-qingthefish-main-history.jpg)
+
 ## 9. Proposed presentation outline
+
+This section retains earlier presentation planning. The owner reports that the
+November 25 presentation was delivered; its original task checkpoint remains
+in section 20. It is not an additional presentation still required by this audit.
 
 The instructor announcement specifies a week-13 presentation and a report
 **after** week 13; the report deadline is not automatically the presentation
@@ -1975,3 +2007,54 @@ No final instructor test, memory gain or course submission is claimed.
 
 [Sanitized evidence](../evaluation/evidence/local-browser-20261208.json)
 · [Browser operation](platform-operation.md#本地网页入口)
+
+## 31. Submission closeout and full-process evidence, 10 December
+
+This section is a reviewer route through existing evidence, not another task
+register. Ownership and acceptance remain in the [Roadmap](team-roadmap.md#s02).
+The [17-requirement map](requirements.md#implementation-evidence-audit-2026-10-21)
+separates bounded implementation evidence from unproven or pending outcomes.
+
+| Workflow stage | What can be inspected | Evidence route and limitation |
+| --- | --- | --- |
+| Original input and team | Original source roles, task blocks and hashes; known mid-test sequence or fresh classroom team | [Source-role intake](../evaluation/evidence/role-intake-engineering-20261202.json), [classroom checkpoint](../evaluation/evidence/classroom-result-20261125.json). Original role packages remain beside private scenes; exported task input is not a substitute for the whole source package. |
+| Decomposition and assignment | Actual lead/specialist task trees and independently checked artifacts | [Two fresh programming tasks](../evaluation/evidence/finalization-development-20261202.json); 58 requests and final 61/61 plus 58/58 independent cases. These are authored development tasks, not final tests. |
+| Human clarification and critical permission | Actual private answer, exact-version grant and separate effect release | [Interaction record](../evaluation/evidence/development-summary.json), [scoped runtime Git proof](../evaluation/evidence/runtime-github-proof-20261204.json). AI browser answers/reviews are labelled separately. |
+| Private files and sandbox | Task-bound reads, no-follow boundaries, exact code/input hashes, exit status, exports and cleanup | [Configured setup proof](../evaluation/evidence/d04-setup-reproduction.json), [architecture](architecture.md#current-system-at-a-glance). The new clean-core run explicitly skips actual containers. |
+| File handoff and final delivery | Offered/accepted SHA-256 snapshots, specialist checks and parent integration | [Programming artifacts](../evaluation/evidence/finalization-20261202/README.md), [energy-review outcome](../evaluation/evidence/closeout-development-20261206.json). A checked child is not automatically a completed root. |
+| Memory and reuse | Own-agent memory collection, retrieval and selection; frozen ON/OFF conditions | [Section 23](#23-frozen-private-experience-onoff-trials). Both probe arms completed 4/4; ON used 18 calls versus OFF 12. No measured improvement is established. |
+| Completion and duration | Separate root/subtask denominators, failed/unposted work, elapsed time, human waits and unknown usage | [Readable delivery](../evaluation/evidence/readable-delivery-20261206.json). Timing includes waits and inspection; it is not provider latency or a pooled official score. |
+| Inspection and export | Original input, saved messages/decisions, artifact hashes, readable summary and machine records | [Operator path](platform-operation.md#按老师要求试用与留档), [browser trace](../evaluation/evidence/local-browser-20261208.json). Export changes no acceptance and makes no generation call. |
+| Retained negative outcomes | Investment errors, incomplete numerical root, classroom pending root and provider rejection | [Known-six first proposals](../evaluation/evidence/known-six-first-proposal-20261125.json), [numeric diagnostic](../evaluation/evidence/numerical-team-development-20261203.json), [HTTP 401 trial](../evaluation/evidence/browser-source-failure-20261209.json). Later checks do not replace these records. |
+
+The [closeout JSON](../evaluation/evidence/closeout-audit-20261210.json) contains
+a SHA-256 inventory of the existing public evidence files and checks the four
+dated contribution captures and seven published programming artifacts. Its
+private source receipts and original runtime records stay outside the source
+ZIP. A hash binds bytes; it does not authenticate an experiment, prove semantic
+correctness or establish a member's actual work hours.
+
+The current runtime tree at `89c1f00` was extracted from a verified committed
+archive and tested in a new package-free Python 3.14.7 venv. All 16 documented
+setup commands passed. The suite discovered 1059 checks: 1017 passed, 42 optional
+Docker/Textual checks were explicitly skipped, with zero failures/errors. Parent
+Git metadata was refused. This closeout changes documentation/evidence only;
+runtime, configuration, launchers and tests remain byte-identical to that checked
+archive. Later source candidates bind their own exact committed revision.
+
+The authenticated original specification and replacement presentation notice
+were reread on December 10. The inspected Canvas lists contained seven course
+announcements and three coursework assignments, with no visible final-project
+submission item. This is a bounded observation of those lists, not an assertion
+about all Files, Modules or other channels. December 19 remains the stated
+deadline; exact cutoff, final dataset/protocol and submission channel remain
+unconfirmed. Existing course access returned HTTP 401 at 12:03 Hong Kong time;
+the team reports that a member has already contacted the instructor. No further
+message was sent by this audit and no new model call was made.
+
+The delivery components are the [GitHub source/history](https://github.com/Qingthefish/evolutionary-agent-lab),
+[architecture](architecture.md), this report and [contribution captures](contributions/manifest.json).
+Actual final member statements still require the members' confirmation. Final
+testing must use the issued source data and operating rules once available,
+retain all outcomes and then be delivered through the instructor's actual
+submission process. This candidate has not been submitted officially.
