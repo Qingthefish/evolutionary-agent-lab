@@ -13,6 +13,28 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
+**December 10 submission-candidate review.** Read the
+[current requirement map](docs/requirements.md#implementation-evidence-audit-2026-10-21),
+[full-process evidence route](docs/final-report.md#31-submission-closeout-and-full-process-evidence-10-december)
+and [closeout evidence](evaluation/evidence/closeout-audit-20261210.json).
+The required materials are already in this source tree:
+
+| Required material | Review entry | Current boundary |
+| --- | --- | --- |
+| Code and collaborative history | This repository; [four dated history captures](docs/contributions/manifest.json) | Final member statements need their actual confirmation. |
+| Architecture | [Routing, memory and isolation](docs/architecture.md#current-system-at-a-glance) | Describes implemented boundaries and limits. |
+| Performance and failures | [Report overview](docs/final-report.md#current-report-overview) | Development results and assistance are labelled; final instructor results remain pending. |
+| Operating and recording a task | [Original input to exported evidence](docs/platform-operation.md#按老师要求试用与留档) | Original roles, human decisions, root/subtask outcomes and files stay traceable. |
+
+A fresh package-free environment reproduced all 16 offline setup commands:
+**1017 checks passed, 42 optional Docker/Textual checks skipped**, 1059 discovered.
+The extracted source refused its parent repository's Git identity. This is
+installation/engineering evidence, not model accuracy. At 12:03 Hong Kong time
+on December 10 the existing course credential still received HTTP 401 from the
+model-list endpoint; no generation was attempted. Saved-result inspection,
+export and offline checks remain available. This closeout adds zero model calls
+and makes no official submission or memory-improvement claim.
+
 **Local browser product (December 8).** On the configured Mac, double-click
 [打开网页平台.command](打开网页平台.command). The lightweight browser client supports
 ordinary tasks, text uploads, original role packages, the original mid-test ZIP,

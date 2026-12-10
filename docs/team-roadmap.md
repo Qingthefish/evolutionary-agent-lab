@@ -915,6 +915,29 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-10 S02 final-delivery evidence alignment, owner-requested:**
+  Qingthefish, Codex-assisted maintenance on
+  `closeout/S02-evidence-alignment-20261210`, baseline `89c1f00`.
+  Align the existing report, architecture, operator guide and 17-requirement
+  evidence map; preserve dated trials and failed/paused outcomes. Record the
+  current provider-authentication block without a new model request. Verify
+  contribution screenshot hashes, evidence links, clean extracted-source
+  setup and a credential-free source candidate. Keep actual member confirmation,
+  unproven learning gains and final instructor protocol/submission separate.
+  Add no product feature or second task register.
+  **Observed closeout checks:** the authenticated original specification and
+  replacement notice were reread; visible Canvas lists showed seven notices and
+  three coursework assignments, with no final-project submission item in that
+  bounded view. A verified `89c1f00` archive in a fresh package-free Python 3.14.7
+  venv passed 16/16 setup commands and 1017 core checks, with 42 explicit optional
+  skips (1059 discovered). Parent Git identity was refused. All 205 runtime,
+  configuration, launcher and test files remain byte-identical to that archive.
+  The evidence route maps R01–R17; 37 existing public evidence files, four
+  contribution screenshots and seven published programming artifacts have
+  verified hashes. The current HTTP401 observation and unproven memory gain
+  remain limitations. Member confirmation and final evaluation/delivery are open.
+  [Closeout evidence](../evaluation/evidence/closeout-audit-20261210.json)
+
 - **2026-12-09 S02 minimal browser readability follow-up:** Qingthefish,
   owner-requested Codex-assisted maintenance on
   `fix/S02-browser-readability-20261209`, baseline `2ccebb8`. Keep the existing
