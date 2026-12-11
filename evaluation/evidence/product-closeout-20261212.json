@@ -1,0 +1,190 @@
+{
+  "schema": "product-closeout-v1",
+  "date_hong_kong": "2026-12-12",
+  "scope": "Local intake with the original known inputs, synthetic browser walkthrough, source setup and repository history.",
+  "browser_and_intake_revision": "98753ff6edc63419f0e9dc7e269eeed5052275f1",
+  "intake_and_export": {
+    "model_generation_requests": 0,
+    "ordinary": {
+      "pending_exported": true
+    },
+    "classroom": {
+      "three_files": {
+        "byte_matches": 3,
+        "roles": 4,
+        "exact_task": true,
+        "pending_exported": true
+      },
+      "wrapped_zip": {
+        "byte_matches": 3,
+        "roles": 4,
+        "exact_task": true,
+        "pending_exported": true
+      }
+    },
+    "mid_test": {
+      "software-engineering": {
+        "planned": 2,
+        "states": [
+          "pending",
+          "not_posted"
+        ],
+        "original_zip_preserved": true,
+        "export_preserves_database": true
+      },
+      "newsroom": {
+        "planned": 2,
+        "states": [
+          "pending",
+          "not_posted"
+        ],
+        "original_zip_preserved": true,
+        "export_preserves_database": true
+      },
+      "securities-fund": {
+        "planned": 2,
+        "states": [
+          "pending",
+          "not_posted"
+        ],
+        "original_zip_preserved": true,
+        "export_preserves_database": true
+      }
+    },
+    "unsupported_inputs_refused_without_new_scene": 2,
+    "cases_prepared_only": 3,
+    "tasks_planned_only": 6
+  },
+  "browser": {
+    "operator": "Codex interacting with the loopback browser",
+    "evidence_class": "synthetic_offline_fixture",
+    "saved_multiline_goal_before_running": true,
+    "multiline_answer_saved_and_same_task_resumed": true,
+    "checked_root_and_subtasks": {
+      "root_succeeded": 1,
+      "children_succeeded": 2
+    },
+    "approval_persisted_after_refresh": true,
+    "explicit_release_dialog_cancelled": true,
+    "export_archives_validated": 2,
+    "archives_sha256": {
+      "delegation": "560f11ab5d4d8ecac01dab5fd3802906c5d534ab4d8ce0cbd04d3b70453d9f73",
+      "approval": "06009a1977e1708275a284372035967aee35e7d50018afba4e74bc1509ee2de8"
+    },
+    "browser_download_completion": "Not confirmed in this walkthrough; the export files were verified on disk and the original input audit downloaded exports over loopback HTTP.",
+    "actual_model_requests": 0,
+    "test_service_stopped": true
+  },
+  "pr121": {
+    "url": "https://github.com/Qingthefish/evolutionary-agent-lab/pull/121",
+    "checked_pr_head": "d7fe98e694c0ee2bbcb09911e9f732b9f5ca0d68",
+    "merged_main": "87af23ce6ba48b721196a1da9d383fecc4205860",
+    "three_required_checks": [
+      "Core / Python 3.14",
+      "Core / Python 3.12",
+      "Textual UI / Python 3.12"
+    ],
+    "clean_extracted_setup_commands_passed": 16,
+    "core_tests_passed": 1038,
+    "core_tests_optional_skips": 43,
+    "model_generation_requests": 0,
+    "local_focused_tests_passed": 4,
+    "delivery_guidance_default": false
+  },
+  "original_input_sha256_bytes": {
+    "01_role_initialization.md": "03341bff567b85bf50176a28c2120aac2ccd54c40e28e6069703968ce52c6b42",
+    "02_task.md": "d26c25dfd6e077c7e5268c171f3d6f06e55d5c4825a3ff04f5914ed6cf7c576b",
+    "README.md": "73f93206234a95bb1eff79398c44175862e3c135e51d04b2f8a0ec7e3c395379",
+    "Mid_Test.zip": "e104fedbb6db46399936c69251ca2843dfa1e5845441f0a17af6e1af88cf25f2"
+  },
+  "preservation": {
+    "local_originals_and_notes_hashes_verified": 15,
+    "historical_contribution_image_hashes_verified": 4
+  },
+  "contributions": {
+    "commit": "87af23ce6ba48b721196a1da9d383fecc4205860",
+    "counts": {
+      "HelloWorld2333666": {
+        "non_merge_commits": 57,
+        "commits_touching_code_or_tests": 55
+      },
+      "Qingthefish": {
+        "non_merge_commits": 280,
+        "commits_touching_code_or_tests": 98
+      },
+      "jingran": {
+        "non_merge_commits": 4,
+        "commits_touching_code_or_tests": 3
+      },
+      "Minho Joh": {
+        "non_merge_commits": 4,
+        "commits_touching_code_or_tests": 1
+      }
+    }
+  },
+  "external_service_connectivity_from_previous_day": {
+    "hkgai": {
+      "checked_at_hong_kong": "2026-12-11T23:58:12.680673+08:00",
+      "http_status": 401,
+      "generation_requests": 0
+    },
+    "relay": {
+      "checked_at_hong_kong": "2026-12-11T23:58:14.325285+08:00",
+      "http_status": 403,
+      "generation_requests": 0
+    }
+  },
+  "teammate_transferred_reports": {
+    "private_source_files_verified": 5,
+    "screenshot_summary": {
+      "reported_accepted": 6,
+      "known_tasks": 6,
+      "reported_requests": 717,
+      "budget_increases": 1,
+      "transport_resends": 14,
+      "review_suggestions": true,
+      "matching_raw_records_supplied": false
+    },
+    "relay8": {
+      "reported_accepted": 4,
+      "known_tasks": 6,
+      "reported_requests": 1211,
+      "transport_resends": 16,
+      "reviewer": "Claude",
+      "provider": "temporary third-party relay, requested DeepSeek Pro"
+    },
+    "relay9": {
+      "known_tasks": 2,
+      "software1_accepted_at": 243,
+      "software2_stopped_at": 78,
+      "software2_existing_files_at_root": 24,
+      "legacy_test_failures": 4,
+      "legacy_test_errors": 67,
+      "cue_effect": "not established"
+    }
+  },
+  "official_final_evaluation": false,
+  "official_submission": false,
+  "independent_human_acceptance": false,
+  "raw_receipt_sha256": {
+    "original-inputs.json": "70160693fc2e319a6e5c13a8b790e0dacf64ff08057d9dd8d48165836832ca5c",
+    "browser-export-audit.json": "a490c8eaa474f454ea89454916501ddfae40edbf5081a0d4c71ab7a86c829fa4",
+    "server-result.json": "38e45f76c8df2dea1974dbf56506243dbf62e431dc69ef5e80105cbaec414b29",
+    "pr121-clean-setup/summary.json": "047b6c71819a5f503f8791b99cd692aa41c6b8b87b17340a7fe4dc512ebd9677",
+    "contribution-counts.json": "2f1defbdccf3b8097309e3c095f5df8ecbbd09d08d57485307389e17a2ecb416",
+    "peer-supplied/manifest.json": "7b21e2b12fab7adb42f06f06d455e0ebf91c8c0a86b412e041b896edc5dce232",
+    "configured.json": "5984a56572967c19554846c4c0838a8b572c3bd5616d8a7b448d3107a5e81409",
+    "configured.stderr.log": "09f2c2067f500a0b0516c3df434c7721debe35f6bb307772a50368458c98066e",
+    "local-links.json": "af9d7b3c24b3bdbabb3fbc46a8c9b7964f082933d2f2359fd67d0ff98daeb1e0"
+  },
+  "configured_full_regression": {
+    "revision": "87af23ce6ba48b721196a1da9d383fecc4205860",
+    "exit_code": 0,
+    "seconds": 182.604,
+    "configured_local_container": true,
+    "model_generation_requests": 0,
+    "passed": 1081,
+    "skipped": 0,
+    "optional_native_ui": true
+  }
+}
