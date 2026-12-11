@@ -90,5 +90,27 @@ class OfficialQualityControl(unittest.TestCase):
         self.assertEqual(self.command('preflight')['configuration_sha256'],before['configuration_sha256'])
         self.assertEqual(self.http.call_count,0)
 
+    def _bound_config(self):
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            return json.loads(workflow.db.execute('SELECT config FROM scheduler_runs WHERE root=?',(self.root,)).fetchone()['config'])
+
+    def test_delivery_guidance_is_opt_in_and_bound_to_the_fresh_root(self):
+        """Proposed 2026-12-11: relay8 software Task 2 accepted all three subtasks, then the lead spent its last
+        requests repeating checks and exhausted the shared allowance before proposing completion. The versioned
+        accepted-children cue already existed for ordinary tasks; the official entry could not select it."""
+        chosen=self.command('preflight','--delivery-guidance')
+        self.assertIs(chosen['delivery_guidance'],True)
+        self.assertEqual(self._bound_config()['delivery_guidance'],'accepted-children-delivery-v1')
+        self.assertEqual(self.http.call_count,0)
+        # A root bound with the cue cannot silently resume without it, and vice versa.
+        self.assertIn('differ',self.command('preflight',fails=True))
+        self.assertEqual(self.command('preflight','--delivery-guidance')['configuration_sha256'],chosen['configuration_sha256'])
+
+    def test_default_official_binding_is_unchanged_without_the_cue(self):
+        default=self.command('preflight')
+        self.assertIs(default['delivery_guidance'],False)
+        self.assertNotIn('delivery_guidance',self._bound_config())
+        self.assertIn('differ',self.command('preflight','--delivery-guidance',fails=True))
+
 
 if __name__=='__main__':unittest.main()
