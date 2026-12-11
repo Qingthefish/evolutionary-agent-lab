@@ -13,6 +13,17 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 Final instructor testing and submission remain open.
 
+**December 12 product and delivery review.** Import and export were checked with
+the original classroom files and the unchanged six-task mid-test ZIP. All 1081 configured tests passed,
+including Docker and the native UI. The local
+browser walkthrough exercised a scripted clarification, checked file delivery,
+and an approval that stayed pending release after refresh. The clean source
+passed 16 setup commands and 1038 core tests, with 43 optional tests skipped.
+The [closeout record](docs/final-report.md#35-product-and-delivery-review-12-december)
+distinguishes these zero-model engineering checks from live development results.
+[PR #121](https://github.com/Qingthefish/evolutionary-agent-lab/pull/121) adds an
+opt-in completion prompt to the six-task CLI; it is off by default.
+
 **December 10 startup/recovery follow-up.** Missing or unreadable model settings
 now open a clearly marked inspection/export-only browser. The backend refuses
 new work and decisions; saved files and records remain inspectable. The Mac

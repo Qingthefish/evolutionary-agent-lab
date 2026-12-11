@@ -933,6 +933,20 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-12 product and delivery review, owner requested:** Qingthefish,
+  Codex-assisted. Rechecked the original formats, local operator flow, exact
+  decisions, exported files, source setup and four members' commit history.
+  Reviewed and integrated the collaborator's default-off delivery hint in
+  [PR #121](https://github.com/Qingthefish/evolutionary-agent-lab/pull/121) after
+  all three GitHub checks passed. A clean extraction passed 16 setup commands
+  and 1038 core tests, with 43 optional skips. The merged source passed all 1081
+  configured tests with Docker and the native UI. Both suites made zero live requests.
+  Kept the teammate's two reports and three logs as private originals and
+  distinguished the screenshot-only 6/6, relay8 and relay9 in the report.
+  Live quality, including the reported software handoff failure, still needs
+  suitable model access and actual task evaluation.
+  [Closeout evidence](../evaluation/evidence/product-closeout-20261212.json)
+
 - **2026-12-10 startup and inspection recovery, owner requested:** Qingthefish,
   Codex-assisted maintenance on `fix/S02-entry-recovery-20261210`, baseline
   `7d5cc29`. A missing-settings reproduction exits with FileNotFoundError before

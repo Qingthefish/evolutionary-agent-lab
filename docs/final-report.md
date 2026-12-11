@@ -1,9 +1,14 @@
 # Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
-MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-10 (Asia/Hong_Kong).** This is not a final submission or an official benchmark report. The supplied mid-test tasks and latest presentation/deadline notice are recorded below; unknown final tasks, scoring/intervention rules and final delivery evidence remain open. The instructor announcement remains the authority in [requirements](requirements.md).
+MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-12 (Asia/Hong_Kong).**
+The instructor announcement governs the final assessment. The final task set,
+assessment rules and submission receipt remain open in our records.
+[Course requirements](requirements.md)
 
 Read the overview below first. [Section 31](#31-submission-closeout-and-full-process-evidence-10-december)
 maps the full workflow to retained evidence and the required delivery files.
+[Section 35](#35-product-and-delivery-review-12-december) records the latest
+product walkthrough, source check and teammate trials.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -2189,3 +2194,41 @@ HTTP400. These are **two generation requests with unknown usage, zero accepted
 platform tasks**, separate from the zero-generation engineering work above.
 Further live probes were paused at the owner's request. Credentials remain
 local and excluded from delivery. [Separate permission and service record](../evaluation/evidence/temporary-api-permission-20261210.json)
+
+## 35. Product and delivery review, 12 December
+
+| Operator step | What was verified |
+| --- | --- |
+| Submit a known input format | The actual local HTTP intake accepted a UTF-8 MD/TXT task, all three original November 25 files both separately and as an archive, and the original mid-test ZIP. The classroom copies match all three original files, kept the four source roles and used the original task. The three mid-test scenarios kept the original ZIP and the order of all six tasks. In each pair the first task was pending and the second unposted. The intake refused a PDF attachment and an incomplete role package without creating a scene. |
+| Answer and review | In the browser, a new multiline task remained pending on save. A response to a scripted question resumed the same task. The coordinator and two specialists reached the scripted completion condition and the saved `note.txt` matched the checked result. |
+| Decide and export | A scripted critical operation kept its scratch file after approval and browser refresh. The separate release dialog was opened, then cancelled. The completed and pending browser exports both passed ZIP and content checks. The three mid-test exports preserved the saved databases and unposted states. |
+
+The browser was operated by Codex with scripted model responses. The source
+intakes used the real local application and the preserved inputs. This round
+made zero live requests. The clean extraction of the reviewed PR #121 tree
+passed 16 setup commands and 1038 of 1081 tests, with 43 explicit optional skips.
+The merged source passed all 1081 configured tests with the existing isolated
+Docker backend and native UI, with zero skips.
+All three GitHub checks also passed before merging the collaborator's original
+commit. The option prompts an agent to finish when its children are accepted and
+preserves the existing default and bound run settings. The four team members
+each have code or test commits in the merged history. The four earlier
+contribution images match their saved hashes.
+[Source, workflow and provenance record](../evaluation/evidence/product-closeout-20261212.json)
+
+The teammate-supplied December 11 materials describe three distinct trials.
+They supplement the HKGAI results in [Section 15](#15-fresh-known-six-assisted-development)
+and [Section 19](#19-known-six-first-proposal-diagnostic).
+
+| Trial | Outcome and main qualification |
+| --- | --- |
+| Team summary screenshot | Reported 6/6 over 717 requests using DeepSeek Pro. It records one allowance increase, suggestions in reviews and 14 transmission resends. The supplied raw logs cover the other trials. |
+| relay8, first-proposal rules | Reported 4/6 over 1211 requests with DeepSeek Pro via the temporary relay and Claude technical review. Software Task 2 exhausted the allowance. Securities Task 2 stopped for a material valuation error. There was no allowance increase and 16 transmission resends were recorded. |
+| relay9, software only | Task 1 passed at 243 requests. Task 2 stopped at 78. Its lead had the 24 carried files but supplied the developer only the spec. The replacement code failed the previous tests with four failures and 67 errors. Those tests passed on the prior code. The new cue appeared in Task 1, and Task 2 stopped before it could measure the intended effect on exhaustion. |
+
+The official benchmark, final submission and a standalone live walk through
+the same product remain to be completed when model access and the official
+inputs and rules are available. The published evidence already includes prior
+live HKGAI runs. The latest separate December 11 service checks returned 401
+for the course credential and 403 for the temporary relay. This review did
+not attempt a new connection or recheck course announcements.
