@@ -193,6 +193,13 @@ completion decision without forced tool restrictions, automatic acceptance or
 new permissions. Old scenes retain their original binding. Saved intake metadata
 now reports the actual configured request allowance.
 
+**December 13 delegation input check (opt-in, engineering validation only).** Fresh
+roots can enable `delegation_input_check`: a delegation whose assignment names files
+the parent holds but does not pass is refused before any child exists, with the paths
+and hashes, once per delegation. Old scenes and default settings keep their original
+binding and behaviour. It is checked with synthetic tests only; no live run yet shows
+fewer handoff failures. [Design and limits](docs/architecture.md)
+
 One new fictional energy-review task reached independent technical acceptance
 in **40 HKGAI requests / 537,692 reported tokens**. The numerical reviewer retained
 two false draft claims, corrected checks and a true control; the lead delivered

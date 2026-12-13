@@ -118,6 +118,25 @@ class NamedInputGateway(Fixture):
         other = self.result(self.gateway(), 'delegate_task', {'assignee': 'qa', 'title': 'Review app/web.py'}, 'a3')
         self.assertFalse(other['ok'])
 
+    def test_resend_never_creates_extra_children_or_leaks_its_note(self):
+        arguments = {'assignee': 'qa', 'title': 'Do not modify app/web.py; review the release notes'}
+        gateway, before = self.gateway(), self.tasks()
+        self.assertFalse(self.result(gateway, 'delegate_task', arguments, 'k1')['ok'])
+        self.assertEqual(self.tasks(), before)
+        # An acknowledged resend whose own input changed still fails for that reason and creates nothing.
+        changed = {'assignee': 'qa', 'title': 'Check app/cli.py against app/web.py',
+                   'input_files': {'app/cli.py': '0' * 64}}
+        self.assertFalse(self.result(gateway, 'delegate_with_inputs', changed, 'k2')['ok'])
+        self.assertFalse(self.result(gateway, 'delegate_with_inputs', changed, 'k3')['ok'])
+        self.assertEqual(self.tasks(), before)
+        # A later, complete delegation carries no stale proceeded-without note.
+        clean = self.result(gateway, 'delegate_with_inputs', {
+            'assignee': 'dev', 'title': 'Review app/store.py', 'input_files': {'app/store.py': self.sha['app/store.py']}}, 'k4')
+        self.assertNotIn('proceeded_without_named_files', clean['result'])
+        ack = self.result(gateway, 'delegate_task', arguments, 'k5')
+        self.assertEqual(ack['result']['proceeded_without_named_files'], ['app/web.py'])
+        self.assertEqual(self.tasks(), before + 2)  # One child per successful call, none for refusals.
+
     def test_withheld_files_let_the_parent_keep_a_named_file_back(self):
         result = self.result(self.gateway(), 'delegate_with_inputs', {
             'assignee': 'qa', 'title': 'Test app/web.py against app/store.py and write tests/test_service.py fresh',
