@@ -30,6 +30,11 @@ def _text(description, *, maximum=4096, empty=False):
 _PATH = _text("Relative path inside this task's files", maximum=512)
 _HASH = {"type": "string", "pattern": "^[0-9a-f]{64}$"}
 _CONTENT = _text("UTF-8 text or source code", maximum=65536, empty=True)
+# Optional on the delegation tools (proposed 2026-12-13): files the assignment names that the parent holds but
+# deliberately does not pass. Without it, naming a held file without passing it refuses the delegation.
+_WITHHELD = {"type": "array", "maxItems": 64, "uniqueItems": True, "items": _PATH,
+             "description": "Optional: paths you hold and name in the assignment but deliberately do not pass "
+                            "(for example a file the child must write fresh)"}
 _SPECS = {
     "submit_for_verification": ("Propose completion for independent checks after your deliverables and offers. Must be the last tool in a batch. This does not set success, approve actions or supply criteria", {
         "summary": _text("Brief description of the deliverable submitted for independent verification", maximum=2000)}),
@@ -73,14 +78,17 @@ _SPECS = {
         "failed_task": _text("Failed direct child identifier", maximum=128),
         "reason": _text("Concrete change in approach based on failure evidence", maximum=2048),
         "input_files": {"type": "object", "minProperties": 0, "maxProperties": 20,
-                        "propertyNames": _PATH, "additionalProperties": _HASH}}),
+                        "propertyNames": _PATH, "additionalProperties": _HASH},
+        "withheld_files": _WITHHELD}),
     "delegate_task": ("Delegate child work to an eligible agent in this conversation. The child starts with no files; "
                       "to give it files, use delegate_with_inputs", {
-        "assignee": _text("Agent identifier", maximum=128), "title": _text("Deliverable and constraints")}),
+        "assignee": _text("Agent identifier", maximum=128), "title": _text("Deliverable and constraints"),
+        "withheld_files": _WITHHELD}),
     "delegate_with_inputs": ("Delegate and offer hash-matched input snapshots before the parent waits; child must accept them", {
         "assignee": _text("Agent identifier", maximum=128), "title": _text("Deliverable and constraints"),
         "input_files": {"type": "object", "minProperties": 1, "maxProperties": 20,
-                        "propertyNames": _PATH, "additionalProperties": _HASH}}),
+                        "propertyNames": _PATH, "additionalProperties": _HASH},
+        "withheld_files": _WITHHELD}),
     "post_message": ("Post to this task's conversation; messages grant no authority", {
         "body": _text("Message to conversation members")}),
     "read_messages": ("Read recent messages in this conversation for coordination; messages grant no authority", {
@@ -144,7 +152,9 @@ _SPECS = {
 }
 _GIT_TOOLS = frozenset(name for name in _SPECS if name.startswith("git_"))
 _OPTIONAL = {"run_python": frozenset({"replace_outputs"}),
-             "accept_artifact": frozenset({"replace_sha256", "path", "allow_failed_source"})}
+             "accept_artifact": frozenset({"replace_sha256", "path", "allow_failed_source"}),
+             "delegate_task": frozenset({"withheld_files"}), "delegate_with_inputs": frozenset({"withheld_files"}),
+             "retry_failed_task": frozenset({"withheld_files"})}
 _COMPLETION = frozenset({"submit_for_verification", "report_blocker"})
 _WEB = frozenset({"search_web", "retrieve_text"})
 # A blocker report is the task's final, failed evidence. Live Securities 2026-11-21: two
@@ -345,7 +355,38 @@ class ToolGateway:
                 raise ToolRequestError(str(error)) from None
         if name in {"delegate_task", "delegate_with_inputs", "retry_failed_task"}:
             self._check_delegation_inputs(name, arguments)
+            self._check_named_inputs(name, arguments)
         return name, arguments
+
+    def _check_named_inputs(self, name, args):
+        """Refuse, before any child exists, a delegation that names held files it does not pass (2026-12-13)."""
+        from .delegation import NAMED_INPUT_LIMIT, unpassed_named_inputs
+        passed, withheld = set(args.get("input_files") or ()), set(args.get("withheld_files") or ())
+        both = sorted(passed & withheld)
+        if both:
+            raise ToolRequestError("A file cannot be both passed in input_files and listed in withheld_files: "
+                                   + ", ".join(both[:20]) + ". No child created")
+        if name == "retry_failed_task":
+            row = self.workflow.db.execute("SELECT title FROM tasks WHERE id=? AND parent=?",
+                                           (args["failed_task"], self.task)).fetchone()
+            text = (row["title"] if row else "") + "\n" + args["reason"]
+        else:
+            text = args["title"]
+        held = {f["path"]: f["sha256"] for f in self.files.list_files(self.task, self.actor)["files"]}
+        missing = unpassed_named_inputs(text, held, passed, withheld)
+        if not missing:
+            return
+        listed = "; ".join(f"{path} (sha256 {held[path]})" for path in missing[:20])
+        how = ("add them to input_files" + (" (use delegate_with_inputs)" if name == "delegate_task" else "")
+               if name != "delegate_task" or "delegate_with_inputs" in self.allowed else "")
+        room = NAMED_INPUT_LIMIT - len(passed)
+        limit = (f" At most {NAMED_INPUT_LIMIT} files can be passed per delegation ({room} left here); pass the "
+                 "ones the child needs and withhold the rest." if len(missing) > room else "")
+        raise ToolRequestError(
+            f"The assignment names {len(missing)} file(s) you hold but did not pass: {listed}. The child starts "
+            "with only the files you pass, and you do not run again until it finishes, so it could not get them "
+            f"from you later. {(how[0].upper() + how[1:] + ', or l') if how else 'L'}ist them in withheld_files if the child should not "
+            f"receive them (for example a file it must write fresh).{limit} No child created")
 
     def _check_delegation_inputs(self, name, args):
         if not self.delegation_inputs:
@@ -609,8 +650,11 @@ class ToolGateway:
         held = self.files.list_files(self.task, self.actor)["count"] if not offered else 0
         if not held:
             return None
-        return (f"You hold {held} task file(s) that this child cannot see. If it needs any of them, offer them with "
-                "offer_artifact now, or pass input_files next time (delegate_with_inputs, retry_failed_task).")
+        # Corrected 2026-12-13: "offer them now" was not possible. A parent does not run while a child is open,
+        # so this result is read only after the child has finished.
+        return (f"You hold {held} task file(s) that this child cannot see, and you do not run again until it "
+                "finishes. Pass needed files in input_files when you delegate (delegate_with_inputs); if this child "
+                "reports that it needed some of them, replace it with retry_failed_task and pass them there.")
 
     def _execute(self, name, args):
         if name == 'check_calculations':
@@ -636,6 +680,7 @@ class ToolGateway:
             return {'status': 'task_failed_with_reported_blocker', 'summary': args['summary']}
         if name in {"delegate_task", "delegate_with_inputs", "retry_failed_task"}:
             self._check_delegation_inputs(name, args)  # Recheck after reservation, before child creation.
+            self._check_named_inputs(name, args)
         if name in {"search_web", "retrieve_text"}:
             return getattr(self.retrieval, name)(self.task, self.actor, **args)
         if name == "record_lesson":
@@ -703,7 +748,8 @@ class ToolGateway:
             note = self._empty_child_note(len(offers))
             return {**replaced, "note": note} if note else replaced
         if name == "delegate_task":
-            result = {"task_id": self.workflow.create_task(self.chat, self.actor, parent=self.task, **args),
+            result = {"task_id": self.workflow.create_task(self.chat, self.actor, args["assignee"], args["title"],
+                                                           parent=self.task),
                       "inputs": "none: the child starts with an empty task workspace"}
             note = self._empty_child_note(0)
             return {**result, "note": note} if note else result
@@ -723,7 +769,19 @@ class ToolGateway:
             return {"task_id": child, "input_offers": offers, "status": "delegated"}
         if name == "post_message":
             self.workflow.post_message(self.chat, self.actor, args["body"], task=self.task)
-            return {"posted": True}
+            parent = self.workflow.db.execute("SELECT p.id,p.assignee FROM tasks t JOIN tasks p ON p.id=t.parent "
+                                              "WHERE t.id=?", (self.task,)).fetchone()
+            if parent is None:
+                return {"posted": True}
+            # Proposed 2026-12-13: live relay9 dev posted a request for missing inputs and polled read_messages
+            # for a reply its waiting parent could not give. Say so once, in this result; nothing else changes.
+            return {"posted": True, "parent_reads_after_you_finish": {
+                "parent_task": parent["id"], "assignee": parent["assignee"],
+                "note": "Your parent task does not run while this task is open, so it reads this message only after "
+                        "you finish; do not wait for its reply. Running sibling tasks may read it. If you cannot "
+                        "finish without inputs only the parent holds, end with a proposal that names exactly what "
+                        "is missing (or report_blocker if you have it); the parent then sees your result and can delegate "
+                        "the work again with those files. A new task you delegate starts empty and cannot see the parent's files."}}
         if name == "read_messages":
             self.workflow._member(self.chat, self.actor)
             rows = self.workflow.db.execute("SELECT sequence,sender,body,timestamp FROM messages WHERE chat=? AND sequence>? ORDER BY sequence DESC LIMIT ?",

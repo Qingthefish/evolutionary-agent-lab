@@ -4,11 +4,50 @@ Prepare inputs before cooperative scheduling waits on a child. This does not
 prove child acceptance, create a receipt, or authorize access to another task.
 """
 import hashlib
+import re
 
 from .acceptance import ArtifactRule, normalize_rules
 from .core import WorkflowError
 from .inspection import ArtifactInspector
 from .provenance import received_from, source_spec, source_task
+
+
+# File names written in free text (assignments, summaries). Shared by the completion-time disclosure in
+# runner.mentioned_missing_files and the delegation-time check below.
+MENTIONED_FILE = re.compile(
+    r"(?<![\w/.:-])((?:[\w-]+/)*[\w.-]+\.(?:md|markdown|txt|py|html?|json|csv|tsv|js|ts|css|ya?ml|toml|ini|sql|sh))\b",
+    re.IGNORECASE)
+NAMED_INPUT_LIMIT = 20  # delegate_with_inputs / retry_failed_task accept at most 20 input files.
+
+
+def named_held_files(text, held):
+    """Paths of `held` ({path: sha256}) that `text` names, in the order first named.
+
+    A mention matches by full path, or by bare file name when exactly one held file has that name; a mention
+    with a directory that is not a held path, or an ambiguous bare name, matches nothing.
+    """
+    by_name = {}
+    for path in held:
+        by_name.setdefault(path.rsplit("/", 1)[-1], []).append(path)
+    found = []
+    for match in MENTIONED_FILE.findall(text or ""):
+        name = match.strip("./")
+        path = name if name in held else (by_name[name][0] if "/" not in name and len(by_name.get(name, ())) == 1
+                                          else None)
+        if path and path not in found:
+            found.append(path)
+    return found
+
+
+def unpassed_named_inputs(text, held, passed, withheld):
+    """Held files an assignment names that are neither passed nor explicitly withheld (proposed 2026-12-13).
+
+    Live relay9 software Task 2: the lead told dev to change app/store.py, app/web.py, app/cli.py and
+    app/static/index.html and keep the 46 existing tests passing, but passed only the new spec. A parent does
+    not run while its child is open, so the child's request for the sources was never read and it rebuilt the
+    application from documentation. Checked before the child exists, so the parent still holds its turn.
+    """
+    return [path for path in named_held_files(text, held) if path not in passed and path not in withheld]
 
 
 def normalize_inputs(requirements):

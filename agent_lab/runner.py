@@ -101,9 +101,7 @@ REPEAT_NOTICE = ("Your last turns produced the same outcome each time. Repeating
                  "check what actually exists (for example list_files), use a different approach, or hand the work "
                  "to a role that can do it. Further identical outcomes end your work turns early.")
 # With the protocol, cut-off replies in a row before the finish window is forced. Live Securities Task 2
-_MENTIONED_FILE = re.compile(
-    r"(?<![\w/.:-])((?:[\w-]+/)*[\w.-]+\.(?:md|markdown|txt|py|html?|json|csv|tsv|js|ts|css|ya?ml|toml|ini|sql|sh))\b",
-    re.IGNORECASE)
+from .delegation import MENTIONED_FILE as _MENTIONED_FILE
 
 
 def mentioned_missing_files(summary, paths, limit=20):
