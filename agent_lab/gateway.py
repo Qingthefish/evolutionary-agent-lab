@@ -392,12 +392,20 @@ class ToolGateway:
         if not missing:
             return []
         for row in self.workflow.db.execute(
-                "SELECT arguments,result FROM tool_calls WHERE task=? AND name=? AND status='failed' ORDER BY rowid DESC",
-                (self.task, name)):
+                "SELECT call_id,arguments,result FROM tool_calls WHERE task=? AND name=? AND status='failed' "
+                "ORDER BY rowid DESC", (self.task, name)):
             earlier, result = json.loads(row["arguments"]), json.loads(row["result"] or "{}")
-            if (sorted(result.get("named_files_not_in_inputs") or ()) == sorted(missing)
-                    and all(earlier.get(key) == value for key, value in target.items())):
-                return missing  # Second identical request after the notice: the caller's decision stands.
+            recorded = result.get("held_sha256") or {}
+            # It counts only if the model has seen it (a later model request in this task, so never a second call
+            # in the same batch) and the named files still have the versions that notice listed.
+            seen = self.workflow.db.execute(
+                "SELECT 1 FROM events r JOIN events m ON m.task=r.task AND m.sequence>r.sequence "
+                "AND m.kind='model_attempt_reserved' WHERE r.task=? AND r.kind='tool_result' "
+                "AND json_extract(r.detail,'$.call_id')=? LIMIT 1", (self.task, row["call_id"])).fetchone()
+            if (seen and sorted(result.get("named_files_not_in_inputs") or ()) == sorted(missing)
+                    and all(earlier.get(key) == value for key, value in target.items())
+                    and all(recorded.get(path) == held[path] for path in missing if path in recorded)):
+                return missing  # Identical request after the agent saw the notice: its decision stands.
         listed = "; ".join(f"{path} (sha256 {held[path]})" for path in missing[:20])
         how = ("add them to input_files" + (" (use delegate_with_inputs)" if name == "delegate_task" else "")
                if name != "delegate_task" or "delegate_with_inputs" in self.allowed else "")

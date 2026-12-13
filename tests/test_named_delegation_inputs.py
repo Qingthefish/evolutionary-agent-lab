@@ -70,6 +70,11 @@ class Fixture(unittest.TestCase):
     def tasks(self):
         return self.w.db.execute('SELECT count(*) FROM tasks').fetchone()[0]
 
+    def next_turn(self, task=None):
+        """What the runner records before the model's next request: the model has now seen earlier results."""
+        with self.w._transaction():
+            self.w._event(task or self.root, 'lead', 'model_attempt_reserved', {'number': 0, 'synthetic': True})
+
     def result(self, gateway, name, arguments, identifier='c1'):
         return json.loads(gateway.dispatch(call(name, arguments, identifier))['content'])
 
@@ -111,6 +116,8 @@ class NamedInputGateway(Fixture):
     def test_identical_resend_proceeds_once_and_says_what_was_left_out(self):
         arguments = {'assignee': 'qa', 'title': 'Do not modify app/web.py; review the release notes'}
         self.assertFalse(self.result(self.gateway(), 'delegate_task', arguments, 'a1')['ok'])
+        self.assertFalse(self.result(self.gateway(), 'delegate_task', arguments, 'a1b')['ok'])  # Not seen yet.
+        self.next_turn()
         second = self.result(self.gateway(), 'delegate_task', arguments, 'a2')
         self.assertTrue(second['ok'], second)
         self.assertEqual(second['result']['proceeded_without_named_files'], ['app/web.py'])
@@ -123,6 +130,7 @@ class NamedInputGateway(Fixture):
         gateway, before = self.gateway(), self.tasks()
         self.assertFalse(self.result(gateway, 'delegate_task', arguments, 'k1')['ok'])
         self.assertEqual(self.tasks(), before)
+        self.next_turn()
         # An acknowledged resend whose own input changed still fails for that reason and creates nothing.
         changed = {'assignee': 'qa', 'title': 'Check app/cli.py against app/web.py',
                    'input_files': {'app/cli.py': '0' * 64}}
@@ -281,15 +289,17 @@ class NamedInputThroughRunner(unittest.TestCase):
         self.spec = self.f.create_text(self.root, 'lead', 'SPEC.md', 'Add a report\n')['sha256']
         self.core = self.f.create_text(self.root, 'lead', 'core.py', 'def run():\n    return 1\n')['sha256']
 
-    def run_lead(self, replies):
-        lead = Script(replies)
-        scheduler = MultiAgentScheduler(self.w, self.f, self.root, human='human', roles={
-            'lead': Role('Coordinate', ('create_text', 'delegate_with_inputs', 'list_files'), ('dev',)),
+    def scheduler(self, lead, tools=('create_text', 'delegate_with_inputs', 'list_files')):
+        return MultiAgentScheduler(self.w, self.f, self.root, human='human', roles={
+            'lead': Role('Coordinate', tools, ('dev',)),
             'dev': Role('Implement', ('create_text', 'accept_artifact'))},
             clients={'lead': DeepSeekClient('synthetic', lead), 'dev': DeepSeekClient('synthetic', Script([]))},
             mode='offline_fixture', constraints=[], verifier_factory=lambda task: None,
             acceptance_id='synthetic-human-review', pause_on_limits=True, named_input_check=True)
-        runner = scheduler.runner(self.root)
+
+    def run_lead(self, replies):
+        lead = Script(replies)
+        runner = self.scheduler(lead).runner(self.root)
         for _ in replies:
             runner.step()
         return lead
@@ -315,6 +325,33 @@ class NamedInputThroughRunner(unittest.TestCase):
         self.assertEqual(len(lead.requests), 2)
         tool_reply = [m for m in lead.requests[1]['messages'] if m['role'] == 'tool'][-1]
         self.assertIn('core.py (sha256 ' + self.core, tool_reply['content'])
+
+    def test_two_identical_delegations_in_one_batch_are_both_refused(self):
+        """The second call has not been seen by the model yet; it must not count as an acknowledgement."""
+        same = {'assignee': 'dev', 'title': 'Add the report in core.py as described in SPEC.md',
+                'input_files': {'SPEC.md': self.spec}}
+        lead = self.run_lead([response([tool('delegate_with_inputs', same, 'd1'),
+                                        tool('delegate_with_inputs', same, 'd2')])])
+        self.assertEqual(self.children(), [])
+        results = [json.loads(r) for (r,) in self.w.db.execute(
+            "SELECT result FROM tool_calls WHERE call_id IN ('d1','d2') ORDER BY rowid")]
+        self.assertEqual([r['ok'] for r in results], [False, False])
+
+    def test_resend_after_the_named_file_changed_gets_a_fresh_notice(self):
+        same = {'assignee': 'dev', 'title': 'Add the report in core.py as described in SPEC.md',
+                'input_files': {'SPEC.md': self.spec}}
+        lead = Script([response([tool('delegate_with_inputs', same, 'd1')]),
+                       response([tool('update_text', {'path': 'core.py', 'content': 'def run():\n    return 2\n',
+                                                      'expected_sha256': self.core}, 'u1'),
+                                 tool('delegate_with_inputs', same, 'd2')]),
+                       response([tool('delegate_with_inputs', same, 'd3')])])
+        scheduler = self.scheduler(lead, ('create_text', 'update_text', 'delegate_with_inputs', 'list_files'))
+        runner = scheduler.runner(self.root)
+        runner.step(); runner.step()
+        self.assertEqual(self.children(), [])  # The file the warning was about has changed: warn again.
+        runner.step()
+        [child] = self.children()  # Seen again and resent unchanged: the agent's decision stands.
+        self.assertEqual(self.offered(child), {'SPEC.md'})
 
     def test_a_parent_that_insists_proceeds_after_one_notice(self):
         title = 'Write a fresh core.py from SPEC.md; do not reuse the old one'
