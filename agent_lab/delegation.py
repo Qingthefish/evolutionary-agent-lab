@@ -18,6 +18,16 @@ MENTIONED_FILE = re.compile(
     r"(?<![\w/.:-])((?:[\w-]+/)*[\w.-]+\.(?:md|markdown|txt|py|html?|json|csv|tsv|js|ts|css|ya?ml|toml|ini|sql|sh))\b",
     re.IGNORECASE)
 NAMED_INPUT_LIMIT = 20  # delegate_with_inputs / retry_failed_task accept at most 20 input files.
+# Persisted in a root's scheduler settings; roots bound before it keep the earlier delegation behaviour.
+NAMED_INPUT_POLICY = "named-held-files-v1"
+
+
+class NamedInputsNotPassed(WorkflowError):
+    """A delegation refused before any child exists; `details` is recorded with the failed tool result."""
+
+    def __init__(self, message, details):
+        super().__init__(message)
+        self.details = details
 
 
 def named_held_files(text, held):

@@ -187,7 +187,8 @@ def with_completion_tools(tools):
 
 
 def make_scheduler(session, root, files, live, services, *, show_execution_budget=False, finish_policy=None,
-                   parallel_model_calls=1, stable_prompt_prefix=False, delivery_guidance=False):
+                   parallel_model_calls=1, stable_prompt_prefix=False, delivery_guidance=False,
+                   delegation_input_check=False):
     policy = scenario_policy(session)
     second = session._root(2)
     allow_html = session.scenario["id"] == "securities-fund" and second is not None and second["root"] == root
@@ -218,7 +219,8 @@ def make_scheduler(session, root, files, live, services, *, show_execution_budge
         show_execution_budget=show_execution_budget, child_retries=getattr(live, 'child_retries', CHILD_REPLACEMENTS),
         pause_on_limits=getattr(live, 'pause_on_limits', False),
         finish_policy=finish_policy, parallel_model_calls=parallel_model_calls,
-        stable_prompt_prefix=stable_prompt_prefix, delivery_guidance=delivery_guidance)
+        stable_prompt_prefix=stable_prompt_prefix, delivery_guidance=delivery_guidance,
+        named_input_check=delegation_input_check)
 
 
 def _review_boundaries(scheduler):
@@ -451,6 +453,10 @@ def main(argv=None):
                              help="Opt-in: once every delegated subtask is accepted, ask the parent to integrate and "
                                   "propose completion instead of repeating optional checks; never accepts, adds "
                                   "requests or skips review. Select consistently for every command of a fresh run")
+        command.add_argument("--delegation-input-check", action="store_true",
+                             help="Opt-in: refuse a delegation whose assignment names held files it does not pass, "
+                                  "before any child exists (one notice per delegation). Select consistently for every "
+                                  "command of a fresh run")
         command.add_argument("--finish-requests", type=int, default=FINISH_POLICY.finish_requests,
                              help="Last requests of every open task kept as its finish window (completion only)")
         command.add_argument("--min-child-requests", type=int, default=FINISH_POLICY.min_child,
@@ -528,7 +534,8 @@ def main(argv=None):
                                                finish_policy=finish_policy,
                                                parallel_model_calls=getattr(args, "parallel_model_calls", 1),
                                                stable_prompt_prefix=getattr(args, "stable_prompt_prefix", False),
-                                               delivery_guidance=args.delivery_guidance)
+                                               delivery_guidance=args.delivery_guidance,
+                                               delegation_input_check=args.delegation_input_check)
                     if args.command == "preflight":
                         from ..execution_control import configuration_sha256
                         policy = scenario_policy(session)
@@ -539,6 +546,7 @@ def main(argv=None):
                                                        "show_execution_budget": args.show_execution_budget,
                                                        "finish_policy": asdict(finish_policy) if finish_policy else None,
                                                        "delivery_guidance": args.delivery_guidance,
+                                                       "delegation_input_check": args.delegation_input_check,
                                                        "execution_profile": live.execution_profile,
                                                        "pause_on_limits": live.pause_on_limits,
                                                        "configuration_sha256": configuration_sha256(workflow, root),

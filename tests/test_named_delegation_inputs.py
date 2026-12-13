@@ -10,12 +10,13 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from agent_lab.core import Workflow
+from agent_lab.core import Workflow, WorkflowError
 from agent_lab.deepseek import DeepSeekClient
-from agent_lab.delegation import named_held_files, unpassed_named_inputs
+from agent_lab.delegation import NAMED_INPUT_POLICY, named_held_files, unpassed_named_inputs
 from agent_lab.files import FileTools
 from agent_lab.gateway import ToolGateway, ToolRequestError
-from agent_lab.runner import mentioned_missing_files
+from agent_lab.queries import WorkflowQueries
+from agent_lab.runner import RunnerError, mentioned_missing_files
 from agent_lab.scheduler import MultiAgentScheduler, Role
 from test_runner import Script, response, tool
 
@@ -48,7 +49,7 @@ class NamedInputMatching(unittest.TestCase):
         self.assertEqual(mentioned_missing_files('See DELIVERY.md and app/web.py', ['app/web.py']), ['DELIVERY.md'])
 
 
-class NamedInputGateway(unittest.TestCase):
+class Fixture(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
         self.w = Workflow(Path(directory.name) / 'state.sqlite3'); self.addCleanup(self.w.close)
@@ -62,9 +63,9 @@ class NamedInputGateway(unittest.TestCase):
                     for path in ('app/store.py', 'app/web.py', 'app/cli.py', 'tests/test_service.py',
                                  'docs/SPEC_DASHBOARD.md', 'sources/press.md')}
 
-    def gateway(self, allowed=ALL, task=None, actor='lead'):
+    def gateway(self, allowed=ALL, task=None, actor='lead', enabled=True):
         return ToolGateway(self.w, self.f, task or self.root, actor, human='human', allowed=allowed,
-                           delegates=('dev', 'qa'))
+                           delegates=('dev', 'qa'), named_input_check=enabled)
 
     def tasks(self):
         return self.w.db.execute('SELECT count(*) FROM tasks').fetchone()[0]
@@ -72,26 +73,50 @@ class NamedInputGateway(unittest.TestCase):
     def result(self, gateway, name, arguments, identifier='c1'):
         return json.loads(gateway.dispatch(call(name, arguments, identifier))['content'])
 
+
+class NamedInputGateway(Fixture):
+    TITLE = ('Implement the dashboard per docs/SPEC_DASHBOARD.md. Add to app/store.py, app/web.py and '
+             'app/cli.py; keep tests/test_service.py passing.')
+
     def test_reproduces_relay9_partial_handoff_and_refuses_before_any_child_exists(self):
         before = self.tasks()
-        title = ('Implement the dashboard per docs/SPEC_DASHBOARD.md. Add to app/store.py, app/web.py and '
-                 'app/cli.py; keep tests/test_service.py passing.')
-        with self.assertRaises(ToolRequestError) as refused:
-            self.gateway().dispatch(call('delegate_with_inputs', {
-                'assignee': 'dev', 'title': title,
-                'input_files': {'docs/SPEC_DASHBOARD.md': self.sha['docs/SPEC_DASHBOARD.md']}}))
-        message = str(refused.exception)
-        for path in ('app/store.py', 'app/web.py', 'app/cli.py', 'tests/test_service.py'):
-            self.assertIn(f"{path} (sha256 {self.sha[path]})", message)
-        self.assertIn('No child created', message)
+        refused = self.result(self.gateway(), 'delegate_with_inputs', {
+            'assignee': 'dev', 'title': self.TITLE,
+            'input_files': {'docs/SPEC_DASHBOARD.md': self.sha['docs/SPEC_DASHBOARD.md']}})
+        self.assertFalse(refused['ok'])
+        expected = ['app/store.py', 'app/web.py', 'app/cli.py', 'tests/test_service.py']
+        self.assertEqual(refused['named_files_not_in_inputs'], expected)
+        for path in expected:
+            self.assertIn(f"{path} (sha256 {self.sha[path]})", refused['error'])
+            self.assertEqual(refused['held_sha256'][path], self.sha[path])
+        self.assertIn('No child created', refused['error'])
         self.assertEqual(self.tasks(), before)
-        # The parent still holds its turn and can resend with the listed receipts in one step.
-        needed = ('docs/SPEC_DASHBOARD.md', 'app/store.py', 'app/web.py', 'app/cli.py', 'tests/test_service.py')
+        needed = ('docs/SPEC_DASHBOARD.md', *expected)
         done = self.result(self.gateway(), 'delegate_with_inputs', {
-            'assignee': 'dev', 'title': title, 'input_files': {p: self.sha[p] for p in needed}}, 'c2')
+            'assignee': 'dev', 'title': self.TITLE, 'input_files': {p: self.sha[p] for p in needed}}, 'c2')
         self.assertEqual(done['result']['status'], 'delegated')
         self.assertEqual(sorted(o['source_path'] for o in done['result']['input_offers']), sorted(needed))
+        self.assertNotIn('proceeded_without_named_files', done['result'])
         self.assertEqual(self.tasks(), before + 1)
+
+    def test_refusal_is_recorded_where_task_history_shows_it(self):
+        self.result(self.gateway(), 'delegate_task', {'assignee': 'dev', 'title': 'Fix app/web.py'})
+        tools = WorkflowQueries(self.w).task_detail(self.root, 'human')['tool_calls']
+        refused = next(t for t in tools if t['call_id'] == 'c1')
+        self.assertEqual((refused['name'], refused['status']), ('delegate_task', 'failed'))
+        self.assertTrue(refused['result']['error'].startswith('The assignment names 1 file(s) you hold'))
+        self.assertEqual(refused['result']['named_files_not_in_inputs'], ['app/web.py'])
+        self.assertEqual([e['kind'] for e in self.w.events(self.root, 'human')][-1], 'tool_result')
+
+    def test_identical_resend_proceeds_once_and_says_what_was_left_out(self):
+        arguments = {'assignee': 'qa', 'title': 'Do not modify app/web.py; review the release notes'}
+        self.assertFalse(self.result(self.gateway(), 'delegate_task', arguments, 'a1')['ok'])
+        second = self.result(self.gateway(), 'delegate_task', arguments, 'a2')
+        self.assertTrue(second['ok'], second)
+        self.assertEqual(second['result']['proceeded_without_named_files'], ['app/web.py'])
+        # A different assignment is a new decision and gets its own notice.
+        other = self.result(self.gateway(), 'delegate_task', {'assignee': 'qa', 'title': 'Review app/web.py'}, 'a3')
+        self.assertFalse(other['ok'])
 
     def test_withheld_files_let_the_parent_keep_a_named_file_back(self):
         result = self.result(self.gateway(), 'delegate_with_inputs', {
@@ -104,18 +129,15 @@ class NamedInputGateway(unittest.TestCase):
         self.assertIn('withheld_files', recorded['arguments'])  # The deliberate omission is in the audit trail.
 
     def test_newsroom_shape_delegate_task_without_inputs_points_to_the_right_tool(self):
-        with self.assertRaisesRegex(ToolRequestError, r'sources/press\.md.*delegate_with_inputs.*withheld_files'):
-            self.gateway().dispatch(call('delegate_task', {
-                'assignee': 'dev', 'title': 'Fact-check every quotation in sources/press.md'}))
+        title = 'Fact-check every quotation in sources/press.md'
+        refused = self.result(self.gateway(), 'delegate_task', {'assignee': 'dev', 'title': title})
+        self.assertRegex(refused['error'], r'sources/press\.md.*delegate_with_inputs.*withheld_files')
         only_plain = ('delegate_task', 'list_files')
-        with self.assertRaises(ToolRequestError) as refused:
-            self.gateway(allowed=only_plain).dispatch(call('delegate_task', {
-                'assignee': 'dev', 'title': 'Fact-check every quotation in sources/press.md'}))
-        self.assertNotIn('delegate_with_inputs', str(refused.exception))
-        self.assertIn('List them in withheld_files', str(refused.exception))
+        plain = self.result(self.gateway(allowed=only_plain), 'delegate_task', {'assignee': 'qa', 'title': title}, 'p1')
+        self.assertNotIn('delegate_with_inputs', plain['error'])
+        self.assertIn('List them in withheld_files', plain['error'])
         ok = self.result(self.gateway(allowed=only_plain), 'delegate_task', {
-            'assignee': 'dev', 'title': 'Fact-check every quotation in sources/press.md',
-            'withheld_files': ['sources/press.md']}, 'c3')
+            'assignee': 'qa', 'title': title + ' again', 'withheld_files': ['sources/press.md']}, 'p2')
         self.assertTrue(ok['ok'])
 
     def test_unrelated_or_new_file_names_never_refuse_and_add_no_reads(self):
@@ -128,10 +150,11 @@ class NamedInputGateway(unittest.TestCase):
         self.assertEqual(self.w.db.execute("SELECT count(*) FROM events WHERE kind='file_read'").fetchone()[0], reads)
 
     def test_conflicting_passed_and_withheld_file_is_refused(self):
-        with self.assertRaisesRegex(ToolRequestError, 'both passed'):
-            self.gateway().dispatch(call('delegate_with_inputs', {
-                'assignee': 'dev', 'title': 'Change app/web.py',
-                'input_files': {'app/web.py': self.sha['app/web.py']}, 'withheld_files': ['app/web.py']}))
+        result = self.result(self.gateway(), 'delegate_with_inputs', {
+            'assignee': 'dev', 'title': 'Change app/web.py',
+            'input_files': {'app/web.py': self.sha['app/web.py']}, 'withheld_files': ['app/web.py']})
+        self.assertIn('both passed', result['error'])
+        self.assertEqual(self.tasks(), 1)
 
     def test_retry_of_failed_child_checks_its_original_assignment(self):
         from agent_lab import recovery
@@ -139,9 +162,9 @@ class NamedInputGateway(unittest.TestCase):
         child = self.w.create_task(self.chat, 'lead', 'dev', 'Patch app/web.py', parent=self.root)
         self.w.start_task(child, 'dev')
         self.w.finish_task(child, 'dev', error='Could not see the source')
-        with self.assertRaisesRegex(ToolRequestError, r'app/web\.py'):
-            self.gateway().dispatch(call('retry_failed_task', {
-                'failed_task': child, 'reason': 'Previous attempt had no source file', 'input_files': {}}))
+        refused = self.result(self.gateway(), 'retry_failed_task', {
+            'failed_task': child, 'reason': 'Previous attempt had no source file', 'input_files': {}})
+        self.assertEqual(refused['named_files_not_in_inputs'], ['app/web.py'])
         replaced = self.result(self.gateway(), 'retry_failed_task', {
             'failed_task': child, 'reason': 'Previous attempt had no source file',
             'input_files': {'app/web.py': self.sha['app/web.py']}}, 'r2')
@@ -150,8 +173,9 @@ class NamedInputGateway(unittest.TestCase):
     def test_more_named_files_than_one_delegation_can_pass_explains_the_limit(self):
         many = {f'mod/m{i}.py': self.f.create_text(self.root, 'lead', f'mod/m{i}.py', 'x\n')['sha256']
                 for i in range(22)}
-        with self.assertRaisesRegex(ToolRequestError, 'At most 20 files'):
-            self.gateway().dispatch(call('delegate_task', {'assignee': 'dev', 'title': 'Refactor ' + ', '.join(many)}))
+        refused = self.result(self.gateway(), 'delegate_task', {'assignee': 'dev', 'title': 'Refactor ' + ', '.join(many)})
+        self.assertIn('At most 20 files', refused['error'])
+        self.assertEqual(len(refused['held_sha256']), 20)
 
     def test_child_message_says_when_the_parent_will_read_it(self):
         child = self.w.create_task(self.chat, 'lead', 'dev', 'Build it', parent=self.root)
@@ -168,47 +192,119 @@ class NamedInputGateway(unittest.TestCase):
         self.assertNotIn('offer them with offer_artifact now', result['result']['note'])
 
 
-class NamedInputThroughRunner(unittest.TestCase):
-    """A parent refused for an incomplete handoff recovers on its next turn; the child receives every file."""
+class EarlierBehaviourWhenOff(Fixture):
+    """Gateways not bound to the policy (older roots, direct constructions) behave exactly as before."""
 
-    def test_refusal_costs_one_turn_and_the_child_gets_the_sources(self):
-        with tempfile.TemporaryDirectory() as directory:
-            w = Workflow(Path(directory) / 'state.sqlite3'); f = FileTools(w, Path(directory) / 'files')
-            try:
-                for actor, kind in [('human', 'human'), ('lead', 'agent'), ('dev', 'agent')]:
-                    w.register_actor(actor, kind)
-                chat = w.create_chat('group', ['human', 'lead', 'dev'])
-                root = w.create_task(chat, 'human', 'lead', 'Extend the system')
-                w.start_task(root, 'lead')
-                spec = f.create_text(root, 'lead', 'SPEC.md', 'Add a report\n')['sha256']
-                core = f.create_text(root, 'lead', 'core.py', 'def run():\n    return 1\n')['sha256']
-                title = 'Add the report in core.py as described in SPEC.md'
-                lead = Script([
-                    response([tool('delegate_with_inputs', {'assignee': 'dev', 'title': title,
-                                                            'input_files': {'SPEC.md': spec}}, 'd1')]),
-                    response([tool('delegate_with_inputs', {'assignee': 'dev', 'title': title,
-                                                            'input_files': {'SPEC.md': spec, 'core.py': core}}, 'd2')])])
-                scheduler = MultiAgentScheduler(w, f, root, human='human', roles={
-                    'lead': Role('Coordinate', ('delegate_with_inputs', 'list_files'), ('dev',)),
-                    'dev': Role('Implement', ('create_text', 'accept_artifact'))},
-                    clients={'lead': DeepSeekClient('synthetic', lead), 'dev': DeepSeekClient('synthetic', Script([]))},
-                    mode='offline_fixture', constraints=[], verifier_factory=lambda task: None,
-                    acceptance_id='synthetic-human-review', pause_on_limits=True)
-                runner = scheduler.runner(root)
-                runner.step()
-                self.assertEqual(w.db.execute('SELECT count(*) FROM tasks').fetchone()[0], 1)
-                runner.step()
-                children = w.db.execute('SELECT id FROM tasks WHERE parent=?', (root,)).fetchall()
-                self.assertEqual(len(children), 1)
-                offered = {row['path'] for row in w.db.execute(
-                    'SELECT l.path FROM artifacts a JOIN artifact_labels l ON l.artifact=a.id WHERE a.target_task=?',
-                    (children[0]['id'],))}
-                self.assertEqual(offered, {'SPEC.md', 'core.py'})
-                self.assertEqual(len(lead.requests), 2)
-                tool_reply = [m for m in lead.requests[1]['messages'] if m['role'] == 'tool'][-1]
-                self.assertIn('core.py (sha256 ' + core, tool_reply['content'])
-            finally:
-                f.close(); w.close()
+    def test_no_refusal_no_new_argument_and_original_notes(self):
+        gateway = self.gateway(enabled=False)
+        schema = next(t for t in gateway.tools() if t['function']['name'] == 'delegate_with_inputs')
+        self.assertNotIn('withheld_files', schema['function']['parameters']['properties'])
+        result = self.result(gateway, 'delegate_task', {'assignee': 'dev', 'title': 'Fix app/web.py'})
+        self.assertTrue(result['ok'])
+        self.assertIn('offer them with offer_artifact now', result['result']['note'])
+        with self.assertRaisesRegex(ToolRequestError, 'Missing or unknown'):
+            gateway.dispatch(call('delegate_task', {'assignee': 'dev', 'title': 'x', 'withheld_files': []}, 'w1'))
+        self.w.start_task(result['result']['task_id'], 'dev')
+        posted = self.result(self.gateway(task=result['result']['task_id'], actor='dev', enabled=False),
+                             'post_message', {'body': 'hello'}, 'm1')
+        self.assertEqual(posted['result'], {'posted': True})
+
+
+class SchedulerBinding(Fixture):
+    def scheduler(self, **options):
+        script = Script([])
+        return MultiAgentScheduler(self.w, self.f, self.root, human='human', roles={
+            'lead': Role('Coordinate', ('delegate_task', 'list_files'), ('dev',)),
+            'dev': Role('Implement', ('create_text',)), 'qa': Role('Check', ('create_text',))},
+            clients={a: DeepSeekClient('synthetic', script) for a in ('lead', 'dev', 'qa')},
+            mode='offline_fixture', constraints=[], verifier_factory=lambda task: None,
+            acceptance_id='synthetic-human-review', pause_on_limits=True, **options)
+
+    def config(self):
+        return json.loads(self.w.db.execute('SELECT config FROM scheduler_runs WHERE root=?', (self.root,)).fetchone()[0])
+
+    def test_default_keeps_the_existing_binding_byte_identical(self):
+        scheduler = self.scheduler()
+        self.assertNotIn('delegation_input_check', self.config())
+        self.assertFalse(scheduler.runner(self.root).gateway.named_input_check)
+        with self.assertRaisesRegex(WorkflowError, 'Persisted'):
+            self.scheduler(named_input_check=True)  # An existing root is never upgraded in place.
+
+    def test_opted_in_root_binds_the_policy_and_cannot_resume_without_it(self):
+        scheduler = self.scheduler(named_input_check=True)
+        self.assertEqual(self.config()['delegation_input_check'], NAMED_INPUT_POLICY)
+        self.assertTrue(scheduler.runner(self.root).gateway.named_input_check)
+        self.assertTrue(self.scheduler(named_input_check=True).runner(self.root).gateway.named_input_check)
+        with self.assertRaisesRegex(WorkflowError, 'Persisted'):
+            self.scheduler()
+        with self.assertRaises(RunnerError):
+            self.scheduler(named_input_check='yes')
+
+    def test_runtime_setting_is_an_explicit_boolean(self):
+        from agent_lab.runtime import LiveConfig, RuntimeSetupError
+        self.assertFalse(LiveConfig(model='synthetic', api_key='fixture').delegation_input_check)
+        with self.assertRaises(RuntimeSetupError):
+            LiveConfig(model='synthetic', api_key='fixture', delegation_input_check='yes')
+
+
+class NamedInputThroughRunner(unittest.TestCase):
+    """End to end with synthetic replies: costs, batch effects and recovery."""
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
+        self.w = Workflow(Path(directory.name) / 'state.sqlite3'); self.addCleanup(self.w.close)
+        self.f = FileTools(self.w, Path(directory.name) / 'files'); self.addCleanup(self.f.close)
+        for actor, kind in [('human', 'human'), ('lead', 'agent'), ('dev', 'agent')]:
+            self.w.register_actor(actor, kind)
+        chat = self.w.create_chat('group', ['human', 'lead', 'dev'])
+        self.root = self.w.create_task(chat, 'human', 'lead', 'Extend the system')
+        self.w.start_task(self.root, 'lead')
+        self.spec = self.f.create_text(self.root, 'lead', 'SPEC.md', 'Add a report\n')['sha256']
+        self.core = self.f.create_text(self.root, 'lead', 'core.py', 'def run():\n    return 1\n')['sha256']
+
+    def run_lead(self, replies):
+        lead = Script(replies)
+        scheduler = MultiAgentScheduler(self.w, self.f, self.root, human='human', roles={
+            'lead': Role('Coordinate', ('create_text', 'delegate_with_inputs', 'list_files'), ('dev',)),
+            'dev': Role('Implement', ('create_text', 'accept_artifact'))},
+            clients={'lead': DeepSeekClient('synthetic', lead), 'dev': DeepSeekClient('synthetic', Script([]))},
+            mode='offline_fixture', constraints=[], verifier_factory=lambda task: None,
+            acceptance_id='synthetic-human-review', pause_on_limits=True, named_input_check=True)
+        runner = scheduler.runner(self.root)
+        for _ in replies:
+            runner.step()
+        return lead
+
+    def children(self):
+        return [row['id'] for row in self.w.db.execute('SELECT id FROM tasks WHERE parent=?', (self.root,))]
+
+    def offered(self, child):
+        return {row['path'] for row in self.w.db.execute(
+            'SELECT l.path FROM artifacts a JOIN artifact_labels l ON l.artifact=a.id WHERE a.target_task=?', (child,))}
+
+    def test_refusal_costs_one_turn_and_keeps_the_rest_of_the_batch(self):
+        title = 'Add the report in core.py as described in SPEC.md'
+        lead = self.run_lead([
+            response([tool('create_text', {'path': 'PLAN.md', 'content': 'plan\n'}, 'w1'),
+                      tool('delegate_with_inputs', {'assignee': 'dev', 'title': title,
+                                                    'input_files': {'SPEC.md': self.spec}}, 'd1')]),
+            response([tool('delegate_with_inputs', {'assignee': 'dev', 'title': title,
+                                                    'input_files': {'SPEC.md': self.spec, 'core.py': self.core}}, 'd2')])])
+        self.assertIn('PLAN.md', {f['path'] for f in self.f.list_files(self.root, 'lead')['files']})  # Batch ran.
+        [child] = self.children()
+        self.assertEqual(self.offered(child), {'SPEC.md', 'core.py'})
+        self.assertEqual(len(lead.requests), 2)
+        tool_reply = [m for m in lead.requests[1]['messages'] if m['role'] == 'tool'][-1]
+        self.assertIn('core.py (sha256 ' + self.core, tool_reply['content'])
+
+    def test_a_parent_that_insists_proceeds_after_one_notice(self):
+        title = 'Write a fresh core.py from SPEC.md; do not reuse the old one'
+        same = {'assignee': 'dev', 'title': title, 'input_files': {'SPEC.md': self.spec}}
+        lead = self.run_lead([response([tool('delegate_with_inputs', same, 'd1')]),
+                              response([tool('delegate_with_inputs', same, 'd2')])])
+        [child] = self.children()
+        self.assertEqual(self.offered(child), {'SPEC.md'})
+        self.assertEqual(len(lead.requests), 2)  # Exactly one extra request, never a loop.
 
 
 if __name__ == '__main__':

@@ -112,5 +112,12 @@ class OfficialQualityControl(unittest.TestCase):
         self.assertNotIn('delivery_guidance',self._bound_config())
         self.assertIn('differ',self.command('preflight','--delivery-guidance',fails=True))
 
+    def test_delegation_input_check_is_opt_in_and_bound_to_the_fresh_root(self):
+        chosen=self.command('preflight','--delegation-input-check')
+        self.assertIs(chosen['delegation_input_check'],True)
+        self.assertEqual(self._bound_config()['delegation_input_check'],'named-held-files-v1')
+        self.assertIn('differ',self.command('preflight',fails=True))
+        self.assertEqual(self.http.call_count,0)
+
 
 if __name__=='__main__':unittest.main()

@@ -202,8 +202,12 @@ class ToolGateway:
 
     def __init__(self, workflow, files, task, actor, *, human, allowed,
                  memory=None, delegates=(), max_calls=32, executor=None, git=None, retrieval=None, message_floor=0,
-                 delegation_rules=None, delegation_inputs=None):
+                 delegation_rules=None, delegation_inputs=None, named_input_check=False):
         self.workflow, self.files, self.memory = workflow, files, memory
+        if type(named_input_check) is not bool:
+            raise ToolRequestError("Named delegation input check requires an explicit boolean setting")
+        # Bound per root by the scheduler (delegation.NAMED_INPUT_POLICY); off keeps earlier behaviour exactly.
+        self.named_input_check = named_input_check
         self.task, self.actor, self.human = task, actor, human
         self.executor, self.git = executor, git
         self.retrieval = retrieval
@@ -274,6 +278,8 @@ class ToolGateway:
             description, properties = _SPECS[name]
             # JSON copy keeps callers from mutating the validator's specification.
             properties = json.loads(json.dumps(properties))
+            if not self.named_input_check:
+                properties.pop("withheld_files", None)
             if name in {"delegate_task", "delegate_with_inputs"}:
                 properties["assignee"]["enum"] = sorted(self.delegates)
                 if self.delegation_rules is not None:
@@ -318,6 +324,8 @@ class ToolGateway:
         except (ValueError, UnicodeError, RecursionError):
             raise ToolRequestError("Arguments are not unambiguous finite JSON") from None
         properties = _SPECS[name][1]
+        if not self.named_input_check and "withheld_files" in properties:
+            properties = {key: value for key, value in properties.items() if key != "withheld_files"}
         if (not isinstance(arguments, dict) or not (properties.keys() - _OPTIONAL.get(name, frozenset())) <= arguments.keys()
                 or not arguments.keys() <= properties.keys()):
             raise ToolRequestError("Missing or unknown tool arguments")
@@ -355,12 +363,19 @@ class ToolGateway:
                 raise ToolRequestError(str(error)) from None
         if name in {"delegate_task", "delegate_with_inputs", "retry_failed_task"}:
             self._check_delegation_inputs(name, arguments)
-            self._check_named_inputs(name, arguments)
         return name, arguments
 
     def _check_named_inputs(self, name, args):
-        """Refuse, before any child exists, a delegation that names held files it does not pass (2026-12-13)."""
-        from .delegation import NAMED_INPUT_LIMIT, unpassed_named_inputs
+        """Refuse, before any child exists, a delegation that names held files it does not pass (2026-12-13).
+
+        Runs at execution, never in batch preflight, so the other calls in the batch still run and the refusal is
+        recorded as this call's failed result (visible in task tool history). An identical resend after a recorded
+        refusal proceeds and says so: one notice per delegation, never a loop of refusals. Returns the paths the
+        caller chose to proceed without, or [].
+        """
+        if not self.named_input_check:
+            return []
+        from .delegation import NAMED_INPUT_LIMIT, NamedInputsNotPassed, unpassed_named_inputs
         passed, withheld = set(args.get("input_files") or ()), set(args.get("withheld_files") or ())
         both = sorted(passed & withheld)
         if both:
@@ -369,24 +384,33 @@ class ToolGateway:
         if name == "retry_failed_task":
             row = self.workflow.db.execute("SELECT title FROM tasks WHERE id=? AND parent=?",
                                            (args["failed_task"], self.task)).fetchone()
-            text = (row["title"] if row else "") + "\n" + args["reason"]
+            text, target = (row["title"] if row else "") + "\n" + args["reason"], {"failed_task": args["failed_task"]}
         else:
-            text = args["title"]
+            text, target = args["title"], {"assignee": args["assignee"], "title": args["title"]}
         held = {f["path"]: f["sha256"] for f in self.files.list_files(self.task, self.actor)["files"]}
         missing = unpassed_named_inputs(text, held, passed, withheld)
         if not missing:
-            return
+            return []
+        for row in self.workflow.db.execute(
+                "SELECT arguments,result FROM tool_calls WHERE task=? AND name=? AND status='failed' ORDER BY rowid DESC",
+                (self.task, name)):
+            earlier, result = json.loads(row["arguments"]), json.loads(row["result"] or "{}")
+            if (sorted(result.get("named_files_not_in_inputs") or ()) == sorted(missing)
+                    and all(earlier.get(key) == value for key, value in target.items())):
+                return missing  # Second identical request after the notice: the caller's decision stands.
         listed = "; ".join(f"{path} (sha256 {held[path]})" for path in missing[:20])
         how = ("add them to input_files" + (" (use delegate_with_inputs)" if name == "delegate_task" else "")
                if name != "delegate_task" or "delegate_with_inputs" in self.allowed else "")
         room = NAMED_INPUT_LIMIT - len(passed)
         limit = (f" At most {NAMED_INPUT_LIMIT} files can be passed per delegation ({room} left here); pass the "
                  "ones the child needs and withhold the rest." if len(missing) > room else "")
-        raise ToolRequestError(
+        raise NamedInputsNotPassed(
             f"The assignment names {len(missing)} file(s) you hold but did not pass: {listed}. The child starts "
             "with only the files you pass, and you do not run again until it finishes, so it could not get them "
-            f"from you later. {(how[0].upper() + how[1:] + ', or l') if how else 'L'}ist them in withheld_files if the child should not "
-            f"receive them (for example a file it must write fresh).{limit} No child created")
+            f"from you later. {(how[0].upper() + how[1:] + ', or l') if how else 'L'}ist them in withheld_files if "
+            f"the child should not receive them (for example a file it must write fresh).{limit} Sending the same "
+            "delegation again unchanged proceeds without them. No child created",
+            {"named_files_not_in_inputs": missing, "held_sha256": {path: held[path] for path in missing[:20]}})
 
     def _check_delegation_inputs(self, name, args):
         if not self.delegation_inputs:
@@ -630,9 +654,10 @@ class ToolGateway:
             # Known workflow errors carry program-authored diagnostics; don't echo OS paths.
             diagnostic = str(error) if isinstance(error, WorkflowError) else "Backend IO failed"
             hint = self._recovery_hint(name, diagnostic) if isinstance(error, WorkflowError) else None
+            details = getattr(error, "details", None) if isinstance(error, WorkflowError) else None
             return {"ok": False, "error": diagnostic,
                     "recovery": "Inspect task events and reconcile before retry",
-                    **({"hint": hint} if hint else {})}, "failed"
+                    **({"hint": hint} if hint else {}), **(details or {})}, "failed"
 
     def _record(self, call, name, output, status):
         with self.workflow._transaction():
@@ -644,12 +669,20 @@ class ToolGateway:
             })
         return {"role": "tool", "tool_call_id": call["id"], "content": json.dumps(output, allow_nan=False)}
 
+    def _acknowledged(self, result):
+        """Record in the result which named files a repeated delegation proceeded without (2026-12-13)."""
+        skipped, self._proceeded_without = getattr(self, "_proceeded_without", []), []
+        return {**result, "proceeded_without_named_files": skipped} if skipped else result
+
     def _empty_child_note(self, offered):
         """Live Software runs (2026-11-22): leads delegated or retried without files and the child rebuilt a
         stand-in. Say so in the result when the parent holds files and offered none; nothing else changes."""
         held = self.files.list_files(self.task, self.actor)["count"] if not offered else 0
         if not held:
             return None
+        if not self.named_input_check:  # Roots bound before 2026-12-13 keep the original wording.
+            return (f"You hold {held} task file(s) that this child cannot see. If it needs any of them, offer them with "
+                    "offer_artifact now, or pass input_files next time (delegate_with_inputs, retry_failed_task).")
         # Corrected 2026-12-13: "offer them now" was not possible. A parent does not run while a child is open,
         # so this result is read only after the child has finished.
         return (f"You hold {held} task file(s) that this child cannot see, and you do not run again until it "
@@ -680,7 +713,7 @@ class ToolGateway:
             return {'status': 'task_failed_with_reported_blocker', 'summary': args['summary']}
         if name in {"delegate_task", "delegate_with_inputs", "retry_failed_task"}:
             self._check_delegation_inputs(name, args)  # Recheck after reservation, before child creation.
-            self._check_named_inputs(name, args)
+            self._proceeded_without = self._check_named_inputs(name, args)
         if name in {"search_web", "retrieve_text"}:
             return getattr(self.retrieval, name)(self.task, self.actor, **args)
         if name == "record_lesson":
@@ -746,13 +779,13 @@ class ToolGateway:
             replaced = {**result, "inputs": "only explicitly offered fresh snapshots", "input_offers": offers,
                         "status": "replaced"}
             note = self._empty_child_note(len(offers))
-            return {**replaced, "note": note} if note else replaced
+            return self._acknowledged({**replaced, "note": note} if note else replaced)
         if name == "delegate_task":
             result = {"task_id": self.workflow.create_task(self.chat, self.actor, args["assignee"], args["title"],
                                                            parent=self.task),
                       "inputs": "none: the child starts with an empty task workspace"}
             note = self._empty_child_note(0)
-            return {**result, "note": note} if note else result
+            return self._acknowledged({**result, "note": note} if note else result)
         if name == "delegate_with_inputs":
             for path, expected in args["input_files"].items():
                 if self.files.read_text(self.task, self.actor, path)["sha256"] != expected:
@@ -766,12 +799,12 @@ class ToolGateway:
             except (WorkflowError, OSError):
                 return {"task_id": child, "input_offers": offers, "status": "partial",
                         "error": "Child exists but an input offer failed; preserve task state and clarify missing inputs"}
-            return {"task_id": child, "input_offers": offers, "status": "delegated"}
+            return self._acknowledged({"task_id": child, "input_offers": offers, "status": "delegated"})
         if name == "post_message":
             self.workflow.post_message(self.chat, self.actor, args["body"], task=self.task)
             parent = self.workflow.db.execute("SELECT p.id,p.assignee FROM tasks t JOIN tasks p ON p.id=t.parent "
                                               "WHERE t.id=?", (self.task,)).fetchone()
-            if parent is None:
+            if parent is None or not self.named_input_check:
                 return {"posted": True}
             # Proposed 2026-12-13: live relay9 dev posted a request for missing inputs and polled read_messages
             # for a reply its waiting parent could not give. Say so once, in this result; nothing else changes.
