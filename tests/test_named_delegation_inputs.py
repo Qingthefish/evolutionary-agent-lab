@@ -363,5 +363,82 @@ class NamedInputThroughRunner(unittest.TestCase):
         self.assertEqual(len(lead.requests), 2)  # Exactly one extra request, never a loop.
 
 
+class SubtaskHandoff(unittest.TestCase):
+    """A subtask proposal that names its files but has offered its parent nothing (2026-12-13)."""
+    SUMMARY = 'store.py implements booking with overlap checks; ready for review'
+
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(); self.addCleanup(directory.cleanup)
+        self.w = Workflow(Path(directory.name) / 'state.sqlite3'); self.addCleanup(self.w.close)
+        self.f = FileTools(self.w, Path(directory.name) / 'files'); self.addCleanup(self.f.close)
+        for actor, kind in [('human', 'human'), ('lead', 'agent'), ('dev', 'agent')]:
+            self.w.register_actor(actor, kind)
+        self.chat = self.w.create_chat('group', ['human', 'lead', 'dev'])
+        self.root = self.w.create_task(self.chat, 'human', 'lead', 'Build it')
+        self.w.start_task(self.root, 'lead')
+
+    def run_dev(self, build, tools=('create_text', 'offer_artifact', 'submit_for_verification'), enabled=True):
+        """Configure the tree first (budgets attach before delegated work), then create the subtask and run it."""
+        dev = Script([])
+        scheduler = MultiAgentScheduler(self.w, self.f, self.root, human='human', roles={
+            'lead': Role('Coordinate', ('delegate_task',), ('dev',)), 'dev': Role('Implement', tools)},
+            clients={'lead': DeepSeekClient('synthetic', Script([])), 'dev': DeepSeekClient('synthetic', dev)},
+            mode='offline_fixture', constraints=[], verifier_factory=lambda task: None,
+            acceptance_id='synthetic-human-review', pause_on_limits=True, named_input_check=enabled)
+        self.child = self.w.create_task(self.chat, 'lead', 'dev', 'Write store.py', parent=self.root)
+        self.w.start_task(self.child, 'dev')
+        self.store = self.f.create_text(self.child, 'dev', 'store.py', 'def book():\n    return 1\n')['sha256']
+        dev.replies.extend(build())
+        runner = scheduler.runner(self.child)
+        for _ in range(len(dev.replies)):
+            if runner.status().get('runner_state') == 'awaiting_verification':
+                break
+            runner.step()
+        return dev, runner.status()
+
+    def submit(self, identifier, summary=None):
+        return tool('submit_for_verification', {'summary': summary or self.SUMMARY}, identifier)
+
+    def offer(self, identifier):
+        return tool('offer_artifact', {'path': 'store.py', 'target_task': self.root, 'expected_sha256': self.store},
+                    identifier)
+
+    def test_unoffered_deliverable_gets_one_notice_then_the_offer_goes_up(self):
+        dev, status = self.run_dev(lambda: [response([self.submit('s1')]),
+                                            response([self.offer('o1'), self.submit('s2')])])
+        self.assertEqual(status['runner_state'], 'awaiting_verification')
+        self.assertEqual(len(dev.requests), 2)
+        first = json.loads(self.w.db.execute("SELECT result FROM tool_calls WHERE call_id='s1'").fetchone()[0])
+        self.assertEqual(first['named_files_not_offered'], ['store.py'])
+        self.assertEqual(first['parent_task'], self.root)
+        offered = self.w.db.execute('SELECT count(*) FROM artifacts WHERE source_task=? AND target_task=?',
+                                    (self.child, self.root)).fetchone()[0]
+        self.assertEqual(offered, 1)
+
+    def test_offer_in_the_same_batch_needs_no_notice(self):
+        dev, status = self.run_dev(lambda: [response([self.offer('o1'), self.submit('s1')])])
+        self.assertEqual((status['runner_state'], len(dev.requests)), ('awaiting_verification', 1))
+
+    def test_same_submission_after_the_notice_proceeds(self):
+        dev, status = self.run_dev(lambda: [response([self.submit('s1')]), response([self.submit('s2')])])
+        self.assertEqual((status['runner_state'], len(dev.requests)), ('awaiting_verification', 2))
+
+    def test_no_notice_when_the_check_is_off(self):
+        dev, status = self.run_dev(lambda: [response([self.submit('s1')])], enabled=False)
+        self.assertEqual((status['runner_state'], len(dev.requests)), ('awaiting_verification', 1))
+
+    def test_role_without_offer_tool_is_not_noticed(self):
+        dev, status = self.run_dev(lambda: [response([self.submit('s1')])],
+                                   tools=('create_text', 'submit_for_verification'))
+        self.assertEqual((status['runner_state'], len(dev.requests)), ('awaiting_verification', 1))
+
+    def test_partial_handoff_is_not_noticed(self):
+        def build():
+            self.f.create_text(self.child, 'dev', 'notes.md', 'scratch\n')
+            return [response([self.offer('o1'), self.submit(
+                's1', 'store.py offered; notes.md kept as scratch, not needed by the lead')])]
+        dev, status = self.run_dev(build)
+        self.assertEqual((status['runner_state'], len(dev.requests)), ('awaiting_verification', 1))
+
 if __name__ == '__main__':
     unittest.main()

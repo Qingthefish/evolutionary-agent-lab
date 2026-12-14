@@ -391,21 +391,8 @@ class ToolGateway:
         missing = unpassed_named_inputs(text, held, passed, withheld)
         if not missing:
             return []
-        for row in self.workflow.db.execute(
-                "SELECT call_id,arguments,result FROM tool_calls WHERE task=? AND name=? AND status='failed' "
-                "ORDER BY rowid DESC", (self.task, name)):
-            earlier, result = json.loads(row["arguments"]), json.loads(row["result"] or "{}")
-            recorded = result.get("held_sha256") or {}
-            # It counts only if the model has seen it (a later model request in this task, so never a second call
-            # in the same batch) and the named files still have the versions that notice listed.
-            seen = self.workflow.db.execute(
-                "SELECT 1 FROM events r JOIN events m ON m.task=r.task AND m.sequence>r.sequence "
-                "AND m.kind='model_attempt_reserved' WHERE r.task=? AND r.kind='tool_result' "
-                "AND json_extract(r.detail,'$.call_id')=? LIMIT 1", (self.task, row["call_id"])).fetchone()
-            if (seen and sorted(result.get("named_files_not_in_inputs") or ()) == sorted(missing)
-                    and all(earlier.get(key) == value for key, value in target.items())
-                    and all(recorded.get(path) == held[path] for path in missing if path in recorded)):
-                return missing  # Identical request after the agent saw the notice: its decision stands.
+        if self._seen_notice(name, "named_files_not_in_inputs", missing, held, target):
+            return missing  # Identical request after the agent saw the notice: its decision stands.
         listed = "; ".join(f"{path} (sha256 {held[path]})" for path in missing[:20])
         how = ("add them to input_files" + (" (use delegate_with_inputs)" if name == "delegate_task" else "")
                if name != "delegate_task" or "delegate_with_inputs" in self.allowed else "")
@@ -419,6 +406,56 @@ class ToolGateway:
             f"the child should not receive them (for example a file it must write fresh).{limit} Sending the same "
             "delegation again unchanged proceeds without them. No child created",
             {"named_files_not_in_inputs": missing, "held_sha256": {path: held[path] for path in missing[:20]}})
+
+    def _seen_notice(self, name, key, missing, held, target):
+        """Whether the agent already saw a recorded notice about exactly these files (2026-12-13).
+
+        It counts only after a later model request in this task (never a second call in the same batch), for the
+        same tool and target arguments, the same named files, and while those files keep the recorded versions.
+        """
+        for row in self.workflow.db.execute(
+                "SELECT call_id,arguments,result FROM tool_calls WHERE task=? AND name=? AND status='failed' "
+                "ORDER BY rowid DESC", (self.task, name)):
+            earlier, result = json.loads(row["arguments"]), json.loads(row["result"] or "{}")
+            recorded = result.get("held_sha256") or {}
+            seen = self.workflow.db.execute(
+                "SELECT 1 FROM events r JOIN events m ON m.task=r.task AND m.sequence>r.sequence "
+                "AND m.kind='model_attempt_reserved' WHERE r.task=? AND r.kind='tool_result' "
+                "AND json_extract(r.detail,'$.call_id')=? LIMIT 1", (self.task, row["call_id"])).fetchone()
+            if (seen and sorted(result.get(key) or ()) == sorted(missing)
+                    and all(earlier.get(k) == v for k, v in target.items())
+                    and all(recorded.get(path) == held[path] for path in missing if path in recorded)):
+                return True
+        return False
+
+    def _check_handoff(self, summary):
+        """Notice, once, a subtask proposal that names its files but has offered its parent nothing (2026-12-13).
+
+        Live 2026-12-13 software trial: dev and QA were accepted with every deliverable still private, because a
+        finished task can no longer offer files; the lead then delegated web, docs and release with nothing to pass.
+        A read-only scan of 172 recorded subtask proposals found 11 that named held files and offered nothing.
+        Partial handoffs (helpers and notes kept back) are common and are not noticed.
+        """
+        if not self.named_input_check or "offer_artifact" not in self.allowed:
+            return  # A role that cannot offer would only pay for a notice it cannot act on.
+        parent = self.workflow.db.execute("SELECT parent FROM tasks WHERE id=?", (self.task,)).fetchone()["parent"]
+        if parent is None or self.workflow.db.execute(
+                "SELECT 1 FROM artifacts WHERE source_task=? AND target_task=? LIMIT 1", (self.task, parent)).fetchone():
+            return
+        from .delegation import NamedInputsNotPassed, named_held_files
+        held = {f["path"]: f["sha256"] for f in self.files.list_files(self.task, self.actor)["files"]}
+        named = named_held_files(summary, held)
+        if not named or self._seen_notice("submit_for_verification", "named_files_not_offered", named, held, {}):
+            return
+        listed = "; ".join(f"{path} (sha256 {held[path]})" for path in named[:20])
+        raise NamedInputsNotPassed(
+            f"Your summary names {len(named)} file(s) you hold, but you have offered nothing to your parent task "
+            f"{parent}: {listed}. Your parent cannot see your files, and a finished task can no longer offer them. "
+            "Offer the deliverables with offer_artifact (target_task "
+            f"{parent}) earlier in the same batch as submit_for_verification. If none are needed, send the same "
+            "submission again unchanged. Not submitted",
+            {"named_files_not_offered": named, "held_sha256": {path: held[path] for path in named[:20]},
+             "parent_task": parent})
 
     def _check_delegation_inputs(self, name, args):
         if not self.delegation_inputs:
@@ -714,6 +751,7 @@ class ToolGateway:
             return {**review_calculations(data), 'worksheet': {
                 key: worksheet[key] for key in ('path', 'sha256', 'bytes')}, 'sources': sources}
         if name == 'submit_for_verification':
+            self._check_handoff(args['summary'])
             # Only the runner can apply its separately configured verifier.
             return {'status': 'verification_requested', 'summary': args['summary']}
         if name == 'report_blocker':
