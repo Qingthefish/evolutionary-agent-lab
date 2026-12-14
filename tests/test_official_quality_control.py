@@ -94,30 +94,39 @@ class OfficialQualityControl(unittest.TestCase):
         with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
             return json.loads(workflow.db.execute('SELECT config FROM scheduler_runs WHERE root=?',(self.root,)).fetchone()['config'])
 
-    def test_delivery_guidance_is_opt_in_and_bound_to_the_fresh_root(self):
-        """Proposed 2026-12-11: relay8 software Task 2 accepted all three subtasks, then the lead spent its last
-        requests repeating checks and exhausted the shared allowance before proposing completion. The versioned
-        accepted-children cue already existed for ordinary tasks; the official entry could not select it."""
-        chosen=self.command('preflight','--delivery-guidance')
-        self.assertIs(chosen['delivery_guidance'],True)
-        self.assertEqual(self._bound_config()['delivery_guidance'],'accepted-children-delivery-v1')
+    def test_fresh_root_gets_both_safeguards_by_default(self):
+        """Proposed 2026-12-14: a 2026-12-13 trial forgot both opt-in flags and hit the two failures they address."""
+        fresh=self.command('preflight')
+        self.assertIs(fresh['delivery_guidance'],True)
+        self.assertIs(fresh['delegation_input_check'],True)
+        bound=self._bound_config()
+        self.assertEqual(bound['delivery_guidance'],'accepted-children-delivery-v1')
+        self.assertEqual(bound['delegation_input_check'],'named-held-files-v1')
+        self.assertEqual(self.command('preflight')['configuration_sha256'],fresh['configuration_sha256'])
+        self.assertIn('differ',self.command('preflight','--no-delivery-guidance',fails=True))
+        self.assertIn('differ',self.command('preflight','--no-delegation-input-check',fails=True))
         self.assertEqual(self.http.call_count,0)
-        # A root bound with the cue cannot silently resume without it, and vice versa.
-        self.assertIn('differ',self.command('preflight',fails=True))
-        self.assertEqual(self.command('preflight','--delivery-guidance')['configuration_sha256'],chosen['configuration_sha256'])
 
-    def test_default_official_binding_is_unchanged_without_the_cue(self):
-        default=self.command('preflight')
-        self.assertIs(default['delivery_guidance'],False)
-        self.assertNotIn('delivery_guidance',self._bound_config())
+    def test_explicit_opt_out_keeps_the_original_binding_and_resumes_without_flags(self):
+        old=self.command('preflight','--no-delivery-guidance','--no-delegation-input-check')
+        self.assertIs(old['delivery_guidance'],False)
+        self.assertIs(old['delegation_input_check'],False)
+        bound=self._bound_config()
+        self.assertNotIn('delivery_guidance',bound)
+        self.assertNotIn('delegation_input_check',bound)
+        # A root bound before the new default (or deliberately without it) resumes on its stored setting.
+        resumed=self.command('preflight')
+        self.assertEqual((resumed['delivery_guidance'],resumed['delegation_input_check']),(False,False))
+        self.assertEqual(resumed['configuration_sha256'],old['configuration_sha256'])
         self.assertIn('differ',self.command('preflight','--delivery-guidance',fails=True))
+        self.assertIn('differ',self.command('preflight','--delegation-input-check',fails=True))
 
-    def test_delegation_input_check_is_opt_in_and_bound_to_the_fresh_root(self):
-        chosen=self.command('preflight','--delegation-input-check')
-        self.assertIs(chosen['delegation_input_check'],True)
-        self.assertEqual(self._bound_config()['delegation_input_check'],'named-held-files-v1')
-        self.assertIn('differ',self.command('preflight',fails=True))
-        self.assertEqual(self.http.call_count,0)
+    def test_each_safeguard_can_be_selected_alone(self):
+        only=self.command('preflight','--delivery-guidance','--no-delegation-input-check')
+        self.assertEqual((only['delivery_guidance'],only['delegation_input_check']),(True,False))
+        bound=self._bound_config()
+        self.assertIn('delivery_guidance',bound)
+        self.assertNotIn('delegation_input_check',bound)
 
 
 if __name__=='__main__':unittest.main()
