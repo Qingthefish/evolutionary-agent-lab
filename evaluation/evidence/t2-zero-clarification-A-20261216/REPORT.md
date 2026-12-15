@@ -21,7 +21,7 @@ Not a same-group two-task run, not whole-scenario zero clarification, not a new 
 | Independent recomputation | 5 changed datasets (empty, holiday overrides, single day): 0 mismatches; store unchanged |
 | Interaction | real HTTP: form re-renders for 2 ranges with correct counts; reversed range 400 |
 | First failing step | none |
-| Evidence | RULES.md, OPERATOR.log, VERDICTS.log, T1-INPUT-MANIFEST.json, session.json, state/ |
+| Evidence | RULES.md, OPERATOR.log, VERDICTS.log, T1-INPUT-MANIFEST.json here; full run state and operator scripts kept locally under runs/t2zc-A (git-ignored) |
 
 Deviations: the zero-retry rule was amended by the owner after the first interruption; the dev review was ~15 min late
 (operator monitor fault); spending cap raised 16 -> 20 by the owner at 110 requests (final spend stayed near 16).
