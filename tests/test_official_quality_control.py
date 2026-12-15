@@ -61,6 +61,24 @@ class OfficialQualityControl(unittest.TestCase):
         self.assertEqual(bool(code),fails,err.getvalue())
         return err.getvalue() if fails else json.loads(out.getvalue())
 
+    def test_resend_guard_uses_recorded_attempts_and_does_not_spend_on_refusal(self):
+        from agent_lab.deepseek import ProviderError
+        self.http.side_effect = ProviderError('stream lost', kind='invalid_stream', phase='reading')
+        self.command('preflight')
+        args = ('--task', self.root, '--action', 'resend', '--reason', 'Inspected stream failure',
+                '--confirm-stopped', '--max-resends', '1', '--after-attempt')
+        for number in (1, 2):
+            need, = self.command('run', '--allow-model-requests')['needs']
+            self.assertEqual((need['task'], need['attempt'], need['consecutive_resends']),
+                             (self.root, number, number - 1))
+            self.assertIn('Stale provider', self.command('reconcile', *args, number + 1, fails=True))
+            if number == 1:
+                self.command('reconcile', *args, number)
+            else:
+                self.assertIn('allowance exhausted', self.command('reconcile', *args, number, fails=True))
+                self.assertEqual(self.command('preflight')['needs'], [need])
+        self.assertEqual(self.http.call_count, 2)
+
     def test_public_cli_extends_same_goal_and_keeps_the_two_original_requests(self):
         self.command('preflight')
         paused=self.command('run','--allow-model-requests')

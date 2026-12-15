@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from .. import recovery
 from ..budget import FinishPolicy, TreeLimits, descendants
 from ..core import WorkflowError
 from ..files import FileTools
@@ -242,6 +243,23 @@ def _safeguard(workflow, root, explicit, key):
     return True
 
 
+def _transport_streak(workflow, task):
+    """Count only consecutive failed attempts of this task, never operator decisions."""
+    count = 0
+    for row in workflow.db.execute(
+            "SELECT number,status FROM runner_turns WHERE task=? ORDER BY number DESC", (task,)):
+        if row["status"] != "provider_error":
+            break
+        if not count:
+            last = row["number"]
+        if row["number"] != last - count:
+            raise WorkflowError("Incomplete provider attempt history")
+        count += 1
+    if not count:
+        raise WorkflowError("Missing failed provider attempt")
+    return {"attempt": last, "consecutive_resends": count - 1}
+
+
 def _review_boundaries(scheduler):
     workflow = scheduler.workflow
     needs = []
@@ -260,6 +278,8 @@ def _review_boundaries(scheduler):
             if row and row["status"] in {"awaiting_verification", "calling", "processing", "stopping", "provider_uncertain", 'budget_paused', 'progress_paused'}:
                 need = {"task": task["id"], "kind": {'budget_paused':'execution_budget',
                     'progress_paused':'progress_review'}.get(row['status'],row['status'])}
+                if row["status"] == "provider_uncertain":
+                    need.update(_transport_streak(workflow, task["id"]))
                 if row["status"] == "awaiting_verification":
                     proposal = workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='completion_proposed' "
                                                    "ORDER BY sequence DESC LIMIT 1", (task["id"],)).fetchone()
@@ -387,6 +407,7 @@ def review_proposal(scheduler, task_id, decision, feedback, *, waive_failed_subt
 # model request or re-runs a tool; an unknown provider response stays unknown.
 RECONCILE = {"release-claim": {"ready", "paused", "awaiting_verification", "budget_paused", "progress_paused", None},
              "resume-progress": {'progress_paused'},
+             "retire-child": {"provider_uncertain"},
              "abort": {"calling", "processing", "stopping", "provider_uncertain"},
              "recover-tools": {"processing"},
              # Proposed 2026-11-18: after a transport failure, release one new counted
@@ -420,11 +441,13 @@ def close_unfinished_boundary(scheduler, task_id):
     return None
 
 
-def reconcile(scheduler, task_id, action, reason, *, human):
+def reconcile(scheduler, task_id, action, reason, *, human, after_attempt=None, max_resends=None):
     """Resolve an interrupted operator process after confirming it has stopped.
 
     `release-claim` clears only a stale controller claim. `abort` stops an
     interrupted task without replay, so it ends failed with its partial record.
+    `retire-child` fails a transport-blocked leaf and explicitly allows normal
+    bounded replacement checks. It never creates a replacement or clears usage.
     `recover-tools` rebuilds already committed results of the stored response
     and leaves unstarted calls unexecuted; an uncertain tool effect refuses.
     `resend` applies only after a transport failure: it releases one new counted
@@ -448,9 +471,28 @@ def reconcile(scheduler, task_id, action, reason, *, human):
     if before not in RECONCILE[action] or (action == "release-claim" and not claimed):
         raise WorkflowError(f"Nothing for {action} to resolve: runner is {before or 'not started'}, "
                             f"controller claim {'held' if claimed else 'free'}")
+    if action == "retire-child":
+        if task_id == scheduler.root or not scheduler.child_retries:
+            raise WorkflowError("Retirement requires a child with replacement enabled")
+        if workflow.db.execute("SELECT 1 FROM tasks WHERE parent=?", (task_id,)).fetchone():
+            raise WorkflowError("Retire only a leaf task without descendants")
+        if max_resends is not None or after_attempt != _transport_streak(workflow, task_id)["attempt"]:
+            raise WorkflowError("Retirement requires the inspected --after-attempt and no resend option")
+        if not recovery.transport_only(workflow, task_id):
+            raise WorkflowError("Cannot verify that failed replies released no tools")
+    elif after_attempt is not None or max_resends is not None:
+        if action != "resend" or before != "provider_uncertain":
+            raise WorkflowError("Guarded resend requires a recorded provider failure")
+        streak = _transport_streak(workflow, task_id)
+        if after_attempt is not None and after_attempt != streak["attempt"]:
+            raise WorkflowError("Stale provider attempt for this task")
+        if max_resends is not None and streak["consecutive_resends"] >= max_resends:
+            raise WorkflowError("Consecutive resend allowance exhausted for this task")
     if claimed:
         scheduler.recover_controller()
-    if action == "abort":
+    if action == "retire-child":
+        scheduler.runner(task_id).abort("Operator retired child after transport failure: " + reason)
+    elif action == "abort":
         scheduler.runner(task_id).abort("Operator reconciliation without replay: " + reason)
     elif action == "close-unfinished":
         # Ends the root failed with its partial record and cancels its open descendants; no model request.
@@ -536,6 +578,8 @@ def main(argv=None):
         elif name == "reconcile":
             command.add_argument("--task", required=True)
             command.add_argument("--action", choices=tuple(RECONCILE), required=True)
+            command.add_argument("--after-attempt", type=int, help="Resend or retire only for this task's inspected attempt")
+            command.add_argument("--max-resends", type=int, help="Reject resend after N consecutive reissues of this task")
             command.add_argument("--reason", required=True)
             command.add_argument("--confirm-stopped", action="store_true",
                                  help="Confirm that no other advance or review process is still running")
@@ -624,7 +668,8 @@ def main(argv=None):
                     elif args.command == 'run':
                         result = run_to_boundary(scheduler)
                     elif args.command == "reconcile":
-                        result = reconcile(scheduler, args.task, args.action, args.reason, human=session.human)
+                        result = reconcile(scheduler, args.task, args.action, args.reason, human=session.human,
+                                           after_attempt=args.after_attempt, max_resends=args.max_resends)
                     else:
                         review_proposal(scheduler, args.task, args.decision, args.feedback,
                                         waive_failed_subtasks=args.waive_failed_subtask)
