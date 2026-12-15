@@ -34,6 +34,11 @@ def operator_decision_failure(diagnostics):
         diagnostics["kind"] == "http_status" and type(status) is int and 500 <= status <= 599)
 
 
+# Only the opt-in ratio review profile includes both checks. A tool call may
+# succeed technically while its result disproves the proposed claim.
+_REVIEW_VERDICTS = {'check_ratio_change': 'consistent', 'check_calculations': 'arithmetic_and_units_passed'}
+
+
 class RunnerError(WorkflowError):
     """Invalid trusted setup or an interrupted turn requiring reconciliation."""
 
@@ -860,6 +865,15 @@ class TaskRunner:
                 return self._limit_stop(str(error)) if self.pause_on_limits else self._stop(str(error))
             except ToolRequestError as error:
                 outcomes.append(self._tool_error(call, str(error)))
+            verdict = _REVIEW_VERDICTS.get(call['function']['name'])
+            if verdict and 'check_ratio_change' in self.gateway.allowed and index < len(calls):
+                outcome = json.loads(outcomes[-1]['content'])
+                if not outcome.get('ok') or outcome.get('result', {}).get(verdict) is not True:
+                    # Preserve tool pairing without reserving, dispatching or replaying the suffix.
+                    reason = ("Not executed: a numerical check failed or disagreed with the claim. "
+                              "Inspect its result and reconcile the source, calculation and text before proceeding.")
+                    outcomes.extend(self._tool_error(item, reason) for item in calls[index:])
+                    break
         if self._expired():
             return self._limit_stop("Task duration budget exhausted after tools; partial artifacts retained")
         return self._settle(number, calls, outcomes)

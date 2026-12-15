@@ -446,6 +446,15 @@ withheld input variants. This does not certify the semantic mapping of input
 fields to a formula. Their
 external oracle is distinct from the team's internal check.
 
+For a runner offering `check_ratio_change`, an unsuccessful numerical call,
+`consistent: false` or `arithmetic_and_units_passed: false` stops the rest of
+that response's tool batch. The transcript retains the check and a skipped
+result for each unexecuted call. Earlier actions stand. Skipped calls consume
+no tool reservations and cannot trigger verification. The agent may revise
+and propose again within the original limits. This rule cannot detect an
+omitted check or prevent a later independent proposal. Worksheet-only
+sessions retain their original behavior.
+
 ## Terminal control center
 
 Human proposal review records the actual human actor, decision, bounded feedback and proposal attempt. Acceptance and its event commit in the same success transaction; a budget, incomplete-child or unreleased-action refusal rolls both back. Rejection persists feedback and its human event together before another turn can run. A completed/failed/cancelled task cannot be reviewed again. Runner/query views derive a terminal display state from the task when an old session still says `awaiting_verification`; read views preserve the original cache and trial records. These events describe human review, not automatic validation or whole-project acceptance. Older runs gain no invented review events.

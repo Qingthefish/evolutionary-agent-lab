@@ -203,6 +203,63 @@ class ProvenanceGatewayTests(unittest.TestCase):
         return {'id': ident, 'type': 'function', 'function': {'name': 'check_calculations', 'arguments': json.dumps({
             'worksheet_path': 'worksheet.json', 'expected_sha256': self.sheet['sha256'], **changes})}}
 
+    def ratio_batch(self, claim, suffix, **overrides):
+        from test_runner import tool
+        args = dict(source_path='ratios.md', expected_sha256=self.ratios['sha256'],
+                    baseline_ratio='12', comparison_ratio='8', fixed_component='numerator',
+                    claimed_change_pct=claim)
+        return [tool('check_ratio_change', {**args, **overrides}, 'ratio' + suffix),
+                tool('offer_artifact', {'target_task': self.peer, 'path': 'ratios.md',
+                                        'expected_sha256': self.ratios['sha256']}, 'offer' + suffix),
+                tool('submit_for_verification', {'summary': 'Checked ratios.'}, 'submit' + suffix)]
+
+    def review_runner(self, *batches, ratio=True):
+        from agent_lab.deepseek import DeepSeekClient
+        from agent_lab.runner import TaskRunner
+        from test_runner import Script, response
+        tools = ('check_calculations', 'offer_artifact', 'submit_for_verification')
+        gateway = self.make_gateway((*tools, 'check_ratio_change') if ratio else tools)
+        client = DeepSeekClient('fixture', Script([response(batch) for batch in batches]))
+        return TaskRunner(gateway, client, mode='offline_fixture', constraints=[])
+
+    def test_mismatch_stops_offer_and_submission_until_another_turn(self):
+        self.ratios = self.files.create_text(self.task, 'analyst', 'ratios.md', 'First 12, second 8')
+        runner = self.review_runner(self.ratio_batch('-33.33', '1'), self.ratio_batch('50', '2'))
+        self.assertEqual(runner.step()['runner_state'], 'ready')
+        db = self.workflow.db
+        self.assertEqual(db.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
+        self.assertEqual(db.execute("SELECT count(*) FROM events WHERE kind='completion_proposed'").fetchone()[0], 0)
+        messages = json.loads(db.execute('SELECT transcript FROM runner_sessions').fetchone()[0])
+        self.assertEqual([m['tool_call_id'] for m in messages[-3:]], ['ratio1', 'offer1', 'submit1'])
+        self.assertFalse(json.loads(messages[-3]['content'])['result']['consistent'])
+        self.assertTrue(all('not executed' in m['content'].lower() for m in messages[-2:]))
+        self.assertEqual(runner.step()['runner_state'], 'awaiting_verification')
+        self.assertEqual(db.execute('SELECT count(*) FROM artifacts').fetchone()[0], 1)
+        self.assertEqual(db.execute('SELECT count(*) FROM tool_calls').fetchone()[0], 4)
+
+    def test_stale_ratio_source_does_not_release_following_submission(self):
+        self.ratios = self.files.create_text(self.task, 'analyst', 'ratios.md', 'First 12, second 8')
+        runner = self.review_runner(self.ratio_batch('50', '1', expected_sha256='0'*64))
+        self.assertEqual(runner.step()['runner_state'], 'ready')
+        self.assertEqual(self.workflow.db.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
+
+    def test_worksheet_mismatch_precedes_submission(self):
+        from test_runner import tool
+        data = worksheet()
+        data['sources']['source.md'] = self.source['sha256']
+        data['checks'][0]['claimed_value'] = '0'
+        sheet = self.files.create_text(self.task, 'analyst', 'wrong.json', json.dumps(data))
+        runner = self.review_runner([self.call(worksheet_path='wrong.json', expected_sha256=sheet['sha256']),
+                                     tool('submit_for_verification', {'summary':'Finished'}, 'submit')])
+        self.assertEqual(runner.step()['runner_state'], 'ready')
+        self.assertEqual(self.workflow.db.execute('SELECT count(*) FROM tool_calls').fetchone()[0], 1)
+
+    def test_existing_worksheet_only_runner_keeps_previous_behavior(self):
+        from test_runner import tool
+        runner = self.review_runner([self.call(expected_sha256='0'*64),
+                                     tool('submit_for_verification', {'summary': 'Review'}, 'submit')], ratio=False)
+        self.assertEqual(runner.step()['runner_state'], 'awaiting_verification')
+
     def test_ratio_review_requires_capability_and_exact_private_source(self):
         gateway = self.make_gateway(('check_ratio_change',))
         content = self.files.create_text(self.task, 'analyst', 'ratios.md', 'First 12, second 8')
