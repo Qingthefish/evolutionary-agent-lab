@@ -71,6 +71,84 @@ def _json(value):
     return json.dumps(value, sort_keys=True, allow_nan=False)
 
 
+def _quality_history(messages):
+    """Project old large reads and sandbox logs only. Never mutate the durable transcript."""
+    if len(messages) < 32:
+        return messages
+    view = list(messages)
+    for index, message in enumerate(messages[:-24]):
+        if message['role'] != 'tool' or len(message['content']) < 1024:
+            continue
+        outcome = json.loads(message['content'])
+        result = outcome.get('result')
+        if not isinstance(result, dict) or not outcome.get('ok'):
+            continue
+        if 'run_id' in result and isinstance(result.get('execution'), dict):
+            from .model_context import execution_view
+            result = execution_view(result) if 'evidence_record' not in result else result
+            execution = result['execution']
+            for key in ('stdout', 'stderr'):
+                text = execution.get(key)
+                if isinstance(text, str) and len(text) > 2048:
+                    execution[key] = text[:768] + '\n[earlier log shortened, full output in sandbox record]\n' + text[-768:]
+        elif 'path' in result and 'sha256' in result and len(str(result.get('content', ''))) > 8192:
+            result['content'] = '[Earlier file body omitted. Use read_text for the current version.]'
+        else:
+            continue
+        view[index] = {**message, 'content': _json({**outcome, 'result': result})}
+    return view
+
+
+def _script_churn(history):
+    """Count newly created, distinct scripts executed without exports since the last edit or handoff."""
+    created, executed, names = set(), set(), {}
+    warned = False
+    for message in history[-64:]:
+        if message['role'] == 'assistant':
+            names = {call['id']: call['function']['name'] for call in message.get('tool_calls') or ()}
+        elif message['role'] == 'user':
+            try:
+                notice = json.loads(message['content'])
+            except (TypeError, ValueError):
+                notice = None
+            if isinstance(notice, dict) and notice.get('kind') == 'script_churn_notice':
+                warned = True
+            else:
+                created.clear()
+                executed.clear()
+                warned = False
+        elif message['role'] == 'tool':
+            name = names.get(message['tool_call_id'])
+            outcome = json.loads(message['content'])
+            if not outcome.get('ok') or name in ('read_text', 'list_files'):
+                continue
+            result = outcome.get('result') or {}
+            if name == 'create_text' and result.get('path', '').endswith('.py'):
+                created.add(result['path'])
+            elif name == 'run_python' and not result.get('artifacts'):
+                entry = result.get('job', {}).get('entrypoint')
+                if entry in created and result.get('execution'):
+                    executed.add(entry)
+            else:
+                created.clear()
+                executed.clear()
+                warned = False
+    return len(executed), warned
+
+
+def _progress_signature(signature):
+    """Ignore changing sandbox run IDs and timings for identical failed jobs."""
+    if isinstance(signature, list) and len(signature) == 1 and signature[0].get('name') == 'run_python':
+        item = signature[0]
+        outcome = item['result']
+        result = outcome.get('result') or {}
+        execution = result.get('execution') or {}
+        if not result.get('artifacts') and (result.get('error') or execution.get('exit_code')):
+            return {**item, 'result': [result.get('error'), execution.get('exit_code'),
+                                       execution.get('stdout'), execution.get('stderr')]}
+    return signature
+
+
 def effective_prompt(declared, *, require_tool_actions=False, allow_html=False):
     prompt = _PROMPT + ACTION_GUIDANCE if declared else _PROMPT
     if allow_html:
@@ -355,7 +433,7 @@ class TaskRunner:
             self.workflow._event(self.task, self.actor, "finish_window_exhausted", {"reason": reason})
         return self._stop(reason)
 
-    def _pause(self, reason, status):
+    def _pause(self, reason, status, *, child_review=False):
         """Keep the goal/artifacts alive; another call requires trusted intervention."""
         with self.workflow._transaction():
             current = self._session()
@@ -382,6 +460,7 @@ class TaskRunner:
                                          "AND response IS NOT NULL AND status IN ('received','processing')", (self.task,))
                 self.workflow._event(self.task, self.actor, 'execution_paused', {
                     'reason': reason, 'runner_state': status, 'attempts': current['attempts'],
+                    **({'child_share_review': True} if child_review else {}),
                     'outcome': 'undecided', 'automatic_resume': False})
         return self.status()
 
@@ -753,6 +832,8 @@ class TaskRunner:
                 messages = transcript
                 if self.budget_context:
                     transcript, messages = self._budget_context(transcript, session, number)
+                if self.pause_on_limits:
+                    messages = _quality_history(messages)
                 tools = self.gateway.tools()
                 self.workflow.db.execute(
                     "INSERT INTO runner_turns(task,number,status,request,started) VALUES(?,?,'calling',?,?)",
@@ -957,6 +1038,8 @@ class TaskRunner:
         return self._finish_turn(number, outcomes, signature)
 
     def _finish_turn(self, number, messages, signature, *, state=None):
+        if self.pause_on_limits:
+            signature = _progress_signature(signature)
         digest = hashlib.sha256(_json(signature).encode()).hexdigest()
         with self.workflow._transaction():
             session = self._session()
@@ -974,11 +1057,30 @@ class TaskRunner:
                     {"kind": "repeated_outcome_notice", "repeats": repeats, "instruction": REPEAT_NOTICE})}]
                 self.workflow._event(self.task, self.actor, "repeated_outcome_warned", {"repeats": repeats})
             transcript = json.loads(session["transcript"]) + messages
+            review_scripts = False
+            if (self.pause_on_limits and state == 'ready' and isinstance(signature, list)
+                    and any(item['name'] == 'run_python' for item in signature)):
+                count, warned = _script_churn(transcript)
+                if count >= 5 and not warned:
+                    transcript.append({'role': 'user', 'content': _json({
+                        'kind': 'script_churn_notice', 'scripts': count,
+                        'instruction': 'You have run several new scripts without exporting files or editing existing '
+                        'work. Reuse one failing check, correct the deliverable and verify the change. If blocked, '
+                        'identify the specific blocker. Do not claim unverified completion.'})})
+                    self.workflow._event(self.task, self.actor, 'script_churn_warned', {'scripts': count})
+                elif count >= 8:
+                    review_scripts = True
             self.workflow.db.execute(
                 "UPDATE runner_sessions SET status=?,transcript=?,last_signature=?,repeats=? WHERE task=?",
                 (state, _json(transcript), digest, repeats, self.task),
             )
             self.workflow.db.execute("UPDATE runner_turns SET status='settled' WHERE task=? AND number=?", (self.task, number))
+        if review_scripts:
+            return self._pause(f"Ran {count} distinct new scripts without an export or an edit to existing work. "
+                               "Review whether the checks are advancing the deliverable.", 'progress_paused')
+        if self.pause_on_limits and state == 'ready' and self._child_review_due(number):
+            return self._pause("This subtask used at least 75% of the shared request or token allowance. "
+                               "Review remaining work and parent handoff before continuing.", 'progress_paused', child_review=True)
         grace = REPEAT_GRACE if (self._phase is not None or self.pause_on_limits) and not self._in_finish() else 0
         if repeats >= self.limits.repeated_outcomes + grace and state == "ready":
             if self._phase and not self._in_finish():
@@ -990,6 +1092,21 @@ class TaskRunner:
                 return self._pause("Repeated identical outcomes need a progress review; artifacts retained", 'progress_paused')
             return self._stop("Repeated identical proposals/outcomes; stopping without evidence of progress")
         return self.status()
+
+    def _child_review_due(self, number):
+        """One review per dominant child, never an automatic submission or allowance change."""
+        scope = budget._scope(self.workflow, self.task)
+        if not scope or scope['root'] == self.task:
+            return False
+        limits = json.loads(scope['limits'])
+        if limits['model_attempts'] < 16:
+            return False
+        if (number * 4 < 3 * limits['model_attempts']
+                and self._session()['tokens'] * 4 < 3 * limits['reported_tokens']):
+            return False
+        return not self.workflow.db.execute(
+            "SELECT 1 FROM events WHERE task=? AND kind='execution_paused' "
+            "AND json_extract(detail,'$.child_share_review')=1", (self.task,)).fetchone()
 
     def _verify(self, number, message, *, tool_results=()):
         if self.verifier is None:

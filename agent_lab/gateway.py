@@ -355,6 +355,10 @@ class ToolGateway:
         if name == "run_python":
             try:
                 self.executor.validate_job(**arguments)
+                new_paths = [path for path in arguments['outputs'] if path not in arguments.get('replace_outputs', {})]
+                if new_paths:
+                    self.executor.check_new_outputs(self.task, self.actor, new_paths,
+                                                    can_replace='update_text' in self.allowed)
                 if arguments.get('replace_outputs'):
                     if 'update_text' not in self.allowed:
                         raise ToolRequestError('Replacing sandbox outputs requires the update_text capability')
@@ -694,6 +698,9 @@ class ToolGateway:
         try:
             result = execute()
             state = self.workflow.task(self.task, self.actor)["state"]
+            if name == "run_python" and result.get("error"):
+                return {"ok": False, "error": result["error"], "result": result, "task_state": state,
+                        "recovery": "Check execution and partial receipts before retrying. Do not replay unchanged."}, "failed"
             return {"ok": True, "result": result, "task_state": state}, "paused" if state.startswith("waiting_") else "succeeded"
         except (WorkflowError, OSError, UnicodeError) as error:
             # Known workflow errors carry program-authored diagnostics; don't echo OS paths.
