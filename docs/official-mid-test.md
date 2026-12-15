@@ -486,6 +486,17 @@ retain unknown usage. No local setting can refund a provider charge. Legacy
 do not enlarge current limits or the remaining-budget view. There is no automatic
 resend, even when a request allowance remains.
 
+For a failed streaming request, inspect the `provider_request_failed` event.
+`http_status` describes the HTTP envelope. An `invalid_stream` can now record
+a separate `stream_reason` of `no_data`, `missing_done`, `error_event`,
+`malformed_data`, `invalid_chunk` or `byte_limit`. No response text is stored
+in these diagnostics. A structured error can also supply a `stream_status`
+when its explicit HTTP status fields agree. A 4xx inside a successful HTTP
+envelope follows the existing client-error stop rule. Other stream failures
+still require an operator decision. Inspect the task state and decision event
+before a resend. Byte counts, message text and vendor codes alone do not
+identify a status. Historical records without these fields remain ambiguous.
+
 ### Overlapping provider calls (proposed, opt-in)
 
 `advance --parallel-model-calls 2` lets one controller step overlap the provider

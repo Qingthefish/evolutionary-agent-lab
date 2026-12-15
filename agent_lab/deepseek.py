@@ -38,12 +38,16 @@ def _valid_completion_check(check):
             and (check["content_present"] is None or type(check["content_present"]) is bool))
 
 
+_STREAM_REASONS = frozenset({'no_data', 'missing_done', 'error_event', 'invalid_chunk',
+                             'malformed_data', 'byte_limit'})
+
+
 class ProviderError(Exception):
     """Sanitized protocol or transport failure; never contains HTTP response bodies."""
 
     def __init__(self, message, *, kind="provider_error", phase="unknown", request_bytes=None,
                  response_bytes=None, duration_seconds=None, http_status=None,
-                 request_may_have_been_processed=True, completion_check=None):
+                 request_may_have_been_processed=True, completion_check=None, stream_reason=None, stream_status=None):
         kinds = {"provider_error", "network_disabled", "invalid_request", "http_status", "unexpected_response",
                  "oversized_response", "timeout", "dns", "tls", "connection_closed", "connection_refused",
                  "http_protocol", "transport", "invalid_completion", "invalid_stream"}
@@ -57,10 +61,20 @@ class ProviderError(Exception):
                 or (completion_check is not None and (kind != "invalid_completion"
                     or not _valid_completion_check(completion_check)))):
             raise ValueError("Invalid bounded provider diagnostic")
+        if stream_reason is not None and (kind != 'invalid_stream' or type(stream_reason) is not str
+                                          or stream_reason not in _STREAM_REASONS):
+            raise ValueError('Invalid stream diagnostic')
+        if stream_status is not None and (stream_reason != 'error_event' or type(stream_status) is not int
+                                          or not 400 <= stream_status <= 599):
+            raise ValueError('Invalid stream status')
         super().__init__(message)
         self._diagnostic = {"kind": kind, "phase": phase, "request_bytes": request_bytes,
             "response_bytes": response_bytes, "duration_seconds": duration_seconds, "http_status": http_status,
             "request_may_have_been_processed": request_may_have_been_processed, "automatic_retry": False}
+        if stream_reason is not None:
+            self._diagnostic['stream_reason'] = stream_reason
+        if stream_status is not None:
+            self._diagnostic['stream_status'] = stream_status
         if completion_check is not None:
             self._diagnostic["completion_check"] = dict(completion_check)
 
@@ -168,18 +182,39 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class StreamAssemblyError(ValueError):
     """A server-sent event stream that cannot be rebuilt into one strict completion."""
 
+    def __init__(self, message, *, reason='invalid_chunk', status=None):
+        super().__init__(message)
+        self.reason = reason
+        self.status = status
+
+
+def _stream_status(event):
+    """Only explicit HTTP status fields. Provider-specific codes and free text are ambiguous."""
+    statuses = set()
+    for obj in (event, event.get('error')):
+        if not isinstance(obj, dict):
+            continue
+        for key in ('status', 'status_code', 'http_status'):
+            value = obj.get(key)
+            if isinstance(value, str) and value.isascii() and value.isdigit() and len(value) == 3:
+                value = int(value)
+            if type(value) is int and 400 <= value <= 599:
+                statuses.add(value)
+    return statuses.pop() if len(statuses) == 1 else None
+
 
 def assemble_stream(lines, *, max_bytes):
     """Rebuild one non-streaming chat completion body from server-sent event lines (proposed 2026-11-23).
 
     The result goes through the unchanged strict completion parser, so tool-call,
     finish-reason, usage and identity checks are identical to non-streaming replies.
-    Only `data:` events are read; a `[DONE]` line ends the stream.
+    Read data chunks through [DONE]. An explicit SSE error event invalidates the entire response.
     """
     content, reasoning, calls = [], [], {}
     seen_content = seen_reasoning = False
     identity, model, usage, finish, role = None, None, None, None, None
     size, done = 0, False
+    saw_data = error_event = False
 
     def consistent(previous, value, label):
         if value is None:
@@ -191,15 +226,28 @@ def assemble_stream(lines, *, max_bytes):
     for raw in lines:
         line = raw.decode("utf-8") if isinstance(raw, bytes) else raw
         line = line.strip()
+        if line.startswith("event:") and line[6:].strip() == "error":
+            error_event = True
+            continue
         if not line.startswith("data:"):
             continue
+        saw_data = True
         data = line[5:].strip()
+        if error_event and data == "[DONE]":
+            raise StreamAssemblyError("Provider stream error", reason="error_event")
         if data == "[DONE]":
             done = True
             break
-        event = strict_json(data.encode("utf-8"))
-        if not isinstance(event, dict) or "error" in event:
-            raise StreamAssemblyError("Provider stream reported an error")
+        try:
+            event = strict_json(data.encode("utf-8"))
+        except (ValueError, RecursionError):
+            raise StreamAssemblyError("Invalid stream data",
+                                      reason="error_event" if error_event else "malformed_data") from None
+        if error_event or (isinstance(event, dict) and ("error" in event or event.get("type") == "error")):
+            raise StreamAssemblyError("Provider stream reported an error", reason="error_event",
+                                      status=_stream_status(event) if isinstance(event, dict) else None)
+        if not isinstance(event, dict):
+            raise StreamAssemblyError("Invalid stream chunk")
         identity = consistent(identity, event.get("id"), "response identity")
         model = consistent(model, event.get("model"), "model identity")
         if event.get("usage") is not None:
@@ -257,8 +305,12 @@ def assemble_stream(lines, *, max_bytes):
             if choice.get("finish_reason") is not None:
                 finish = consistent(finish, choice["finish_reason"], "finish reason")
         if size > max_bytes:
-            raise StreamAssemblyError("Assembled completion exceeds byte limit")
-    if not done or sorted(calls) != list(range(len(calls))):
+            raise StreamAssemblyError("Assembled completion exceeds byte limit", reason="byte_limit")
+    if error_event:
+        raise StreamAssemblyError("Provider stream error", reason="error_event")
+    if not done:
+        raise StreamAssemblyError("Incomplete stream", reason="missing_done" if saw_data else "no_data")
+    if sorted(calls) != list(range(len(calls))):
         raise StreamAssemblyError("Incomplete stream or tool-call sequence")
     message = {"role": role or "assistant", "content": "".join(content) if seen_content else None}
     if seen_reasoning:
@@ -271,7 +323,7 @@ def assemble_stream(lines, *, max_bytes):
             body[key] = value
     encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
     if len(encoded) > max_bytes:
-        raise StreamAssemblyError("Assembled completion exceeds byte limit")
+        raise StreamAssemblyError("Assembled completion exceeds byte limit", reason="byte_limit")
     return encoded
 
 
@@ -331,9 +383,9 @@ class DeepSeekHTTP:
         started = time.monotonic()
         phase, response_bytes, status = "opening", None, None
 
-        def failure(message, kind):
+        def failure(message, kind, **details):
             return ProviderError(message, kind=kind, phase=phase, request_bytes=len(payload),
-                response_bytes=response_bytes, duration_seconds=max(0, time.monotonic()-started), http_status=status)
+                response_bytes=response_bytes, duration_seconds=max(0, time.monotonic()-started), http_status=status, **details)
 
         try:
             opener = urllib.request.build_opener(_NoRedirect())
@@ -354,13 +406,16 @@ class DeepSeekHTTP:
                                 break
                             response_bytes += len(line)
                             if len(line) > self.max_bytes or response_bytes > self.max_stream_bytes:
-                                raise StreamAssemblyError("Provider stream exceeds byte limit")
+                                raise StreamAssemblyError("Provider stream exceeds byte limit", reason="byte_limit")
                             yield line
                     try:
                         return assemble_stream(lines(), max_bytes=self.max_bytes)
-                    except ValueError:  # Includes malformed JSON/UTF-8 events; socket errors propagate below.
+                    except StreamAssemblyError as error:
                         raise failure("Provider stream could not be assembled; no tools released",
-                                      "invalid_stream") from None
+                                      "invalid_stream", stream_reason=error.reason, stream_status=error.status) from None
+                    except ValueError:  # Invalid UTF-8. Socket failures propagate separately.
+                        raise failure("Malformed stream data; no tools released",
+                                      "invalid_stream", stream_reason="malformed_data") from None
                 data = response.read(self.max_bytes + 1)
                 response_bytes = len(data)
             if len(data) > self.max_bytes:

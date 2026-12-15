@@ -29,6 +29,11 @@ TRANSPORT_FAILURES = frozenset({"timeout", "dns", "tls", "connection_closed", "c
 
 def operator_decision_failure(diagnostics):
     """True when a failed request returned no completion and a resend may help."""
+    embedded = diagnostics.get("stream_status")
+    if diagnostics["kind"] == "invalid_stream" and type(embedded) is int and 400 <= embedded < 500:
+        # An HTTP 200 envelope can carry an explicit client error. Apply the same
+        # stop rule as for a direct 4xx, without rewriting the actual HTTP status.
+        return False
     status = diagnostics.get("http_status")
     return diagnostics["kind"] in TRANSPORT_FAILURES or (
         diagnostics["kind"] == "http_status" and type(status) is int and 500 <= status <= 599)
@@ -858,20 +863,22 @@ class TaskRunner:
             return self._output_limit(number, transcript, result)
         if isinstance(result, ProviderError):
             error = result
+            diagnostics = error.diagnostics()
             with self.workflow._transaction():
                 self.workflow.db.execute("UPDATE runner_turns SET status='provider_error',error=?,ended=? WHERE task=? AND number=?",
                                          (str(error), self.workflow.clock(), self.task, number))
                 self.workflow._event(self.task, self.actor, "provider_request_failed",
-                    {"number": number, "mode": self.mode, "diagnostics": error.diagnostics()})
+                    {"number": number, "mode": self.mode, "diagnostics": diagnostics})
                 if self._session()["status"] != "calling":
                     return self.status()
-                if operator_decision_failure(error.diagnostics()):
+                if operator_decision_failure(diagnostics):
                     # Usage stays unknown (no response). The operator chooses resend or abort.
                     self.workflow.db.execute("UPDATE runner_sessions SET status='provider_uncertain' WHERE task=?",
                                              (self.task,))
                     self.workflow._event(self.task, self.actor, "provider_decision_required", {
-                        "number": number, "kind": error.diagnostics()["kind"],
-                        "http_status": error.diagnostics().get("http_status"), "automatic_retry": False,
+                        "number": number, "kind": diagnostics["kind"],
+                        **{k: diagnostics[k] for k in ("stream_reason", "stream_status") if k in diagnostics},
+                        "http_status": diagnostics.get("http_status"), "automatic_retry": False,
                         "tools_released": 0, "options": ["resend", "abort"]})
                     return self.status()
             return self._stop("Provider attempt failed; usage may be unknown; reconcile before retry")
