@@ -317,34 +317,16 @@ Coordinator review retained his commits and added the outer snapshot/accounting
 stop correction. These are evaluation-engineering contributions, not evidence
 of a learning gain or an official task pass.
 
-Minho Joh (aminoacid11) reproduced a status-command failure during D04 setup
-verification on a clean Ubuntu WSL 2 installation and traced it to ambiguous
-option parsing in Python 3.12. He fixed the parser, documented the Windows
-setup, and added a script that runs 16 setup checks. With Docker and Textual
-configured, all 621 tests passed.
-A separate live HKGAI check verified that a small program written by the model
-ran in Docker and produced the expected output.
+Minho Joh (aminoacid11) reproduced the D04 setup on a clean Ubuntu WSL 2
+installation, fixed a Python 3.12 console parsing issue, and added a script
+to check the documented setup. All 621 configured tests passed. A separate
+live check verified that a small program written by HKGAI ran in Docker and
+produced the expected result. [D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52)
 
-For I04, he added GitHub Actions jobs for Python 3.12, Python 3.14, and the
-terminal UI. Each core job passed 593 tests with 28 expected skips, and the
-separate UI job passed all nine tests. All three jobs passed again on `main`
-after the workflow was merged. Minho worked with Codex assistance, and
-Qingthefish reviewed both pull requests.
-
-| Work | Contribution recorded in the repository | Evidence |
-| --- | --- | --- |
-| D04 setup and CLI fix | Reproduced a status-command error on clean WSL, corrected argument parsing, clarified the supported filesystem setup, and added a repeatable setup check. | [`950c894`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/950c894f270f9fee2b028c8ff09bc70ba4840d02), [merged PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) |
-| D04 configured verification | Ran the full suite with Docker and Textual, exercised the live HKGAI file and execution pathways, and recorded both successful and failed attempts. | [`09313f5`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/09313f54e8737c127eba106babf4405b998de9b5), [reproduction evidence](../evaluation/evidence/d04-setup-reproduction.json) |
-| I04 GitHub Actions | Turned the setup checklist into automatic checks on Python 3.12 and 3.14 and added a separate Textual UI job with test summaries and logs. | [`4cfab17`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/4cfab17885b58fc5bf577811e5f6ba27915d06b2), [merged PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) |
-| I04 verification record | Documented the first successful Actions run with its test counts and skip breakdown. All three jobs also passed on `main` after merge. | [`a907093`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/a907093c2c9789e64b0c38da886071cec79d17a9), [first `main` run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368) |
-
-![Minho Joh's GitHub commit history showing the four D04 and I04 contributions](contributions/01-minho-main-history.jpg)
-
-*GitHub `main` history filtered to `aminoacid11` and captured on November 20.
-The screenshot shows Minho's two implementation commits and two verification
-commits on November 14, including the three successful checks on I04.*
-
-### Contribution history
+Minho also added the I04 GitHub Actions workflow for Python 3.12, Python 3.14,
+and the terminal UI. All three jobs passed on `main` after the merge.
+[I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) ·
+[Main CI run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368)
 
 On November 20, actual public GitHub main-branch commit-history pages were
 captured through the author filter. The unedited screenshots below retain
@@ -360,9 +342,10 @@ individual grades; the coordinator capture shows the first history page.
 | Minho / aminoacid11 | [Setup/CI history](contributions/01-minho-main-history.jpg) |
 | Jingran / jingran-jupiter | [Mid-test adapter history](contributions/03-jingran-main-history.jpg) |
 
-The unedited Minho capture appears with his contribution above. The other
-three captures appear below. All four were captured on November 20. Open an
-image for full resolution.
+The same unedited captures are included here for document review; their date
+is November 20, not this report's update date. Open an image for full resolution.
+
+![Minho / aminoacid11 — actual GitHub history captured November 20](contributions/01-minho-main-history.jpg)
 
 ![HelloWorld2333666 — actual GitHub history captured November 20](contributions/02-helloworld-main-history.jpg)
 
