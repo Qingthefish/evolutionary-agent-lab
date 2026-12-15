@@ -307,7 +307,7 @@ Detailed ownership, acceptance and dependencies remain in the Roadmap; this draf
 
 ## 8. Contributions and AI assistance
 
-Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Minho Joh (aminoacid11) reproduced setup on clean WSL, fixed CLI parsing, tested HKGAI and Docker, and added the GitHub Actions workflow. [D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) · [I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
+Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
 
 Jingran (jingran-jupiter) contributed the C06 instructor mid-test adapter, including input parsing, same-group preparation and automated checks. The coordinator adapted it to use a local course archive while keeping his authorship. [C06 source PR #54](https://github.com/Qingthefish/evolutionary-agent-lab/pull/54) · [Review evidence](team-roadmap.md#c06)
 
@@ -316,6 +316,67 @@ and [memory evidence/effect reader, PR #67](https://github.com/Qingthefish/evolu
 Coordinator review retained his commits and added the outer snapshot/accounting
 stop correction. These are evaluation-engineering contributions, not evidence
 of a learning gain or an official task pass.
+
+### Minho Joh (`aminoacid11`) — Reproducible setup and continuous integration
+
+Minho's two contributions addressed successive points of failure in the team's
+development process. D04 tested whether a contributor could start from a fresh
+environment, follow the setup guide and run the application. I04 connected that
+reproduction procedure to GitHub Actions so the team could detect regressions
+on pull requests and pushes to `main`. Minho contributed both changes with
+Codex assistance, and Qingthefish reviewed both before integration.
+[D04, PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) ·
+[I04, PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53)
+
+**D04 — Setup reproduction and CLI repair.** A fresh Ubuntu 24.04 WSL 2
+installation with Python 3.12.3 exposed a failure in the documented
+`status --task ID` command. The top-level argument parser interpreted `--task`
+as an ambiguous abbreviation for several global `--task-*` options. Six
+existing cases reproduced the issue as one failure and five errors. Disabling
+abbreviation on the top-level parser restored status lookups while retaining
+the explicit options. The contribution also explained the supported Windows
+setup in the README and sandbox guide, including keeping the checkout and
+runtime data on the WSL Linux filesystem. A regression test checks that an
+unsupported environment still refuses to initialize the file workspace. The
+new `scripts/check_setup.py` runs 16 checks covering the documented setup,
+console commands, offline examples and regression suite, and saves the tested
+source revision, command output and skip reasons. The WSL core run discovered
+621 tests, of which 593 passed and 28 were skipped (19 Docker and nine UI).
+Qingthefish independently reproduced that result on macOS with Python 3.12.12.
+[D04 review](team-roadmap.md#d04)
+
+**Execution and provider evidence.** Adding a digest-pinned Docker image and
+Textual to the WSL test configuration allowed the full engineering suite to
+run. All 621 tests passed, including 19 actual-container integration checks
+and nine UI checks. A separate live HKGAI file-tool check passed in three
+requests. In another four-request case, HKGAI wrote a small program with fixed
+inputs. The platform ran the exact source in Docker, and an independent check
+confirmed the expected output and container removal. A separate combined A05
+attempt stopped when the client's parser rejected the second reply. Its
+failure and unknown response usage remain in the record. The issued model ID
+ended in `e7`, while the observed responses identified `e10`; whether those
+IDs refer to equivalent models remains unconfirmed. The successful live cases
+establish that the configured system could perform the tested operations.
+Multi-agent reliability and official task performance require separate
+evaluation. [D04 reproduction evidence](../evaluation/evidence/d04-setup-reproduction.json)
+
+**I04 — Automated checks for subsequent changes.** The workflow runs the
+same 16-command reproduction in clean Python 3.12 and 3.14 environments.
+A separate job installs Textual and runs the UI tests, failing if no tests
+are discovered or a UI test is skipped. The workflow uses read-only repository
+permissions and stores test summaries and command logs for 14 days, including
+after a failed test run. At initial verification, each core job passed 593
+tests and reported 28 explicit skips (19 Docker tests and nine optional UI
+tests). The Textual job passed all nine UI checks. Docker coverage remained in
+the configured D04 run, and the GitHub workflow used zero live model calls.
+All three jobs passed on the pull request and on the first push to `main`
+after the workflow was merged. These checks give later contributors a way to
+see whether a change breaks a documented command or an existing test before
+the coordinator merges it. [Workflow file](../.github/workflows/checks.yml) ·
+[PR checks](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43592923676) ·
+[First `main` run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368)
+
+### Contribution history
 
 On November 20, actual public GitHub main-branch commit-history pages were
 captured through the author filter. The unedited screenshots below retain
