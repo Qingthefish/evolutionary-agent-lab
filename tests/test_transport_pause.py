@@ -148,6 +148,29 @@ class TransportPause(unittest.TestCase):
                 state = runner.run()
                 self.assertEqual((transport.calls, state["unknown_usage_attempts"]), (3, 1))
 
+    def test_stream_client_error_stops_while_server_error_waits_for_review(self):
+        for status, expected in [(402, 'stopped'), (503, 'provider_uncertain')]:
+            with self.subTest(status=status):
+                error = ProviderError('Stream error', kind='invalid_stream', phase='reading',
+                                      http_status=200, stream_reason='error_event', stream_status=status)
+                transport = Scripted(error)
+                task, runner = self.runner(transport)
+                self.assertEqual(runner.step()['runner_state'], expected)
+                self.assertEqual(transport.calls, 1)
+                failure, = self.events(task, 'provider_request_failed')
+                self.assertEqual(failure['diagnostics']['stream_status'], status)
+                self.assertEqual(failure['diagnostics']['http_status'], 200)
+                decisions = self.events(task, 'provider_decision_required')
+                if status == 402:
+                    self.assertFalse(decisions)
+                    with self.assertRaises(RunnerError):
+                        runner.resend_after_transport_failure('Attempt to replay')
+                else:
+                    self.assertEqual(decisions[0]['stream_reason'], 'error_event')
+                    self.assertEqual(decisions[0]['stream_status'], 503)
+                self.assertEqual(transport.calls, 1)
+                self.assertEqual(self.events(task, 'tool_reserved'), [])
+
     def test_other_provider_failures_still_fail_immediately(self):
         for diagnostics, expected in (({"kind": "http_status", "http_status": 503}, True),
                                       ({"kind": "http_status", "http_status": 429}, False),
