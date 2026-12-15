@@ -317,12 +317,11 @@ Coordinator review retained his commits and added the outer snapshot/accounting
 stop correction. These are evaluation-engineering contributions, not evidence
 of a learning gain or an official task pass.
 
-### Minho Joh (`aminoacid11`) — Reproducible setup and continuous integration
-
-For D04, Minho reproduced a status-command failure on a clean Ubuntu WSL 2
-installation and traced it to ambiguous option parsing in Python 3.12. He
-fixed the parser, documented the Windows setup, and added a script that runs
-16 setup checks. With Docker and Textual configured, all 621 tests passed.
+Minho Joh (aminoacid11) reproduced a status-command failure during D04 setup
+verification on a clean Ubuntu WSL 2 installation and traced it to ambiguous
+option parsing in Python 3.12. He fixed the parser, documented the Windows
+setup, and added a script that runs 16 setup checks. With Docker and Textual
+configured, all 621 tests passed.
 A separate live HKGAI check verified that a small program written by the model
 ran in Docker and produced the expected output.
 
