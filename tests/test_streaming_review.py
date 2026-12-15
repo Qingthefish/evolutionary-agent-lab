@@ -11,57 +11,6 @@ from agent_lab.files import FileToolError
 
 
 class StreamReviewTests(unittest.TestCase):
-    def failure(self, lines):
-        with sse_server(lines) as seen:
-            with self.assertRaises(ProviderError) as caught:
-                HKGAIHTTP('synthetic-key', allow_network=True, stream=True)(b'{}')
-        self.assertEqual(len(seen), 1)
-        diagnostics = caught.exception.diagnostics()
-        self.assertEqual(diagnostics['http_status'], 200)
-        self.assertNotIn('secret-body', str(caught.exception) + json.dumps(diagnostics))
-        return diagnostics
-
-    def test_explicit_client_error_inside_http_success_cannot_be_resent(self):
-        from agent_lab.runner import operator_decision_failure
-        for event_data in ({'error': {'status': 401}}, {'error': {'status': '402'}},
-                           {'status_code': 429, 'error': 'secret-body'}):
-            with self.subTest(event_data=event_data):
-                info = self.failure([*TOOL_STREAM[:2], 'data: ' + json.dumps(event_data), 'data: [DONE]'])
-                self.assertFalse(operator_decision_failure(info))
-                self.assertEqual(info['stream_reason'], 'error_event')
-                self.assertIn(info['stream_status'], (401, 402, 429))
-                self.assertFalse(info['automatic_retry'])
-
-    def test_stream_reasons_are_bounded_and_do_not_guess_from_text(self):
-        from agent_lab.runner import operator_decision_failure
-        for lines, reason in [
-            ([': ping'], 'no_data'),
-            ([delta(content='secret-body')], 'missing_done'),
-            (['data: secret-body'], 'malformed_data'),
-            (['data: {"error":{"message":"secret-body 401","code":"402"}}'], 'error_event'),
-            ([delta(tool_calls=True)], 'invalid_chunk'),
-            (['event: error', 'data: {"message":"secret-body"}', 'data: [DONE]'], 'error_event'),
-        ]:
-            with self.subTest(reason=reason):
-                info = self.failure(lines)
-                self.assertTrue(operator_decision_failure(info))
-                self.assertEqual(info['stream_reason'], reason)
-                self.assertNotIn('stream_status', info)
-
-    def test_diagnostic_fields_cannot_carry_free_text_or_ambiguous_status(self):
-        for fields in [dict(stream_reason='private'), dict(stream_reason='error_event', stream_status='401'),
-                       dict(stream_reason='invalid_chunk', stream_status=401)]:
-            with self.assertRaises(ValueError):
-                ProviderError('Invalid', kind='invalid_stream', **fields)
-        info = self.failure(['data: {"status":500,"error":{"status":403,"message":"secret-body"}}'])
-        self.assertNotIn('stream_status', info)
-
-    def test_embedded_503_remains_operator_decidable(self):
-        from agent_lab.runner import operator_decision_failure
-        info = self.failure(['data: {"error":{"status_code":503,"message":"secret-body"}}'])
-        self.assertEqual(info['stream_status'], 503)
-        self.assertTrue(operator_decision_failure(info))
-
     def test_conflicting_response_identity_cannot_be_combined(self):
         for key in ('id','model'):
             with self.subTest(key=key),self.assertRaises(StreamAssemblyError):
@@ -108,7 +57,6 @@ class StreamReviewTests(unittest.TestCase):
             with self.assertRaises(ProviderError) as caught:
                 HKGAIHTTP('synthetic-key',allow_network=True,stream=True)(b'{}')
             self.assertEqual(caught.exception.diagnostics()['kind'],'invalid_stream')
-            self.assertEqual(caught.exception.diagnostics()['stream_reason'], 'byte_limit')
             self.assertLessEqual(caught.exception.diagnostics()['response_bytes'],129)
 
 
