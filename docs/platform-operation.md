@@ -403,22 +403,3 @@ python scripts/package_release.py verify --bundle runs/source-candidate
 核对官方最终题、提交渠道和具体截止要求后再使用。旧包不会被覆盖，下一次请选择
 新的输出目录。若归档和清单一起被替换，校验值不能证明来源，因此还要从可信仓库
 核对 commit。
-
-### 并行子任务断流后的人工恢复
-
-停止控制进程后，沿用该组原配置运行 `preflight`。逐条读取 `needs` 里的完整任务 ID。
-对 `provider_uncertain`，`attempt` 是该任务的请求序号，`consecutive_resends` 是本轮连续失败中已经实际发起的重发次数。
-同一序号可能属于不同任务。不要用脚本循环次数计费或推断重发次数。
-
-若已获准重发且本次实验规定最多重发三次，可使用以下参数。每次操作后重新检查状态。
-
-    official_live ... reconcile --task <子任务ID> --action resend --after-attempt <序号> \
-        --max-resends 3 --confirm-stopped --reason "<检查结果与授权依据>"
-
-若决定放弃该子任务并允许父任务另派，确认该叶子任务的失败回复均未执行工具，再执行
-
-    official_live ... reconcile --task <子任务ID> --action retire-child --after-attempt <序号> \
-        --confirm-stopped --reason "<停止原因及允许另派的依据>"
-
-该操作会把子任务永久记为失败。原有用量未知记录、审批检查、接替上限及验收要求保留。
-两条命令均不调用模型，也不会自动另派。所有阻塞项处理后才可按原授权继续推进。

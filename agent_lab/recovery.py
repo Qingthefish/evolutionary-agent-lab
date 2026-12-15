@@ -13,21 +13,6 @@ class ReplacementLimitExceeded(WorkflowError):
     """No further child may be created; safe parent integration may still proceed."""
 
 
-def transport_only(workflow, task):
-    """Every uncompleted turn must have positive evidence that no tools were released."""
-    columns = {row["name"] for row in workflow.db.execute("PRAGMA table_info(runner_turns)")}
-    if not {"number", "response"} <= columns:
-        return False
-    rows = workflow.db.execute("""
-        SELECT status,number,response IS NULL AS missing FROM runner_turns
-        WHERE task=? AND status!='settled'""", (task,)).fetchall()
-    confirmed = {json.loads(row["detail"]).get("number") for row in workflow.db.execute("""
-        SELECT detail FROM events WHERE task=? AND kind='provider_decision_required'
-        AND json_extract(detail,'$.tools_released')=0""", (task,))}
-    return bool(rows) and all(row["status"] == "provider_error" and row["missing"]
-                              and row["number"] in confirmed for row in rows)
-
-
 def configure(workflow, root, maximum):
     if type(maximum) is not int or not 0 <= maximum <= 8:
         raise WorkflowError("Child replacement limit must be an integer from 0 to 8")
@@ -125,21 +110,13 @@ def availability(workflow, parent, failed, *, require_running=True):
         raise WorkflowError("Denied or unreleased actions prevent automatic child replacement")
     for table, predicate in (
         ('runner_sessions', "status IN ('calling','processing','stopping','provider_uncertain')"),
+        ('runner_turns', "status != 'settled'"),
         ('tool_calls', "status='reserved'"),
         ('sandbox_runs', "status NOT IN ('cleaned','reconciled')"),
         ('git_operations', "status IN ('started','unknown','uncertain')"),
     ):
         if workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name=?", (table,)).fetchone():
             if workflow.db.execute(f"SELECT 1 FROM {table} WHERE task IN ({marks}) AND {predicate}", ids).fetchone():
-                raise WorkflowError("Unknown execution effects require reconciliation before replacement")
-    if workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='runner_turns'").fetchone():
-        for row in workflow.db.execute(
-                f"SELECT DISTINCT task FROM runner_turns WHERE task IN ({marks}) AND status!='settled'", ids):
-            task = row["task"]
-            retired = workflow.db.execute("""
-                SELECT 1 FROM events WHERE task=? AND kind='official_reconciliation_recorded'
-                AND json_extract(detail,'$.action')='retire-child'""", (task,)).fetchone()
-            if not retired or not transport_only(workflow, task):
                 raise WorkflowError("Unknown execution effects require reconciliation before replacement")
     # Check effect/approval boundaries even when no replacement remains. The
     # scheduler may recover from quota exhaustion, never from unresolved effects.

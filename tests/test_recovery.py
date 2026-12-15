@@ -242,41 +242,6 @@ class RecoveryTests(unittest.TestCase):
         maximum=self.w.db.execute('SELECT maximum FROM retry_policies WHERE root=?',(self.root,)).fetchone()[0]
         self.assertEqual(maximum,0)
 
-    def test_transport_retirement_needs_evidence_and_allows_only_bounded_replacement(self):
-        from agent_lab.evaluation.official_live import reconcile
-        from test_transport_pause import Scripted, dropped
-        self.scripts['writer'] = Scripted(dropped(), dropped())
-        scheduler = self.scheduler(maximum=1)
-        self.w.start_task(self.root, 'coordinator')
-        child = self.w.create_task(self.chat, 'coordinator', 'writer', 'Write note', parent=self.root)
-        self.w.start_task(child, "writer")
-        scheduler.runner(child).step()
-        reconcile(scheduler, child, 'resend', 'One inspected resend', human='user')
-        scheduler.runner(child).step()
-
-        def retire(attempt):
-            return reconcile(scheduler, child, 'retire-child', 'Stop without replay', human='user',
-                             after_attempt=attempt)
-
-        with self.assertRaisesRegex(WorkflowError, 'after-attempt'):
-            retire(1)
-        self.w.db.execute("SAVEPOINT history")
-        self.w.db.execute("DELETE FROM events WHERE task=? AND kind='provider_decision_required' "
-                          "AND json_extract(detail,'$.number')=1", (child,))
-        with self.assertRaisesRegex(WorkflowError, 'no tools'):
-            retire(2)
-        self.w.db.execute("ROLLBACK TO history")
-        self.w.db.execute("RELEASE history")
-        self.assertEqual(retire(2)['task_state'], 'failed')
-        self.assertEqual(recovery.links(self.w), {})
-        self.assertEqual(self.scripts['writer'].calls, 2)
-        replacement = recovery.replace_failed(self.w, self.root, 'coordinator', child, 'New assignment')
-        self.assertIn('task_id', replacement)
-        with self.assertRaises(WorkflowError):
-            recovery.replace_failed(self.w, self.root, 'coordinator', child, 'Duplicate')
-        self.assertEqual(self.w.db.execute("SELECT count(*) FROM runner_turns WHERE task=? "
-                                          "AND status='provider_error'", (child,)).fetchone()[0], 2)
-
     def test_unknown_provider_usage_cannot_be_hidden_by_replacement(self):
         self.scheduler(); failed=self.failed()
         self.w.db.execute('CREATE TABLE runner_turns(task TEXT,status TEXT)')
