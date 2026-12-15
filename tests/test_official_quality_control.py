@@ -128,5 +128,42 @@ class OfficialQualityControl(unittest.TestCase):
         self.assertIn('delivery_guidance',bound)
         self.assertNotIn('delegation_input_check',bound)
 
+    def test_operator_can_close_a_root_paused_at_its_limit_and_post_task_two(self):
+        """Proposed 2026-12-13: a tree paused at its allowance could be extended but never ended, so Task 2 of the
+        same group could not be posted. close-unfinished ends the root failed with no model request."""
+        self.command('preflight')
+        self.assertEqual(self.command('run','--allow-model-requests')['needs'][0]['kind'],'execution_budget')
+        calls=self.http.call_count
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            session=OfficialScenarioSession.open(workflow,OfficialMidTestPlan(self.old))
+            with self.assertRaisesRegex(Exception,'Task 1 must finish'):
+                session.post(2,'chief_editor')
+        reason='Operator inspected the retained partial files and will not extend the allowance'
+        closed=self.command('reconcile','--task',self.root,'--action','close-unfinished','--reason',reason,'--confirm-stopped')
+        self.assertEqual((closed['task_state'],closed['action'],self.http.call_count),('failed','close-unfinished',calls))
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            root=workflow.task(self.root,'requester')
+            self.assertEqual(root['state'],'failed')
+            self.assertIn('unfinished at a limit boundary',json.loads(root['evidence'])['error'])
+            recorded=workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='official_reconciliation_recorded'",
+                                         (self.root,)).fetchone()
+            self.assertEqual(json.loads(recorded['detail'])['action'],'close-unfinished')
+            session=OfficialScenarioSession.open(workflow,OfficialMidTestPlan(self.old))
+            self.assertEqual(session.post(2,'chief_editor')['sequence'],2)
+
+    def test_close_unfinished_needs_the_root_and_a_limit_boundary(self):
+        self.command('preflight')
+        error=self.command('reconcile','--task',self.root,'--action','close-unfinished','--reason','Not at a limit',
+                           '--confirm-stopped',fails=True)
+        self.assertIn('paused at a budget or progress boundary',error)
+        self.command('run','--allow-model-requests')
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            chat=workflow.task(self.root,'requester')['chat']
+            child=workflow.create_task(chat,'chief_editor','reporter','Synthetic child',parent=self.root)
+        error=self.command('reconcile','--task',child,'--action','close-unfinished','--reason','Wrong target',
+                           '--confirm-stopped',fails=True)
+        self.assertIn('only to the root task',error)
+        self.assertEqual(self.http.call_count,2)
+
 
 if __name__=='__main__':unittest.main()

@@ -336,6 +336,15 @@ a terminal trial, or clear a stagnation pause. The official CLI also binds the
 inspected old/new plans in the same transaction. A progress pause instead
 requires an explicit revised approach through `resume-progress`.
 
+Stopping at such a boundary had no command (proposed 2026-12-13). A 2026-12-13 official newsroom trial used
+all 256 shared Task 1 requests; one child paused at the limit and the root waited on it, so Task 1 never
+became terminal and Task 2 of the same group could not be posted, leaving only an extension or a fresh group.
+`official_live reconcile --action close-unfinished --task <root> --confirm-stopped --reason ...` now ends the
+root as failed with its partial record and cancels its open descendants (the existing abort path), sends no
+model request, and records an `official_reconciliation_recorded` event. It is refused for a non-root task and
+unless some task in the tree is paused at a budget or progress boundary. It never marks success and does not
+change any allowance; Task 2 can then be posted with the retained Task 1 files.
+
 When pausing after a known tool-call response, retain exact committed results
 for that turn and explicit non-execution errors for unstarted calls. The next
 request must contain no orphaned tool calls. Reserved/unknown effects still

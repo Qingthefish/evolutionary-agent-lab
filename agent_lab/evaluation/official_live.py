@@ -393,7 +393,31 @@ RECONCILE = {"release-claim": {"ready", "paused", "awaiting_verification", "budg
              # attempt. This command itself sends nothing; the next advance does.
              # 2026-11-29: also after the controlling process stopped while awaiting the provider
              # ('calling'; no tool of that reply was released). Requires --confirm-stopped.
-             "resend": {"provider_uncertain", "calling"}}
+             "resend": {"provider_uncertain", "calling"},
+             # Proposed 2026-12-13: end a root paused at a limit as unfinished, without new requests. Root only;
+             # see close_unfinished_boundary.
+             "close-unfinished": {"ready", "paused", "awaiting_verification", "budget_paused", "progress_paused"}}
+
+LIMIT_PAUSES = frozenset({"budget_paused", "progress_paused"})
+
+
+def close_unfinished_boundary(scheduler, task_id):
+    """Why `close-unfinished` may not end this root now, or None (proposed 2026-12-13).
+
+    Quality runs pause at an allowance or stagnation boundary so the operator can inspect and either extend or
+    stop. Stopping had no command: in a 2026-12-13 newsroom trial the Task 1 tree used all 256 shared requests,
+    one child paused, the root waited on it, and Task 2 could not be posted because Task 1 never became terminal.
+    """
+    if task_id != scheduler.root:
+        return "close-unfinished applies only to the root task of this tree"
+    workflow = scheduler.workflow
+    tree = [task["id"] for task in descendants(workflow, scheduler.root)]
+    paused = workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='runner_sessions'").fetchone() and workflow.db.execute(
+        f"SELECT 1 FROM runner_sessions WHERE status IN ('budget_paused','progress_paused') "
+        f"AND task IN ({','.join('?' * len(tree))}) LIMIT 1", tree).fetchone()
+    if not paused:
+        return "close-unfinished needs a task in this tree paused at a budget or progress boundary"
+    return None
 
 
 def reconcile(scheduler, task_id, action, reason, *, human):
@@ -411,6 +435,10 @@ def reconcile(scheduler, task_id, action, reason, *, human):
     workflow = scheduler.workflow
     if task_id not in {task["id"] for task in descendants(workflow, scheduler.root)}:
         raise WorkflowError("Select a task from this task tree")
+    if action == "close-unfinished":
+        refusal = close_unfinished_boundary(scheduler, task_id)
+        if refusal:
+            raise WorkflowError(refusal)
     has_sessions = workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='runner_sessions'").fetchone()
     session = has_sessions and workflow.db.execute(
         "SELECT status FROM runner_sessions WHERE task=?", (task_id,)).fetchone()
@@ -424,6 +452,9 @@ def reconcile(scheduler, task_id, action, reason, *, human):
         scheduler.recover_controller()
     if action == "abort":
         scheduler.runner(task_id).abort("Operator reconciliation without replay: " + reason)
+    elif action == "close-unfinished":
+        # Ends the root failed with its partial record and cancels its open descendants; no model request.
+        scheduler.runner(task_id).abort("Operator closed this task tree as unfinished at a limit boundary: " + reason)
     elif action == "recover-tools":
         scheduler.runner(task_id).recover_tools()
     elif action == "resend":
