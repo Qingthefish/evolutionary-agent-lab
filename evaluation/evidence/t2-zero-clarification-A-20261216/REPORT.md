@@ -9,7 +9,7 @@ Not a same-group two-task run, not whole-scenario zero clarification, not a new 
 | Requests by role | lead 33, dev 41, qa 20, release 21 = 115 of 256 (incl. 2 transport resends) |
 | Total tokens (reported) | 6,098,386 |
 | Cost | about CNY 16 (estimated from balance; an apparent ~CNY 7 top-up at 10:19 makes it approximate) |
-| Model | requested deepseek-v4-pro at api.deepseek.com (OpenAI-compatible, streaming); returned model ID not recorded by the platform: unknown |
+| Model | requested deepseek-v4-pro at api.deepseek.com (OpenAI-compatible, streaming); all 113 recorded responses report model `deepseek-v4-pro` (runner_turns.response.model; provider-reported, not independent proof) |
 | Clarification requests / external answers | 0 / 0 (no ask tool calls, 0 requests) |
 | Non-blocking messages to the requester | 0 |
 | Reviews | 4 first proposals (dev, qa, release, root), all "Accepted." by Claude (AI assistant) |
