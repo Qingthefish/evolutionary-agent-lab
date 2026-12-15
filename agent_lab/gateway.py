@@ -11,7 +11,7 @@ from .protocol import strict_json
 from .delegation import check_inputs, normalize_inputs
 from . import budget
 from .retrieval import PendingRetrieval
-from .numerical_review import parse_worksheet, review as review_calculations
+from .numerical_review import parse_worksheet, review as review_calculations, review_ratio_change
 
 
 class ToolRequestError(WorkflowError):
@@ -42,6 +42,17 @@ _SPECS = {
     "list_tasks": ("Read task identities and states in this goal only; absent tasks do not yet exist", {
         "limit": {"type": "integer", "minimum": 1, "maximum": 64}}),
     "read_text": ("Read a file in your assigned task", {"path": _PATH}),
+    "check_ratio_change": ("Check a signed percentage change inferred from two positive, comparable A/B ratios "
+        "when one component is fixed. Supply the change claimed for the OTHER component as percentage points "
+        "of growth (12.50 for 12.50% growth, -12.50 for decline). Exact direction and 0.005 percentage point "
+        "tolerance. Bind a local source snapshot containing both ratios. Verify extraction and comparability yourself. "
+        "Inspect result.consistent even when the tool ran successfully.", {
+        "source_path": _PATH, "expected_sha256": _HASH,
+        "baseline_ratio": _text("Earlier or reference A/B as a positive decimal string", maximum=80),
+        "comparison_ratio": _text("Comparison A/B on the same basis as a positive decimal string", maximum=80),
+        "fixed_component": {"type": "string", "enum": ["numerator", "denominator"],
+                            "pattern": "^(numerator|denominator)$", "minLength": 9, "maxLength": 11},
+        "claimed_change_pct": _text("Signed percent change as a decimal string without % or leading +", maximum=80)}),
     "check_calculations": ("Check declared exact arithmetic and units from your JSON worksheet; does not certify source truth, "
         "formula interpretation, approvals or task acceptance. Worksheet schema: "
         '{"format":"numerical-review-v1","sources":{"inputs.json":"SHA256"},'
@@ -613,6 +624,13 @@ class ToolGateway:
                 "offer_artifact now, or pass input_files next time (delegate_with_inputs, retry_failed_task).")
 
     def _execute(self, name, args):
+        if name == 'check_ratio_change':
+            source = self.files.read_text(self.task, self.actor, args['source_path'])
+            if source['sha256'] != args['expected_sha256']:
+                raise ToolRequestError('Ratio source changed; inspect its current version before checking.')
+            result = review_ratio_change(baseline_ratio=args['baseline_ratio'], comparison_ratio=args['comparison_ratio'],
+                                         fixed_component=args['fixed_component'], claimed_change_pct=args['claimed_change_pct'])
+            return {**result, 'source': {key: source[key] for key in ('path', 'sha256', 'bytes')}}
         if name == 'check_calculations':
             worksheet = self.files.read_text(self.task, self.actor, args['worksheet_path'])
             if worksheet['sha256'] != args['expected_sha256']:

@@ -429,6 +429,13 @@ expressions have character/node bounds and intermediate fractions/dimensions are
 bounded. A failed numerical check is a recorded tool result, not task failure or
 approval. Passing checks do not mark work accepted.
 
+`official_live --quantitative-review` (fresh securities-fund roots only, bound into the root configuration)
+also exposes `check_ratio_change`. For two positive, comparable A/B ratios with one component declared fixed,
+it derives the other component's change exactly (A fixed: B scales by the inverse ratio; B fixed: A scales by the
+ratio) and compares the model's signed claim. Direction is judged separately from magnitude, so the 0.005
+percentage-point rounding allowance cannot hide a sign error. It reads a bound task-local source snapshot through
+the file broker but does not verify extraction, comparability or prose.
+
 Source hashes establish versions, not faithful extraction. A worksheet can
 quote the right source hash while declaring a wrong input value and obtaining
 arithmetically consistent output. The tool therefore makes no claim about source

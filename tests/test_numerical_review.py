@@ -13,7 +13,7 @@ from unittest.mock import patch
 from agent_lab.core import Workflow, WorkflowError
 from agent_lab.files import FileTools
 from agent_lab.gateway import ToolGateway, ToolRequestError
-from agent_lab.numerical_review import (parse_worksheet, review, units, NumericalReviewError,
+from agent_lab.numerical_review import (parse_worksheet, review, review_ratio_change, units, NumericalReviewError,
                                         MAX_WORKSHEET_BYTES)
 from agent_lab.runtime import (LiveConfig, live_members, live_roles, add_live_arguments,
                                live_config_from_args)
@@ -137,6 +137,38 @@ class ExactArithmeticTests(unittest.TestCase):
                 units(unit)
 
 
+class RatioChangeTests(unittest.TestCase):
+    def check(self, initial, final, claim, fixed='numerator'):
+        return review_ratio_change(baseline_ratio=initial, comparison_ratio=final,
+                                   fixed_component=fixed, claimed_change_pct=claim)
+
+    def test_inverse_direction_and_magnitude_are_separate(self):
+        # A/B falls from 12 to 8. With A fixed, B increases by half.
+        wrong = self.check('12', '8', '-33.33')
+        self.assertFalse(wrong['consistent'])
+        self.assertFalse(wrong['direction_matches'])
+        self.assertEqual(wrong['implied_change_pct']['numerator'], '50')
+        magnitude = self.check('12', '8', '33.33')
+        self.assertTrue(magnitude['direction_matches'])
+        self.assertFalse(magnitude['consistent'])
+        self.assertTrue(self.check('12', '8', '50')['consistent'])
+        self.assertTrue(self.check('8', '12', '-33.33')['consistent'])
+        self.assertTrue(self.check('12', '8', '-33.33', 'denominator')['consistent'])
+
+    def test_rounding_cannot_mask_direction(self):
+        self.assertTrue(self.check('10', '10', '0')['consistent'])
+        self.assertFalse(self.check('10', '10', '-0.001')['consistent'])
+        self.assertFalse(self.check('10', '10.0001', '0.001')['consistent'])
+        self.assertTrue(self.check('10', '5', '99.995')['consistent'])
+        self.assertFalse(self.check('10', '5', '99.9949')['consistent'])
+
+    def test_invalid_domains(self):
+        for values in [('0','1','0'), ('1','0','0'), ('-1','2','3'), ('1','NaN','1'),
+                       ('1','2','25%'), ('1','2','3','neither'), ('1'*81,'2','3')]:
+            with self.subTest(values=values), self.assertRaises(NumericalReviewError):
+                self.check(*values)
+
+
 class ProvenanceGatewayTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -170,6 +202,32 @@ class ProvenanceGatewayTests(unittest.TestCase):
     def call(self, ident='check-1', **changes):
         return {'id': ident, 'type': 'function', 'function': {'name': 'check_calculations', 'arguments': json.dumps({
             'worksheet_path': 'worksheet.json', 'expected_sha256': self.sheet['sha256'], **changes})}}
+
+    def test_ratio_review_requires_capability_and_exact_private_source(self):
+        gateway = self.make_gateway(('check_ratio_change',))
+        content = self.files.create_text(self.task, 'analyst', 'ratios.md', 'First 12, second 8')
+        args = dict(source_path='ratios.md', expected_sha256=content['sha256'], baseline_ratio='12',
+                    comparison_ratio='8', fixed_component='numerator', claimed_change_pct='-33.33')
+
+        def call(identifier, **changes):
+            return {'id': identifier, 'type': 'function', 'function': {
+                'name': 'check_ratio_change', 'arguments': json.dumps({**args, **changes})}}
+
+        with self.assertRaises(ToolRequestError):
+            self.gateway.validate_batch([call('disabled')])
+        result = json.loads(gateway.dispatch(call('wrong'))['content'])
+        self.assertTrue(result['ok'])
+        self.assertFalse(result['result']['consistent'])
+        self.assertEqual(result['result']['source']['sha256'], content['sha256'])
+        self.assertTrue(json.loads(gateway.dispatch(call('fixed', claimed_change_pct='50'))['content'])
+                        ['result']['consistent'])
+        self.assertEqual(self.workflow.task(self.task, 'analyst')['state'], 'running')
+        self.files.update_text(self.task, 'analyst', 'ratios.md', 'changed', expected_sha256=content['sha256'])
+        self.assertFalse(json.loads(gateway.dispatch(call('stale'))['content'])['ok'])
+        other = self.files.create_text(self.peer, 'peer', 'private.md', 'secret peer data')
+        denied = gateway.dispatch(call('foreign', source_path='private.md', expected_sha256=other['sha256']))
+        self.assertFalse(json.loads(denied['content'])['ok'])
+        self.assertNotIn('secret peer data', denied['content'])
 
     def test_receipts_and_arithmetic_result_persist_without_task_or_human_acceptance(self):
         result = json.loads(self.gateway.dispatch(self.call())['content'])

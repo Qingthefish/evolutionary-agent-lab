@@ -183,3 +183,32 @@ def review(data):
             'arithmetic_and_units_passed': all(r['arithmetic_and_units_passed'] for r in results),
             'scope': 'Checks declared arithmetic and unit dimensions only. Does not verify source truth, correct extraction, '
                      'formula interpretation, suitability, human approval or task acceptance.'}
+
+
+def review_ratio_change(*, baseline_ratio, comparison_ratio, fixed_component, claimed_change_pct):
+    """Derive change in the other component independently of a submitted formula.
+
+    For ratios A/B with both components positive, holding A fixed makes B
+    proportional to the reciprocal. A fixed B makes A proportional to the ratio.
+    Keep the sign check independent of the rounding allowance.
+    """
+    base, comparison = number(baseline_ratio), number(comparison_ratio)
+    claimed = number(claimed_change_pct)
+    _require(base > 0 and comparison > 0, 'Both ratios must be positive and comparable.')
+    _require(fixed_component in ('numerator', 'denominator'), 'Specify numerator or denominator as fixed.')
+    inverse = fixed_component == 'numerator'
+    factor = base / comparison if inverse else comparison / base
+    change = (factor - 1) * 100
+    direction_matches = (claimed > 0) == (change > 0) and (claimed < 0) == (change < 0)
+    error = abs(change - claimed)
+    return {
+        'protocol': 'ratio-change-v1',
+        'fixed_component': fixed_component,
+        'checked_component': 'denominator' if inverse else 'numerator',
+        'implied_change_pct': _value(change),
+        'direction_matches': direction_matches,
+        'absolute_error_percentage_points': _value(error),
+        'consistent': direction_matches and error <= Fraction(1, 200),
+        'scope': 'Assumes positive components, comparable ratios and the declared constant. '
+                 'Does not verify source extraction, assumptions, prose or task acceptance.',
+    }

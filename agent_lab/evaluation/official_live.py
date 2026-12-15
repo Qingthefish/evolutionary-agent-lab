@@ -192,6 +192,18 @@ def make_scheduler(session, root, files, live, services, *, show_execution_budge
     second = session._root(2)
     allow_html = session.scenario["id"] == "securities-fund" and second is not None and second["root"] == root
     constraints = list(policy.constraints)
+    available_tools = policy.tools
+    if getattr(live, 'enable_numerical_review', False):
+        if session.scenario["id"] != "securities-fund":
+            raise WorkflowError("--quantitative-review is scoped to securities-fund")
+        available_tools = (*policy.tools[:-1], "check_calculations", "check_ratio_change", policy.tools[-1])
+        constraints.append(
+            "Before submitting material quantitative conclusions, verify source dates, units and comparable bases. "
+            "Use check_calculations for derived figures. For changes inferred from ratios with one component fixed, "
+            "use check_ratio_change on the source values and your signed claim. Reconcile direction and magnitude "
+            "with the actual prose and tables. If assumptions cannot be established, qualify or omit the inference. "
+            "A successful tool call alone does not establish a correct claim or grant approval.")
+
     if allow_html:
         constraints[constraints.index(_FORMAT)] = "This instructor task requests HTML slides; deliver them as HTML task files."
     constraints.append(ACTION_GUIDANCE.strip())
@@ -204,7 +216,7 @@ def make_scheduler(session, root, files, live, services, *, show_execution_budge
            if getattr(live, 'execution_profile', 'legacy') == 'quality' else "")
     )
     def role_tools(agent):
-        tools = tools_for_role(session.scenario["id"], agent, policy.tools,
+        tools = tools_for_role(session.scenario["id"], agent, available_tools,
                                execution_profile=getattr(live, 'execution_profile', 'legacy'))
         return with_completion_tools(tools) if finish_policy is not None else tools
 
@@ -442,6 +454,9 @@ def main(argv=None):
         command.add_argument('--stream-responses', action='store_true',
                              help='Opt-in: receive replies as server-sent events so long generations are not cut off '
                                   'by the provider gateway; select consistently for every command of a run')
+        command.add_argument("--quantitative-review", action="store_true",
+                             help="Fresh securities-fund roots only: enable source-bound arithmetic and ratio checks. "
+                                  "Repeat this option on every scheduler command for the root.")
         command.add_argument("--show-execution-budget", action="store_true",
                              help="Expose current local limits without fixing a workflow; select consistently for a fresh run")
         command.add_argument("--finish-protocol", action="store_true",
@@ -513,6 +528,8 @@ def main(argv=None):
                                       output_token_ceiling=args.output_token_ceiling,
                                       execution_profile=args.execution_profile, socket_timeout=args.socket_timeout,
                                       stream_responses=args.stream_responses)
+                if args.quantitative_review:
+                    live = replace(live, enable_numerical_review=True)
                 with ExitStack() as stack:
                     files = FileTools(workflow, Path(args.state_dir) / "files")
                     stack.callback(files.close)
@@ -535,6 +552,7 @@ def main(argv=None):
                         result = scheduler.status() | {"model_calls": 0, "needs": _review_boundaries(scheduler),
                                                        "roles": list(scheduler.roles),
                                                        "tool_policy": policy.identifier, "tools": list(policy.tools),
+                                                       "quantitative_review": args.quantitative_review,
                                                        "role_tools": {actor: list(role.tools) for actor, role in scheduler.roles.items()},
                                                        "show_execution_budget": args.show_execution_budget,
                                                        "finish_policy": asdict(finish_policy) if finish_policy else None,

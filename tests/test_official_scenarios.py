@@ -256,6 +256,32 @@ class OfflinePreflight(unittest.TestCase):
         listener.bind(str(path))
         return ["--docker-host", "unix://" + str(path), "--image", IMAGE]
 
+    def test_quantitative_review_is_explicit_and_bound_to_the_fund_root(self):
+        common = self.prepare('securities-fund')
+        args = [*common, 'preflight', *self.docker_options()]
+        report = self.run_cli(official_live, [*args, '--quantitative-review'])
+        self.assertTrue(report['quantitative_review'])
+        self.assertEqual(report['model_calls'], 0)
+        for tools in report['role_tools'].values():
+            self.assertIn('check_calculations', tools)
+            self.assertIn('check_ratio_change', tools)
+        self.run_cli(official_live, args, fails=True)
+        reopened = self.run_cli(official_live, [*args, '--quantitative-review'])
+        self.assertEqual(report['configuration_sha256'], reopened['configuration_sha256'])
+        news = self.prepare('newsroom')
+        self.assertIn('securities-fund', self.run_cli(
+            official_live, [*news, 'preflight', '--quantitative-review'], fails=True))
+
+    def test_quantitative_review_cannot_be_added_to_a_bound_root(self):
+        common = self.prepare('securities-fund')
+        args = [*common, 'preflight', *self.docker_options()]
+        plain = self.run_cli(official_live, args)
+        self.assertFalse(plain['quantitative_review'])
+        for tools in plain['role_tools'].values():
+            self.assertNotIn('check_ratio_change', tools)
+        self.run_cli(official_live, [*args, '--quantitative-review'], fails=True)
+        self.assertEqual(plain['configuration_sha256'], self.run_cli(official_live, args)['configuration_sha256'])
+
     def test_every_scenario_preflights_offline_in_a_fresh_state(self):
         for scenario, policy in POLICIES.items():
             with self.subTest(scenario=scenario):
