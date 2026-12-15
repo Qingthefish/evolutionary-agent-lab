@@ -324,9 +324,22 @@ development process. D04 tested whether a contributor could start from a fresh
 environment, follow the setup guide and run the application. I04 connected that
 reproduction procedure to GitHub Actions so the team could detect regressions
 on pull requests and pushes to `main`. Minho contributed both changes with
-Codex assistance, and Qingthefish reviewed both before integration.
-[D04, PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) ·
-[I04, PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53)
+Codex assistance, and Qingthefish reviewed both before they merged. The four
+commits in the captured history show the implementation and verification work
+for each contribution.
+
+| Work | Contribution recorded in the repository | Evidence |
+| --- | --- | --- |
+| D04 setup and CLI fix | Reproduced a status-command error on clean WSL, corrected argument parsing, clarified the supported filesystem setup, and added a repeatable setup check. | [`950c894`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/950c894f270f9fee2b028c8ff09bc70ba4840d02), [merged PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) |
+| D04 configured verification | Ran the full suite with Docker and Textual, exercised the live HKGAI file and execution pathways, and recorded both successful and failed attempts. | [`09313f5`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/09313f54e8737c127eba106babf4405b998de9b5), [reproduction evidence](../evaluation/evidence/d04-setup-reproduction.json) |
+| I04 GitHub Actions | Turned the setup checklist into automatic checks on Python 3.12 and 3.14 and added a separate Textual UI job with test summaries and logs. | [`4cfab17`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/4cfab17885b58fc5bf577811e5f6ba27915d06b2), [merged PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) |
+| I04 verification record | Documented the first successful Actions run with its test counts and skip breakdown. All three jobs also passed on `main` after merge. | [`a907093`](https://github.com/Qingthefish/evolutionary-agent-lab/commit/a907093c2c9789e64b0c38da886071cec79d17a9), [first `main` run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368) |
+
+![Minho Joh's GitHub commit history showing the four D04 and I04 contributions](contributions/01-minho-main-history.jpg)
+
+*GitHub `main` history filtered to `aminoacid11` and captured on November 20.
+The screenshot shows Minho's two implementation commits and two verification
+commits on November 14, including the three successful checks on I04.*
 
 **D04 — Setup reproduction and CLI repair.** A fresh Ubuntu 24.04 WSL 2
 installation with Python 3.12.3 exposed a failure in the documented
@@ -392,10 +405,9 @@ individual grades; the coordinator capture shows the first history page.
 | Minho / aminoacid11 | [Setup/CI history](contributions/01-minho-main-history.jpg) |
 | Jingran / jingran-jupiter | [Mid-test adapter history](contributions/03-jingran-main-history.jpg) |
 
-The same unedited captures are included here for document review; their date
-is November 20, not this report's update date. Open an image for full resolution.
-
-![Minho / aminoacid11 — actual GitHub history captured November 20](contributions/01-minho-main-history.jpg)
+The unedited Minho capture appears with his contribution above. The other
+three captures appear below. All four were captured on November 20. Open an
+image for full resolution.
 
 ![HelloWorld2333666 — actual GitHub history captured November 20](contributions/02-helloworld-main-history.jpg)
 
