@@ -141,6 +141,16 @@ For a repeatable core setup check, use the same clean venv:
 python scripts/check_setup.py --output runs/d04-clean-setup
 ```
 
+To inspect a saved setup report, including a run interrupted before the full suite finished:
+
+```bash
+python scripts/check_setup.py --inspect-report runs/d04-clean-setup/summary.json
+```
+
+The inspection returns the reported setup command outcomes and the separate engineering-test
+counts. It exits with `0` for a completed pass, `1` for a completed failure and `2` for an
+incomplete or inconsistent report. The result includes the SHA-256 of the saved report.
+
 The [setup reproduction script](scripts/check_setup.py) checks the six existing offline demos, console create/status/reopen behavior, evaluation cases, static plan inspection, refusal of unauthorized execution and the full engineering suite. It saves the source revision/diff identity, environment, command results and stdout/stderr logs in a new output directory; choose a new path for every attempt. It does not install dependencies or select live-model, web or Docker execution. Docker opt-in variables are removed for these child commands. Optional UI/container skips are counted separately, and `clean_core_environment` indicates whether the interpreter is in a venv without Textual. These results are setup evidence, not live capability or benchmark scores. Use `--repo` to check a separate source checkout with the same interpreter.
 
 **Independent setup reproduction (2026-11-14):** a fresh Ubuntu 24.04 WSL 2 distribution, a non-root Linux user and Python 3.12.3 venv reproduced a console bug on original main `48709e5`: `status --task` was parsed as an ambiguous abbreviation of global `--task-*` flags, producing five errors and one failure in the 620-test suite. The console now requires exact top-level option names. After this fix and the unsupported-platform regression check, all 16 setup command checks passed; 621 tests were discovered, with 593 passing and 28 explicit skips (19 actual-container, nine optional UI). No third-party Python package or course credential was needed. This core-only record is preserved separately from the configured reproduction below.
