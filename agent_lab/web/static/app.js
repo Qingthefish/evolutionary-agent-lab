@@ -101,8 +101,11 @@ async function api(path,data) {
     options.body=JSON.stringify(data);
   }
   const r=await fetch(path,options);
-  const d=await r.json();
-  if(!r.ok) throw Error(d.error||'Unable to complete this action.');
+  let d;
+  try { d=await r.json(); }
+  catch { throw Error(`The local service returned an unreadable response (HTTP ${r.status}). Reopen Agent Lab and try again.`); }
+  if(!r.ok) throw Error(d?.error||`Unable to complete this action (HTTP ${r.status}).`);
+  if(!d||typeof d!=='object'||Array.isArray(d)) throw Error('The local service returned an invalid record.');
   return d;
 }
 function identity() {return {id:current,...(scenario?{case:scenario}:{})};}
