@@ -14,7 +14,7 @@
 <label id="goal-label">原始任务<textarea id="goal" rows="7" placeholder="说明目标、交付文件和限制；保留原题内容"></textarea></label>
 <label>题目文件 / 文本附件<input id="uploads" type="file" multiple accept=".md,.txt,.zip"></label>
 <p id="upload-help" class="muted">普通附件限 UTF-8 MD/TXT，每份不超过 1 MiB。创建时不会调用模型。</p>
-<button class="primary" type="submit">保存任务，进入工作台</button></form></section>
+<button id="save-intake" class="primary" type="submit">保存任务，进入工作台</button></form></section>
 <section id="workspace" hidden><div class="heading"><div><p class="eyebrow">当前现场</p><h1 id="scene-title"></h1></div><button id="refresh">刷新</button></div>
 <p id="operator-note" class="muted"></p><div id="cases"></div><div id="job" role="status" aria-live="polite"></div><div id="attention" role="status" aria-live="polite"></div>
 <div id="guidance" class="card guidance" role="status" aria-live="polite" hidden><strong id="guidance-title"></strong><p id="guidance-text"></p></div>

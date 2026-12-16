@@ -244,15 +244,21 @@ function renderFeed(){
     $('feed').append(card);
   }
 }
-$('intake-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
-  const files=[];for(const file of $('uploads').files){
+$('intake-form').onsubmit=e=>{e.preventDefault();
+  const submit=$('save-intake');
+  if(submit.disabled)return;
+  submit.disabled=true;
+  const mode=$('mode').value, goal=$('goal').value, uploads=[...$('uploads').files];
+  guard(async()=>{
+  const files=[];for(const file of uploads){
     if(file.size>1048576)throw Error('单份文件不能超过 1 MiB');
     const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
     files.push({name:file.name,base64:btoa(binary)});
   }
-  const result=await api('/api/create',{mode:$('mode').value,goal:$('goal').value,files});
+  const result=await api('/api/create',{mode,goal,files});
   await list();await openScene(result.id);
-});};
+  }).finally(()=>{submit.disabled=false;});
+};
 $('mode').onchange=()=>{$('goal-label').hidden=$('mode').value!=='text';$('upload-help').textContent=$('mode').value==='role_files'?
   '同时选择 README.md、01_role_initialization.md、02_task.md，或它们的 ZIP。原文与角色保持不变。':($('mode').value==='mid_test'?
   '仅接受已支持的原中期 ZIP；三个场景分别保留原角色与连续两题规则。':'附件限 UTF-8 MD/TXT。创建不调用模型。');};
