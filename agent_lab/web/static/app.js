@@ -72,6 +72,7 @@ let readOnly=false, writing=false, polling=false, version=0, stepKey='', submitt
 let replyDraft=null, preferredChat=null;
 let fileKey='', exportKey='', taskKey='', feedKey='', choicesKey='';
 const previews=new Map();
+let savedSessions=[];
 
 function el(tag,text,cls) {
   const x=document.createElement(tag);
@@ -136,7 +137,7 @@ function doc(text){
 function page(id) {
   for(const section of ['start','saved','intake','workspace']) $(section).hidden=section!==id;
   $('home').hidden=id==='start'||id==='intake'||readOnly;
-  $('history').hidden=id==='saved'||!$('sessions').querySelector('button');
+  $('history').hidden=id==='saved'||!savedSessions.length;
 }
 function reset() {
   version++; current=scenario=view=selected=submitted=null;
@@ -169,19 +170,25 @@ function choose(format) {
   if(mode==='text') $('goal').focus();
 }
 function sessionName(s) {return s.mode==='mid_test'?'Mid-test':s.title;}
-async function list() {
-  const data=await api('/api/sessions');
-  readOnly=data.read_only===true;
-  $('inspection').hidden=!readOnly;
+function renderSessions() {
+  const term=$('scene-filter').value.trim().toLowerCase();
+  const filtered=savedSessions.filter(s=>sessionName(s).toLowerCase().includes(term));
   $('sessions').replaceChildren();
-  for(const s of data.sessions.sort((a,b)=>b.created-a.created)) {
+  for(const s of filtered) {
     const item=button('',()=>openScene(s.id),'session');
     item.append(el('strong',sessionName(s)),el('small',formats[s.mode][0]+' · '+
       new Date(s.created*1000).toLocaleString('en-GB')));
     $('sessions').append(item);
   }
-  if(!data.sessions.length) $('sessions').append(el('p','No sessions saved here yet.'));
-  return data.sessions;
+  if(!filtered.length) $('sessions').append(el('p',term?'No saved sessions match this title.':'No sessions saved here yet.'));
+}
+async function list() {
+  const data=await api('/api/sessions');
+  readOnly=data.read_only===true;
+  $('inspection').hidden=!readOnly;
+  savedSessions=data.sessions.sort((a,b)=>b.created-a.created);
+  renderSessions();
+  return savedSessions;
 }
 async function openScene(id,which=null) {
   reset(); current=id; scenario=which;
@@ -592,6 +599,7 @@ async function action(payload) {
 for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>choose(b.dataset.mode);
 for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
 $('home').onclick=$('back').onclick=()=>{reset();page('start');};
+$('scene-filter').oninput=renderSessions;
 $('history').onclick=()=>guard(async()=>{reset();await list();page('saved');});
 $('refresh').onclick=()=>guard(refresh);
 $('chat-select').onchange=renderFeed;
