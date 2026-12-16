@@ -18,7 +18,7 @@
 <section id="workspace" hidden><div class="heading"><div><p class="eyebrow">当前现场</p><h1 id="scene-title"></h1></div><button id="refresh">刷新</button></div>
 <p id="operator-note" class="muted"></p><div id="cases"></div><div id="job" role="status" aria-live="polite"></div><div id="attention" role="status" aria-live="polite"></div>
 <div id="guidance" class="card guidance" role="status" aria-live="polite" hidden><strong id="guidance-title"></strong><p id="guidance-text"></p></div>
-<nav id="tabs"><button data-tab="work" class="active">任务与结果</button><button data-tab="chat">对话</button><button data-tab="records">过程记录</button></nav>
+<nav id="tabs" aria-label="工作台视图"><button type="button" data-tab="work" class="active" aria-controls="work" aria-pressed="true">任务与结果</button><button type="button" data-tab="chat" aria-controls="chat" aria-pressed="false">对话</button><button type="button" data-tab="records" aria-controls="records" aria-pressed="false">过程记录</button></nav>
 <div id="work"><div class="toolbar"><button id="advance" class="primary">开始 / 继续运行</button><button id="export">导出结果与过程</button><button id="next" hidden>发布同组第二题</button></div>
 <div id="requests"></div><div class="split"><div><h2>任务树</h2><div id="tasks"></div></div><div><h2>提交与文件</h2><div id="detail"></div></div></div></div>
 <div id="chat" hidden><label>对话<select id="chat-select"></select></label><div id="feed"></div><form id="message-form"><label>给当前对话发送消息<textarea id="message" rows="3" maxlength="4096"></textarea></label><button type="submit">发送消息</button><span class="muted">发消息不会新建或启动任务。</span></form>

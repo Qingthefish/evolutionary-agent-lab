@@ -272,6 +272,10 @@ $('chat-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'chat',k
 $('task-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'task',chat:$('chat-select').value,assignee:$('assignee').value,goal:$('new-goal').value}));};
 $('download').onclick=()=>{location.assign('/result/'+exported);};
 for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>{for(const id of ['work','chat','records'])$(id).hidden=id!==b.dataset.tab;
-  for(const x of $('tabs').querySelectorAll('button'))x.classList.toggle('active',x===b);};
+  for(const x of $('tabs').querySelectorAll('button')){
+    x.classList.toggle('active',x===b);
+    x.setAttribute('aria-pressed',String(x===b));
+  }
+};
 guard(async()=>{await list();const last=sessionStorage.getItem('agent-lab-scene');if(last)await openScene(last);});
 setInterval(()=>{if(!current||polling||$('decision').open)return;polling=true;guard(refresh).finally(()=>polling=false);},2500);
