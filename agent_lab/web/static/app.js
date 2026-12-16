@@ -152,7 +152,7 @@ function reset() {
   $('chat-select').replaceChildren();
   $('intake-form').reset();
   $('raw').open=false;
-  $('record-json').textContent='';
+  $('record-json').textContent=$('copy-record-status').textContent='';
   tab('work');
 }
 function choose(format) {
@@ -596,6 +596,15 @@ $('history').onclick=()=>guard(async()=>{reset();await list();page('saved');});
 $('refresh').onclick=()=>guard(refresh);
 $('chat-select').onchange=renderFeed;
 $('raw').ontoggle=()=>{if($('raw').open) renderEvents();};
+$('copy-record').onclick=()=>guard(async()=>{
+  const status=$('copy-record-status');
+  status.textContent='';
+  const record=$('record-json').textContent;
+  if(!record) throw Error('Open a saved activity record before copying.');
+  if(!navigator.clipboard?.writeText) throw Error('Copy is unavailable here. Select the activity text to copy it manually.');
+  await navigator.clipboard.writeText(record);
+  status.textContent='Activity record copied.';
+});
 $('export').onclick=()=>guard(()=>action({action:'export'}));
 $('intake-form').onsubmit=e=>{e.preventDefault();guard(()=>exclusive(create));};
 guard(async()=>{

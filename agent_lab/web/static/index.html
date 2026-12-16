@@ -110,7 +110,12 @@
         </section>
         <section id="records" class="panel" hidden>
           <h2>Latest events</h2><div id="events"></div>
-          <details id="raw"><summary>Full activity record</summary><pre id="record-json"></pre></details>
+          <details id="raw">
+            <summary>Full activity record</summary>
+            <button type="button" id="copy-record">Copy activity record</button>
+            <p id="copy-record-status" role="status"></p>
+            <pre id="record-json"></pre>
+          </details>
         </section>
       </article>
     </div>
