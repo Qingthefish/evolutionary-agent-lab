@@ -197,13 +197,14 @@ async function openScene(id,which=null) {
   try {await refresh();} catch(e) {reset(); page('saved'); throw e;}
 }
 async function create() {
+  const intakeMode=mode;
   const files=[];
   const inputs=[...$('uploads').files];
-  const goal=mode==='text'?$('goal').value:'';
+  const goal=intakeMode==='text'?$('goal').value:'';
   if(!goal.trim()&&!inputs.length) throw Error('Enter a goal or choose a task file.');
   if(new TextEncoder().encode(goal).length>65536) throw Error('Keep the goal within 64 KiB. Use attachments for longer material.');
   if(inputs.length>16) throw Error('Select at most 16 files.');
-  if(mode==='role_files' && !(inputs.length===1 && /\.zip$/i.test(inputs[0].name)) &&
+  if(intakeMode==='role_files' && !(inputs.length===1 && /\.zip$/i.test(inputs[0].name)) &&
       inputs.map(x=>x.name).sort().join('|')!=='01_role_initialization.md|02_task.md|README.md')
     throw Error(formats.role_files[2]);
   for(const file of inputs) {
@@ -213,7 +214,7 @@ async function create() {
     for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
     files.push({name:file.name,base64:btoa(binary)});
   }
-  const result=await api('/api/create',{mode,goal,files});
+  const result=await api('/api/create',{mode:intakeMode,goal,files});
   await list(); await openScene(result.id);
 }
 
