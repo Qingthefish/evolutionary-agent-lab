@@ -5,7 +5,7 @@
 <body><header><div class="brand"><img src="/icons/agent.svg" alt="">Agent Lab <span>本地协作平台</span></div><span class="local">仅限本机 · HKGAI / DeepSeek</span></header>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="inspection-note" class="mode-note" role="status" hidden>当前仅查看与导出：不会调用模型，也不能新建、运行、回答或授权。保存的任务和文件仍可检查、导出。需要处理新题时，请从配置好的运行入口重新打开。</div>
-<main><aside><button id="new-session" class="primary">＋ 新建任务</button><h3>保存的现场</h3><div id="sessions"></div>
+<main><aside><button id="new-session" class="primary">＋ 新建任务</button><h3>保存的现场</h3><label>筛选现场<input id="scene-filter" type="search" placeholder="输入题目标题"></label><div id="sessions"></div>
 <p class="muted">关闭网页后记录保留。未完成任务会如实保存，不会自动通过或重发。</p></aside>
 <article>
 <section id="inspection-empty" hidden><h1>查看保存的任务</h1><p>从左侧选择一个现场，查看文件和过程，再导出结果。</p><p class="muted">如果还没有保存的现场，请先按项目 README 配好本机课程模型，再重新打开运行入口。</p></section>
