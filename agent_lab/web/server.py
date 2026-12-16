@@ -1,5 +1,6 @@
 """Loopback-only HTTP interface for one trusted local operator, not remote hosting."""
 import argparse
+import errno
 import fcntl
 import json
 from pathlib import Path
@@ -15,6 +16,10 @@ ASSETS=Path(__file__).parent/'static'
 MAX_BODY=24*1024*1024
 
 
+class SceneServerRunning(BlockingIOError):
+    """The scene lock belongs to another server process."""
+
+
 class LocalServer(ThreadingHTTPServer):
     daemon_threads=True
     def __init__(self, address, service):
@@ -22,7 +27,10 @@ class LocalServer(ThreadingHTTPServer):
         self.service=service;self.csrf=secrets.token_hex(32);self.access=secrets.token_hex(32)
         self.operator_lock=(service.root/'.server.lock').open('a')
         try:
-            fcntl.flock(self.operator_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            try:
+                fcntl.flock(self.operator_lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            except BlockingIOError as error:
+                raise SceneServerRunning('The scene already has a server') from error
             super().__init__(address, Handler)
         except BaseException:
             self.operator_lock.close()
@@ -134,15 +142,20 @@ def main(argv=None):
     p.add_argument('--operator-note',default='')
     p.add_argument('--open-browser',action='store_true',help='Open the local page after starting')
     a=p.parse_args(argv)
+    if not 0 <= a.port <= 65535:
+        p.error('--port must be between 0 and 65535')
     from scripts.classroom import settings
     config=None
     if not a.inspect_only:
         try:config=settings(a.settings or a.root/'settings.json')
         except (OSError,ValueError,TypeError,KeyError):
             print('本机模型设置未配置或无法读取；本次仅查看与导出，已停用运行和任务决定。',flush=True)
-    service=BrowserService(a.root,config,attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
+    try:
+        service=BrowserService(a.root,config,attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
+    except OSError:
+        p.exit(1,'无法打开现场目录，请检查 --root 指向的路径和目录权限。\n')
     try:server=LocalServer(('127.0.0.1',a.port),service)
-    except BlockingIOError:
+    except SceneServerRunning:
         try:
             saved=json.loads((service.root/'.browser-access.json').read_text())
             entry=saved['url']
@@ -155,18 +168,26 @@ def main(argv=None):
             webbrowser.open(entry)
             return
         p.exit(1,'该现场的网页服务已在运行，请使用原入口。\n')
-    except OSError:
-        p.exit(1,'本机端口不可用，请关闭旧服务或选择另一个 --port。\n')
-    access_file=service.root/'.browser-access.json'
+    except OSError as error:
+        if error.errno == errno.EADDRINUSE:
+            p.exit(1,'本机端口已被占用，请关闭占用端口的服务或选择另一个 --port。\n')
+        if error.errno in (errno.EACCES,errno.EPERM):
+            p.exit(1,'系统拒绝打开现场锁或绑定本机端口，请检查目录权限和本机运行限制。\n')
+        p.exit(1,f'无法启动本机网页服务（errno {error.errno}）。\n')
     from scripts.classroom import write
-    write(access_file,{'url':server.origin+'/#key='+server.access,'read_only':service.read_only})
-    print('Agent Lab · '+server.origin,flush=True)
-    print(('仅查看与导出；不会调用模型或修改任务决定。' if service.read_only else '运行模式；创建任务不调用模型。')+
-          '仅限本机。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
-    if a.open_browser:
-        import webbrowser
-        webbrowser.open(server.origin+'/#key='+server.access)
-    try:server.serve_forever()
+    try:
+        entry=server.origin+'/#key='+server.access
+        try:
+            write(service.root/'.browser-access.json',{'url':entry,'read_only':service.read_only})
+        except OSError:
+            p.exit(1,'无法保存本机网页入口，请检查现场目录的写入权限。\n')
+        print('Agent Lab · '+server.origin,flush=True)
+        print(('仅查看与导出；不会调用模型或修改任务决定。' if service.read_only else '运行模式；创建任务不调用模型。')+
+              '仅限本机。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
+        if a.open_browser:
+            import webbrowser
+            webbrowser.open(entry)
+        server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()
 
