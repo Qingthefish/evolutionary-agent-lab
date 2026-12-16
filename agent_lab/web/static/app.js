@@ -5,6 +5,7 @@ let access=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorag
 if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.replaceState(null,'',location.pathname);}
 let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
 let polling = false;
+let refreshSequence = 0;
 let readOnly = false;
 const previews=new Map();
 const labels = {pending:'待开始',running:'进行中',waiting_input:'等你回答',waiting_approval:'等你决定',
@@ -89,7 +90,10 @@ function nextStep(state){
 }
 async function refresh(){
   if(!current)return;
-  view=await api('/api/view?'+query());
+  const request=++refreshSequence, scene=current, selectedCase=scenario;
+  const snapshot=await api('/api/view?'+query());
+  if(request!==refreshSequence||scene!==current||selectedCase!==scenario)return;
+  view=snapshot;
   readOnly=view.read_only===true;
   $('scene-title').textContent=view.meta.title;
   $('operator-note').textContent=view.meta.operator_note||'真实问答、检查和授权由当前使用者作出；关闭页面不会改变保存状态。';
