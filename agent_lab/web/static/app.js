@@ -6,6 +6,7 @@ if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.repl
 let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
 let polling = false;
 let readOnly = false;
+let savedSceneIds=new Set();
 const previews=new Map();
 const labels = {pending:'待开始',running:'进行中',waiting_input:'等你回答',waiting_approval:'等你决定',
   succeeded:'已完成',failed:'失败',cancelled:'已取消',not_posted:'尚未发布',
@@ -48,12 +49,17 @@ function doc(text){
 }
 async function list(){
   const data=await api('/api/sessions');readOnly=data.read_only===true;
+  savedSceneIds=new Set(data.sessions.map(scene=>scene.id));
   $('inspection-note').hidden=!readOnly;$('new-session').disabled=readOnly;
   if(readOnly){$('intake').hidden=true;$('inspection-empty').hidden=!!current;}
   $('sessions').replaceChildren();
   for(const s of data.sessions)$('sessions').append(button(s.title,()=>openScene(s.id),'session'));
 }
 async function openScene(id){
+  if(!savedSceneIds.has(id)){
+    sessionStorage.removeItem('agent-lab-scene');
+    return;
+  }
   current=id;scenario=null;selected=null;exported=null;sessionStorage.setItem('agent-lab-scene',id);
   $('intake').hidden=true;$('inspection-empty').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
 }
