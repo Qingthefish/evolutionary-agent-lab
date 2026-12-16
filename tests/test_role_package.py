@@ -2,7 +2,6 @@
 from dataclasses import replace
 from pathlib import Path
 import json
-import socket
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,6 +16,7 @@ from agent_lab.role_package import load_role_package
 from agent_lab.runtime import LiveConfig, live_members, live_roles
 from agent_lab.tui.controller import ControlCenter
 from scripts import classroom as c
+from tests.docker_cli_fixture import offline_docker
 
 
 IDS = ('lead_editor', 'numbers_checker', 'writer', 'copy_editor')
@@ -37,10 +37,9 @@ class RolePackageTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        sock=socket.socket(socket.AF_UNIX);sock.bind(str(self.base/'docker.sock'));self.addCleanup(sock.close)
+        docker = self.enterContext(offline_docker(self.base))
         self.config = {'model':'synthetic-no-provider', 'key_env':'ROLE_PACKAGE_TEST_KEY',
-                       'credential_file':'absent', 'docker_host':'unix://'+str(self.base/'docker.sock'),
-                       'python_image':'python@sha256:'+'a'*64}
+                       'credential_file':'absent', **docker}
         env = patch.dict('os.environ', {'ROLE_PACKAGE_TEST_KEY':'synthetic-key'})
         env.start();self.addCleanup(env.stop)
         local = patch.object(c, 'LOCAL', self.base/'local');local.start();self.addCleanup(local.stop)

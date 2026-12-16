@@ -10,7 +10,6 @@ Scripted transports only; no model capability is claimed.
 import hashlib
 import json
 from pathlib import Path
-import socket
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -23,6 +22,7 @@ from agent_lab.evaluation import official_live
 from agent_lab.files import FileToolError, FileTools
 from agent_lab.gateway import FIX_TOOLS, ToolGateway, ToolRequestError
 from agent_lab.hkgai import HKGAIHTTP
+from tests.docker_cli_fixture import offline_docker
 from agent_lab.runner import FILE_WRITERS, output_limit_instruction
 from agent_lab.runtime import LiveConfig, live_members, live_roles
 from agent_lab.tui.controller import ControlCenter, ControllerError
@@ -130,11 +130,9 @@ class ClassroomStreamingAndResendTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base = Path(self.tmp.name)
-        self.sock = socket.socket(socket.AF_UNIX)
-        self.sock.bind(str(self.base / "docker.sock"))
-        self.addCleanup(self.sock.close)
-        self.config = {"model": "test-no-real-provider", "key_env": "CLASSROOM_TEST_KEY", "credential_file": "not-used",
-                       "docker_host": "unix://" + str(self.base / "docker.sock"), "python_image": "python@sha256:" + "a" * 64}
+        docker = self.enterContext(offline_docker(self.base))
+        self.config = {"model": "test-no-real-provider", "key_env": "CLASSROOM_TEST_KEY",
+                       "credential_file": "not-used", **docker}
         for p in (patch.dict("os.environ", {"CLASSROOM_TEST_KEY": "synthetic-test-key"}),
                   patch.object(c, "LOCAL", self.base / "local")):
             p.start(); self.addCleanup(p.stop)
