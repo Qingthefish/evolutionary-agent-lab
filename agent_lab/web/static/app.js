@@ -264,6 +264,14 @@ $('export').onclick=()=>guard(()=>action({action:'export'}));
 $('next').onclick=()=>guard(()=>action({action:'next'}));
 $('decision-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
   const p={...pendingDecision,text:$('decision-text').value};$('decision').close();await action(p);});};
+$('copy-record').onclick=()=>guard(async()=>{
+  $('copy-record-status').textContent='';
+  const record=$('record-json').textContent;
+  if(!record)throw Error('当前没有可复制的记录。');
+  if(!navigator.clipboard?.writeText)throw Error('浏览器无法使用剪贴板，请手动选择记录文本。');
+  await navigator.clipboard.writeText(record);
+  $('copy-record-status').textContent='已复制当前显示的记录。';
+});
 $('decision-cancel').onclick=()=>$('decision').close();
 $('chat-select').onchange=()=>{renderChat();renderFeed();};
 $('message-form').onsubmit=e=>{e.preventDefault();guard(async()=>{await action({action:'message',chat:$('chat-select').value,text:$('message').value});$('message').value='';});};
