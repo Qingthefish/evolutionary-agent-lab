@@ -363,9 +363,10 @@ def official_decision(config,d,sequence,root,request,action):
         if services:services.close()
         files.close();w.close()
 
-def export_text(config,directory):
+def export_text(config,directory,*,output=None):
     from agent_lab.tui.export import export_session
-    return export_session(directory/'state',directory/('export-'+stamp()),human='operator')
+    destination=output if output is not None else directory/('export-'+stamp())
+    return export_session(directory/'state',destination,human='operator')
 
 def api_reachable(config,*,timeout=10):
     """Reach the course HKGAI service without a model request (proposed 2026-11-29).
@@ -477,7 +478,9 @@ def main(argv=None):
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
     p.add_argument('--package',type=Path)
+    p.add_argument('--output',type=Path,help='New result directory for an ordinary or role-file export')
     a=p.parse_args(argv)
+    if a.output is not None and a.action!='export':p.error('--output 仅用于 export')
     previous_local=LOCAL
     if a.session_root:LOCAL=a.session_root.expanduser().resolve()
     try:return dispatch(a,p)
@@ -487,7 +490,8 @@ def dispatch(a,p):
     if a.action=='export':
         if not a.directory:p.error('需要 --directory，避免打开错误现场')
         if read(a.directory/'session.json')['kind']!='roles':
-            print(export_text(None,a.directory));return
+            print(export_text(None,a.directory,output=a.output));return
+        if a.output is not None:p.error('原六题现场请用专用 official_export 命令指定 --output')
     config=settings(a.settings or LOCAL/'settings.json')
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
