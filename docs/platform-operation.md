@@ -151,6 +151,23 @@ python scripts/classroom.py --settings runs/local-platform/settings.json export 
 
 纯导出也可在设置文件缺失时执行，保留相同 `export --directory` 参数即可。
 
+### 核对网页下载的结果 ZIP
+
+从项目根目录运行，命令会直接读取 ZIP 与其中的清单：
+
+```bash
+python scripts/audit_result_zip.py /path/to/agent-lab-result.zip
+```
+
+普通题和三文件角色题按 `files.json` 核对产物，检查复制内容是否与登记 SHA-256 相符，
+并对照 `summary.json` 的复制和省略数。原六题专用导出还按 `manifest.json` 核对
+记录文件和场景标识。核对通过时输出 `verified: true`，同时保留 `unavailable` 与
+`recorded_deletions` 两个计数。交付前仍需按总览核对待回答的问题、待审阅状态和产物内容。
+
+命令使用 0 次模型请求，退出码 `0` 表示检查通过，`1` 表示记录不一致或无法读取。
+归档检查不解压文件。单份 JSON 控制记录上限为 64 MiB。遇到错误时保留原 ZIP，先核对
+是否下载了正确的现场，再用平台重新导出。
+
 ## 按老师要求试用与留档
 
 当前收尾材料可从[报告的全流程证据入口](final-report.md#31-submission-closeout-and-full-process-evidence-10-december)
