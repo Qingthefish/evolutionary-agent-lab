@@ -145,7 +145,10 @@ function renderDetail(){
     const item=el('div',undefined,'card');item.append(el('strong',f.path),el('p',f.error||('SHA-256 '+(f.current?.sha256||'无当前版本')),'muted'));
     const previewKey=current+':'+d.task.id+':'+f.path+':'+f.current?.sha256;
     if(f.current&&f.matches_receipt&&!f.error)item.append(button('打开文件',async()=>{
+      const scene=current, selectedCase=scenario;
       const result=await api('/api/file?'+query({task:d.task.id,path:f.path}));
+      if(scene!==current||selectedCase!==scenario||selected!==d.task.id)return;
+      if(result.sha256!==f.current.sha256)throw Error('文件版本已改变，请刷新后打开新版本。');
       previews.set(previewKey,result.content);renderDetail();
     },'file'));
     if(previews.has(previewKey)){
