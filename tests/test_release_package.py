@@ -3,6 +3,7 @@ import io
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 import zipfile
@@ -36,6 +37,57 @@ class SourceCandidateTests(unittest.TestCase):
         build(self.repo, 'HEAD', path)
         return path
 
+    def update_checksums(self, candidate):
+        checksums = ''.join(f'{digest((candidate/name).read_bytes())}  {name}\n'
+                            for name in ['README-FIRST.txt', 'manifest.json', 'source.zip'])
+        (candidate/'SHA256SUMS.txt').write_text(checksums)
+
+    def test_trusted_revision_checks_candidate_against_committed_files(self):
+        candidate = self.bundle()
+        revision = self.git('rev-parse', 'HEAD')
+        (self.repo/'README.md').write_text('A dirty checkout edit\n')
+        before = {path.name: path.read_bytes() for path in candidate.iterdir()}
+        result = verify(candidate, repo=self.repo, revision=revision)
+        self.assertTrue(result['verified_against_git'])
+        self.assertTrue(result['archive_bytes_match'])
+        self.assertEqual(result['tree'], self.git('rev-parse', 'HEAD^{tree}'))
+        self.assertEqual(result['files'], 1)
+        self.assertEqual(result['model_generation_calls'], 0)
+        self.assertEqual(before, {path.name: path.read_bytes() for path in candidate.iterdir()})
+        self.assertEqual((self.repo/'README.md').read_text(), 'A dirty checkout edit\n')
+
+    def test_internally_valid_older_candidate_is_rejected_for_new_revision(self):
+        older = self.bundle()
+        (self.repo/'README.md').write_text('A later committed revision\n')
+        self.commit()
+        self.assertTrue(verify(older)['verified'])
+        with self.assertRaisesRegex(ValueError, 'expected Git revision'):
+            verify(older, repo=self.repo, revision='HEAD')
+
+    def test_zip_metadata_difference_does_not_hide_file_level_match(self):
+        candidate = self.bundle()
+        archive = candidate/'source.zip'
+        with zipfile.ZipFile(archive, 'a') as packaged:
+            packaged.comment = b'Added by the receiving ZIP tool'
+        manifest_path = candidate/'manifest.json'
+        manifest = json.loads(manifest_path.read_text())
+        manifest['archive_sha256'] = digest(archive.read_bytes())
+        manifest_path.write_text(json.dumps(manifest))
+        self.update_checksums(candidate)
+        result = verify(candidate, repo=self.repo, revision='HEAD')
+        self.assertTrue(result['verified_against_git'])
+        self.assertFalse(result['archive_bytes_match'])
+
+    def test_cli_verify_can_select_an_explicit_trusted_checkout(self):
+        candidate = self.bundle()
+        command = [sys.executable, str(Path(__file__).resolve().parents[1]/'scripts/package_release.py'),
+                   'verify', '--bundle', str(candidate), '--repo', str(self.repo)]
+        with self.assertRaises(subprocess.CalledProcessError) as missing:
+            subprocess.run(command, capture_output=True, text=True, check=True)
+        self.assertIn('expected revision', missing.exception.stderr)
+        result = subprocess.run([*command, '--revision', 'HEAD'], capture_output=True, text=True, check=True)
+        self.assertTrue(json.loads(result.stdout)['verified_against_git'])
+
     def test_committed_snapshot_is_reproducible_and_excludes_dirty_or_untracked_material(self):
         (self.repo/'README.md').write_text('Uncommitted personal speech\n')
         (self.repo/'local.env').write_text('LOCAL_ONLY=not-a-real-secret\n')
@@ -63,8 +115,7 @@ class SourceCandidateTests(unittest.TestCase):
         manifest = json.loads((b/'manifest.json').read_text())
         manifest['files'][0]['sha256'] = '0'*64
         (b/'manifest.json').write_text(json.dumps(manifest))
-        checksums = ''.join(f'{digest((b/name).read_bytes())}  {name}\n' for name in sorted(['source.zip','README-FIRST.txt','manifest.json']))
-        (b/'SHA256SUMS.txt').write_text(checksums)
+        self.update_checksums(b)
         with self.assertRaisesRegex(ValueError, 'manifest'):
             verify(b)
 
