@@ -17,7 +17,13 @@ async function guard(fn){try{$('notice').textContent='';await fn();}catch(e){sho
 async function api(path,data) {
   const options={headers:{'X-Agent-Lab':token,'Authorization':'Bearer '+access},cache:'no-store'};
   if(data!==undefined){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(data);}
-  const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||'操作未完成');return d;
+  const response=await fetch(path,options);
+  let payload;
+  try{payload=await response.json();}
+  catch{throw Error(`本机服务返回了无法读取的响应（HTTP ${response.status}）。请重新打开平台入口。`);}
+  if(!response.ok)throw Error(payload?.error||`操作未完成（HTTP ${response.status}）`);
+  if(!payload||typeof payload!=='object')throw Error('本机服务返回了无效的记录。');
+  return payload;
 }
 function query(extra={}) {return new URLSearchParams({id:current,...(scenario?{case:scenario}:{}),...extra}).toString();}
 function prose(tag,text){
