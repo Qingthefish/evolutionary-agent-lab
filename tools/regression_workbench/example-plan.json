@@ -1,0 +1,47 @@
+{
+  "schema": "agent-lab-regression-plan-v1",
+  "name": "离线委派交付验收",
+  "evidence_classes": ["synthetic_offline_fixture"],
+  "tasks": {
+    "root": {
+      "title": "Deliver the requested note.txt",
+      "root": true
+    }
+  },
+  "checks": [
+    {
+      "id": "root-complete",
+      "label": "主任务已保存为成功",
+      "kind": "state",
+      "task": "root",
+      "options": {"one_of": ["succeeded"]}
+    },
+    {
+      "id": "all-children-complete",
+      "label": "两个子任务都成功",
+      "kind": "metric",
+      "options": {"field": "subtasks.succeeded", "min": 2}
+    },
+    {
+      "id": "no-open-requests",
+      "label": "无待处理请求",
+      "kind": "metric",
+      "options": {"field": "pending", "max": 0}
+    },
+    {
+      "id": "note-receipt-and-content",
+      "label": "交付文本通过回执验证并包含 Hello",
+      "kind": "text",
+      "task": "root",
+      "path": "note.txt",
+      "options": {"contains": ["Hello"], "line_count": {"min": 1, "max": 1}}
+    },
+    {
+      "id": "final-time",
+      "label": "主任务有最终用时记录",
+      "kind": "duration",
+      "task": "root",
+      "options": {"field": "elapsed_seconds", "min": 0}
+    }
+  ]
+}
