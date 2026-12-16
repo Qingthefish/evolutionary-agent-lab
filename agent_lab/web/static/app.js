@@ -621,6 +621,7 @@ guard(async()=>{
   let last;
   try {last=JSON.parse(sessionStorage.getItem('agent-lab-scene'));} catch { /* Old tab. */ }
   if(sessions.some(s=>s.id===last?.id)) await openScene(last.id,last.case);
+  else sessionStorage.removeItem('agent-lab-scene');
 });
 setInterval(()=>{
   if(!current||polling||writing) return;
