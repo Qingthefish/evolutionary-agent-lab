@@ -80,7 +80,7 @@ PY
 
 ## 从解压副本跑一次干净检查
 
-上一节比较通过后再解压。静态比较用的是可信 checkout，下面的检查用的是收到的包。新建独立的 Python 3.12 或更新版本的虚拟环境，以便区分源码问题和已有开发环境的依赖。
+上一节比较通过后再解压。静态比较用的是可信 checkout，下面的检查用的是收到的包。新建独立的 Python 3.12 或更新版本的虚拟环境，以便区分源码问题和已有开发环境的依赖。先用 `command -v docker` 确认终端能找到 Docker CLI。部分离线集成测试用到 CLI 和测试自带的临时 socket。`check_setup.py` 会移除真实容器的测试配置，复现这组离线检查时可以保持 Docker 引擎关闭。
 
 ```bash
 python3 --version
@@ -120,6 +120,7 @@ PY
 | --- | --- |
 | 解压副本缺少 `.git`，`source` 未读到 HEAD | 用上一节核对过的提交、Git tree 和 `source.zip` SHA-256 绑定 `summary.json`。报告正常保留解压环境的实际 `source` 字段。 |
 | 可选 Textual 或真实容器检查被跳过 | 在交接中记录实际跳过数及原因。若本轮审阅目标包含这些功能，按 [README](../README.md#supported-environment-and-clean-setup) 和 [沙箱说明](sandbox.md) 单独配置复测，保留两次记录。 |
+| `Docker CLI is unavailable; no host-code fallback` | 检查 `command -v docker`。若已装 CLI，把它所在的 `bin` 加到本次终端的 `PATH`，然后换一个记录目录重跑。保留第一次失败日志。 |
 | 一条命令失败或被阻塞 | 在 `cases` 找对应命令和日志。记录退出状态、错误原文及运行环境。修正环境后用新的 `--output` 目录重跑。 |
 | 本机回环或临时 Unix socket 被禁止 | 把环境限制和堵住的测试一起记录。迁到有相应能力的主机后保留重跑结果。 |
 | `verify` 拒绝候选包或清单比较有差异 | 留存原文件和错误输出，核对四个文件是否来自同一次打包，然后请打包者从约定提交重新生成。 |
