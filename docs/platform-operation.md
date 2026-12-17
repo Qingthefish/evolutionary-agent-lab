@@ -15,7 +15,25 @@ Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平�
 不要求保留旧演示环境，也不需要安装 Open WebUI 或 Textual。
 网页地址是 http://127.0.0.1:8766，现场保存在独立的 runs/web-local/，原课堂现场不变。
 
-有可用的本机设置时，入口沿用其凭证引用，进入运行模式。没有旧演示设置时，
+[12 月 17 日课程公告](https://canvas.ust.hk/courses/73253/announcements/663770)更新了 HKGAI 地址。网页入口只读
+`runs/web-local/settings.json`，不会从旧演示目录复制凭证。已有新版配置的电脑可以直接双击。
+新电脑请先在项目根目录用 Python 3.12+ 准备设置。下面的复制命令保留已有设置。
+检查 `docker_host` 对应本机的 Unix socket，运行代码题前按 [Docker 说明](sandbox.md) 准备固定镜像。
+用同一终端隐藏输入课程新密钥并启动网页。结束后关闭终端即可。
+
+```bash
+mkdir -p runs/web-local
+cp -n config/platform-settings.example.json runs/web-local/settings.json
+read -s HKGAI_FINAL_API_KEY
+export HKGAI_FINAL_API_KEY
+python3 -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json --open-browser
+```
+
+上面的输入仅对当前终端生效。双击入口需要本机预先配置的私有凭证文件。
+填写示例引用的 `runs/hkgai-final.env` 时，用单独一行 `HKGAI_FINAL_API_KEY=你的新密钥`，
+仅允许本人读写，勿分享或随源码提交。旧现场与旧配置请单独保存。
+
+没有可读取的设置时，
 先打开明确标注的 **仅查看与导出**：可看保存的文件、对话及过程，并导出记录；
 不能新建、运行、回答、授权、释放、验收或重发。后端同样拒绝这些操作。
 要处理新题，再按下文配置 Python、课程凭证和本机容器；把
@@ -57,6 +75,12 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 新建独立任务。若任务显示“服务中断待检查”，先检查旧请求，再明确申请一次新的
 计数请求。查看、导出和重启网页都不会自行重发。
 
+课程质量模式下，HTTP 400 或结束标记无效且携带工具调用的回复会暂停，本轮不会执行工具。
+先导出并检查，确有必要时选中中断任务，点“检查中断后申请重发”并填写原因。
+随后点“开始 / 继续运行”才会发起新请求。不要用循环重发或额外请求预热。
+中期原题遇到额度或进度暂停，若决定放弃该题，在根任务点“结束本题并记为未完成”。
+操作会记录失败并取消该题尚未结束的子任务，无法撤销。第二题仍需手动发布。
+
 “导出结果与过程”生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
 关闭或刷新网页后从左侧现场列表恢复。网页仅供当前电脑的一个可信使用者操作，
 不提供远程登录或多人权限；不要做公网转发。入口会传递仅在本机有效的访问钥匙，
@@ -82,15 +106,15 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 2. 按 [sandbox.md](sandbox.md) 配好本机 Docker 和固定镜像。把上面本地配置中的
    `docker_host` 改成这台机器的实际 Unix socket；示例中的路径适用于常见 Linux
    配置，macOS/Colima 的路径不同。保留镜像 digest，不改成浮动 `latest`。
-   示例型号是 12 月 2 日课程服务实际公布并完成实测的 `e10`；已有现场应沿用原配置，
+   示例型号是最新公告指定的 `t2_hkgai-v3_fp8_1m_e7`。旧现场请单独保存，
    不要直接改其绑定的型号或角色。新的设置另开新现场。
 
 3. 在本机终端隐藏输入自己的课程密钥，再启动平台。输入不会显示在终端，也不需要
    把密钥放进项目文件或聊天。此方式优先读取环境变量，示例 `credential_file` 可以不存在。
 
    ```bash
-   read -s COURSE_HKGAI_API_KEY
-   export COURSE_HKGAI_API_KEY
+   read -s HKGAI_FINAL_API_KEY
+   export HKGAI_FINAL_API_KEY
    python scripts/classroom.py --session-root runs/local-platform --settings runs/local-platform/settings.json menu
    ```
 
@@ -200,8 +224,9 @@ HKGAI 认证失败期间，已有现场仍可查看、导出，离线工程检�
 
 源码归档排除本机运行数据、虚拟环境和凭证。原题包的 `source/` 与运行导出要一起
 保留在私有证据位置；对外分享前检查材料范围。最终贡献说明由各成员确认，
-四张历史截图不能替他们证明工时或承诺个人成绩。当前未确认截止时刻和最终上传入口，
-以老师后续材料为准；已确认的日期是 12 月 19 日。
+四张历史截图不能替他们证明工时或承诺个人成绩。[12 月 17 日通知](https://canvas.ust.hk/courses/73253/announcements/663768)将截止时间延至北京时间 2026 年 12 月 20 日 23:59。
+通过 Canvas 交 `GroupName-StudentName-StudentID-finalproj.zip`。超限时上传 OneDrive，
+为助教开放访问和下载权限，然后在 Canvas 提交含共享链接的文档。
 
 ## 第一次亲自试用
 
@@ -233,7 +258,7 @@ python scripts/classroom.py --session-root runs/my-trial --settings runs/my-tria
 ```
 
 先按本页准备步骤为这个目录创建设置。省略 `--settings` 时，会读取这个试用目录中的
-`settings.json`；不加 `--session-root` 则保持原来的默认目录。
+`settings.json`；不加 `--session-root` 时默认使用 `runs/local-platform`，没有设置则读取网页配置。
 Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼容旧演示环境。
 它接受同样的设置/目录参数，不会自动安装依赖或替你开始任务。
 
@@ -250,7 +275,7 @@ Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼
 普通实时 CLI 可明确加 `--delivery-guidance`。
 
 **六题专用入口**（`agent_lab.evaluation.official_live`）从 2026-12-14 起，**新建的根任务默认开启**这项提示。
-已经绑定的根任务恢复运行时，沿用它创建时的设置，所以旧现场照常恢复。要严格复刻旧设置时，从第一条命令开始就加
+已经绑定的根任务恢复运行时，沿用它创建时的设置，前提是服务地址、型号和其他绑定仍然匹配。要严格复刻旧设置时，从第一条命令开始就加
 `--no-delivery-guidance`。已绑定的根任务改变这项设置会被拒绝。
 
 加入原因有两次：

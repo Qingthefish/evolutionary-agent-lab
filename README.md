@@ -15,6 +15,23 @@ For an independent check of a handoff package, see the
 [source candidate review guide](docs/source-candidate-review.md).
 Final instructor testing and submission remain open.
 
+## Local acceptance on December 17
+
+On the configured Mac, open [打开网页平台.command](打开网页平台.command).
+On a clean computer, start with the [browser setup](docs/platform-operation.md#本地网页入口).
+Import an ordinary goal, a classroom role package or the original six-task ZIP.
+Inspect the saved task before starting. Respond to questions, review the actual
+files, then export the result and check `SUMMARY.md`.
+
+The [course endpoint update](https://canvas.ust.hk/courses/73253/announcements/663770) uses HKGAI
+`t2_hkgai-v3_fp8_1m_e7` with a new credential. The integrated build completed
+a nine-request live handoff after an earlier incomplete trial. See the
+[scope and evidence](docs/final-report.md#36-course-service-and-handoff-check-17-december).
+The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768) sets **December 20, 2026,
+23:59 Beijing time** on Canvas. The earlier December 19 date is superseded.
+
+## Dated development records
+
 **December 12 product and delivery review.** Import and export were checked with
 the original classroom files and the unchanged six-task mid-test ZIP. All 1081 configured tests passed,
 including Docker and the native UI. The local
@@ -24,7 +41,7 @@ passed 16 setup commands and 1038 core tests, with 43 optional tests skipped.
 The [closeout record](docs/final-report.md#35-product-and-delivery-review-12-december)
 distinguishes these zero-model engineering checks from live development results.
 [PR #121](https://github.com/Qingthefish/evolutionary-agent-lab/pull/121) adds an
-opt-in completion prompt to the six-task CLI; it is off by default.
+opt-in completion prompt to the six-task CLI; the December 14 update enables it for fresh official CLI roots.
 
 **December 10 startup/recovery follow-up.** Missing or unreadable model settings
 now open a clearly marked inspection/export-only browser. The backend refuses
@@ -37,7 +54,7 @@ Mac users can double-click [查看已保存结果.command](查看已保存结果
 The owner's later TA-permission source allows temporary alternative-service
 development. Separate probes recorded one campus-relay timeout and two HTTP400
 generation attempts at the supplied HTTPS relay, with unknown usage and no
-accepted platform task. Further live probes are paused at the owner's request.
+accepted platform task. The owner paused relay probes at that point.
 [Separate service observations](evaluation/evidence/temporary-api-permission-20261210.json)
 
 **December 10 human-operated browser follow-up.** The page now explains the
@@ -492,8 +509,7 @@ presentation slots before our turn**, set up and run then, and show the results
 during the talk. Use the same Zoom meeting and screen-share from our own
 computer. Skip background introductions: Method 2 minutes, Mid-test results
 1 minute, In-class test results 1 minute, Reflection 1 minute. Tasks will not
-require web search; DeepSeek or HKGAI is permitted. **Final submission is
-December 19, 2026**; the cutoff time is not stated. This replaces the previous
+require web search; DeepSeek or HKGAI is permitted. The original December 19 deadline was extended on December 17. This replaces the previous
 ten-minute/live-start arrangement. November 25 remains the week-13 planning
 target; the exact group slot is unconfirmed. A separate five-slide presentation
 draft and [speaking notes](docs/presentation-speaking-notes.txt) are prepared;

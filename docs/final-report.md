@@ -1,14 +1,15 @@
 # Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
-MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-12 (Asia/Hong_Kong).**
+MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-17 (Asia/Hong_Kong).**
 The instructor announcement governs the final assessment. The final task set,
 assessment rules and submission receipt remain open in our records.
 [Course requirements](requirements.md)
 
 Read the overview below first. [Section 31](#31-submission-closeout-and-full-process-evidence-10-december)
 maps the full workflow to retained evidence and the required delivery files.
-[Section 35](#35-product-and-delivery-review-12-december) records the latest
-product walkthrough, source check and teammate trials.
+[Section 35](#35-product-and-delivery-review-12-december) records the December 12
+walkthrough and teammate trials. [Section 36](#36-course-service-and-handoff-check-17-december)
+covers the replacement course endpoint and the latest delivery check.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -305,7 +306,7 @@ As of December 10, the remaining final-delivery work is:
 - Assemble and deliver the selected code, architecture, report and contribution
   evidence through the instructor's final submission channel. The presentation
   was delivered according to the owner; this establishes neither a grade nor
-  final submission. The exact final protocol and cutoff time remain unverified.
+  final submission. The final assessment protocol remains open. The December 17 notice confirms the cutoff and channel.
 
 Search/retrieval, file CRUD, genuine clarification, exact-action approval and
 runtime GitHub push now have separate bounded live evidence; section 26 records
@@ -384,8 +385,7 @@ set up and run then, and show the in-class results during the talk. The first
 three teams receive links before the session begins. All teams share one Zoom
 meeting and present by screen-sharing from their own computer. Format remains
 similar to the mid-test and tasks will not involve web search. DeepSeek or
-HKGAI is allowed; the current runtime remains HKGAI. **Final submission is
-December 19, 2026**, with cutoff time unspecified. See the
+HKGAI is allowed; the current runtime remains HKGAI. The **December 20, 2026, 23:59 Beijing time** deadline now applies on Canvas. See the
 [current requirements](requirements.md#current-presentation-and-submission-requirements)
 and [source record](../evaluation/evidence/presentation-update-20261123.json).
 
@@ -516,7 +516,7 @@ gain or supply a teacher score.
 | Instructor timing, human intervention, memory reset/repeat and scoring rules | Five-minute talk plus 30-second transition, one presenter, normally no Q&A; setup/run may occur in the advance link window. Other intervention/reset/repeat/scoring details remain unverified. |
 | Final revision/configuration and authorized evaluation budget | To freeze for the official run |
 | Official completion rate, execution time and failure/memory analysis | No official results claimed |
-| Presentation/report deadlines and delivery evidence | Method 2 min, Mid-test results 1 min, In-class test results 1 min, Reflection 1 min. Final submission is December 19, 2026; cutoff time and exact presentation slot remain unverified. Retain actual delivery evidence. |
+| Presentation/report deadlines and delivery evidence | Method 2 min, Mid-test results 1 min, In-class test results 1 min, Reflection 1 min. Canvas submission is due December 20, 2026 at 23:59 Beijing time. Retain actual delivery evidence. |
 
 ## 11. Mid-test execution record, 19 November
 
@@ -863,7 +863,7 @@ model, runtime roles or production code were changed in this follow-up.
 | Unknown task-link ingestion | Similar format is announced; the current adapter remains specific to the canonical mid-test package. Preserve the received final files and review the actual mapping before launch; final import is not yet verified. |
 | Submission and review boundaries | Exact snapshot versions, explicit failed-child waivers and labelled partial recovery are checked. Real clarification/critical-action choices still require the actual human. |
 | Remaining original tool evidence | R09's actual Agent-runtime GitHub push still needs a designated test branch, a suitably scoped runtime credential and the genuine action-bound human approval. Coordinator Git pushes and local-remote fixtures do not close that gate. |
-| Timing | Replacement notice: talk is five minutes, with setup/run after receiving the link three slots before our turn. Show actual in-class results in the allocated minute. Final submission is December 19, 2026; no cutoff time or separate late-results rule is given. Assignment-to-final wall time remains separate from local deadline pause/idle exclusions. |
+| Timing | Replacement notice: talk is five minutes, with setup/run after receiving the link three slots before our turn. Show actual in-class results in the allocated minute. The December 17 notice extended the deadline to December 20, 2026 at 23:59 Beijing time. Assignment-to-final wall time remains separate from local deadline pause/idle exclusions. |
 | Frozen presentation machine/configuration | Freeze one reviewed revision, use a fresh state, verify that machine's model key/sandbox and rehearse its Terminal launch. Codex develops the platform; local Python runs it and remote HKGAI supplies inference. Keep optional speed switches off unless separately validated. A different presenter's machine needs its own reproduction. |
 | Mid-test slides and final results | Distinguish contributor reports, locally audited development evidence, engineering checks and actual official results. Obtain raw teammate exports or independently reproduce the required scenarios before claiming acceptance. |
 
@@ -1226,7 +1226,7 @@ The owner requested an actual rehearsal of receiving a ZIP, running tasks,
 handling review, exporting results and presenting them. Re-read the connected
 instructor notification: five minutes plus 30 seconds transition, task link
 three slots in advance, results shown during the talk, similar mid-test data,
-no task web search, and December 19 final submission. Roughly 16.5 minutes is
+no task web search, and the then-current December 19 deadline, later extended. Roughly 16.5 minutes is
 the preparation-window estimate, not a separately stated timeout-failure rule.
 The notice does not require an immediate email/ZIP upload or embedding every
 result in a slide. Later task-specific instructions still take precedence.
@@ -2079,9 +2079,7 @@ The authenticated original specification and replacement presentation notice
 were reread on December 10. The inspected Canvas lists contained seven course
 announcements and three coursework assignments, with no visible final-project
 submission item. This is a bounded observation of those lists, not an assertion
-about all Files, Modules or other channels. December 19 remains the stated
-deadline; exact cutoff, final dataset/protocol and submission channel remain
-unconfirmed. Existing course access returned HTTP 401 at 12:03 Hong Kong time;
+about all Files, Modules or other channels. At that review the December 19 deadline applied. Section 36 updates the cutoff and channel. Existing course access returned HTTP 401 at 12:03 Hong Kong time;
 the team reports that a member has already contacted the instructor. No further
 message was sent by this audit and no new model call was made.
 
@@ -2256,3 +2254,35 @@ inputs and rules are available. The published evidence already includes prior
 live HKGAI runs. The latest separate December 11 service checks returned 401
 for the course credential and 403 for the temporary relay. This review did
 not attempt a new connection or recheck course announcements.
+
+
+## 36. Course service and handoff check, 17 December
+
+The [course update](https://canvas.ust.hk/courses/73253/announcements/663770)
+changed the HKGAI base URL. The first generation request received HTTP 403.
+Its token usage is unknown. After the client identified itself in its HTTP
+headers, model discovery returned 200. All 22 recorded responses in the two
+subsequent trials reported the requested model `t2_hkgai-v3_fp8_1m_e7`.
+
+| Development trial | Model attempts | Reported tokens | Result |
+| --- | ---: | ---: | --- |
+| First file handoff | 13 | 58,833 | The same small assignment travelled through three child levels. The time allowance expired at review. The incomplete tree remains saved. |
+| Fresh handoff with specialist guidance | 9 | 45,412 | A writer offered one three-byte file. The coordinator received and read the exact version. Both copies and the original input matched their receipts in the downloaded ZIP. |
+
+Codex operated the loopback HTTP interface and checked the submissions against
+a predetermined arithmetic and file-format rule. The second goal used different
+numbers and a longer allowance. The trials demonstrate the handoff on one
+small example. They cannot isolate the effect of the guidance or establish a
+six-task score. See the [sanitized run summary](../evaluation/evidence/course-handoff-20261217.json).
+
+The configured local suite passed 1,127 checks, including Docker and Textual.
+Synthetic tests exercised a rejected HTTP 400 request, an invalid tool-bearing
+response and explicit closure of a paused first task before posting the second.
+The cause of reported intermittent rejections remains unknown. No automatic
+resend, model switch or fabricated requester answers were used.
+The [separate teammate retest](../evaluation/evidence/t2-zero-clarification-A-20261216/REPORT.md)
+covers one software follow-up from a saved snapshot using DeepSeek.
+
+The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768)
+sets the Canvas deadline at 23:59 Beijing time on December 20, 2026.
+Submission and any instructor evaluation remain unconfirmed.
