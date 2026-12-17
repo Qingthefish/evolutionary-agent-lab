@@ -233,6 +233,29 @@ class WebPlatformTests(unittest.TestCase):
         self.service.mutate(id,{'action':'answer','request':req['id'],'text':'again'})
         self.assertIn('error',self.finish(id))
 
+    def test_pending_question_blocks_stale_chat_and_checks_the_answer_target(self):
+        identifier=self.fixture('delegation')
+        where=self.service.location(identifier)
+        view=self.service.view(identifier)
+        req=next(r for r in view['requests'] if r['status']=='pending')
+        with self.assertRaisesRegex(WorkflowError,'decision is waiting'):
+            self.service._perform(*where,{'action':'message','chat':req['chat'],'text':'B'})
+        answer={'action':'answer','request':req['id'],'text':'B'}
+        with self.assertRaisesRegex(WorkflowError,'changed'):
+            self.service._perform(*where,dict(answer,confirmation='stale'))
+        self.assertEqual(self.service.view(identifier)['conversations'],view['conversations'])
+        self.service._perform(*where,dict(answer,confirmation=req['confirmation']))
+        after=self.service.view(identifier)
+        self.assertEqual(next(r['response'] for r in after['requests'] if r['id']==req['id']),'B')
+
+    def test_mid_test_export_is_scoped_to_its_selected_scenario(self):
+        identifier=self.mid_test_archive()
+        other=next(c for c in self.service.view(identifier)['cases'] if c!='newsroom')
+        self.service.mutate(identifier,{'action':'export','case':'newsroom'})
+        self.assertNotIn('error',self.finish(identifier))
+        self.assertIn('download',self.service.view(identifier,'newsroom')['job']['result'])
+        self.assertEqual(self.service.view(identifier,other)['job'],{})
+
     def test_read_only_snapshot_available_and_double_click_does_not_queue(self):
         id=self.create();entered=threading.Event();release=threading.Event()
         def slow(*args):entered.set();release.wait(3);return {'synthetic':True}
@@ -254,7 +277,7 @@ class WebPlatformTests(unittest.TestCase):
             notice=view['attention'][0]
             self.assertEqual((notice['http_status'],notice['attempt'],notice['terminal']),(401,1,True))
             self.assertTrue(notice['usage_unknown'])
-            self.assertIn('密钥',notice['guidance'])
+            self.assertIn('API key',notice['guidance'])
             self.assertEqual(view['tasks'][0]['task']['state'],'failed')
             self.service.mutate(id,{'action':'export'});job=self.finish(id)
             self.assertNotIn('error',job)
@@ -285,7 +308,7 @@ class WebPlatformTests(unittest.TestCase):
         malformed=json.dumps({'id':'bad','model':'synthetic','choices':[{'finish_reason':'invalid',
             'message':{'role':'assistant','content':None,'tool_calls':[unsafe]}}]}).encode()
         for failure,expected in [(ProviderError('HTTP 400',kind='http_status',phase='opening',http_status=400),'400'),
-                                 (malformed,'结束标记')]:
+                                 (malformed,'finish reason')]:
             with self.subTest(expected=expected),patch.object(HKGAIHTTP,'__call__',side_effect=[failure]) as provider:
                 id=self.create()
                 location=self.service.location(id)

@@ -4,6 +4,12 @@ Status: implementation recommendation, not an instructor-issued rubric or an app
 
 ## Primary authority
 
+**December 18 operator workflow.** The owner requested an English web client
+with three input choices and one action panel. Keep the conversation, task tree,
+file previews and activity available for inspection while an answer or decision
+is pending. Critical actions retain separate permission and release steps.
+The language and layout are product choices. The final test format is unknown.
+
 **December 8 owner-requested browser integration:** provide a small loopback-only
 browser client over the existing control center, intake adapters and canonical
 scenario services. Keep the native interface available. Reuse the teammate

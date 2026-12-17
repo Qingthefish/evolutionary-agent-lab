@@ -42,24 +42,24 @@ def task_attention(detail):
     status=diagnostic.get('http_status')
     if type(status) is not int or not 100<=status<=599:status=None
     if status==400 and runner.get('status')=='provider_uncertain':
-        title='课程接口拒绝了本次请求'
-        guidance='文件和请求记录已保留，本轮没有执行工具。原因尚不明确。请先导出并检查记录，如决定重发，选择对应任务写明原因。重发另计一次，反复出现时请停止并联系助教。'
+        title='The course API declined this request'
+        guidance='No tools ran on this turn. Export and inspect the record before allowing a new attempt. Contact the course team if this repeats.'
     elif diagnostic.get('kind')=='invalid_completion' and runner.get('status')=='provider_uncertain':
-        title='模型回复的结束标记异常'
-        guidance='本轮工具调用已全部丢弃。请先检查记录，再决定是否申请一次新的计数请求。'
+        title='Invalid model finish reason'
+        guidance='Tool calls from this response were discarded. Check the record before allowing a new attempt.'
     elif status in {401,403}:
-        title='模型服务认证或访问权限未通过'
-        guidance='请检查本机课程密钥和服务权限；网页登录与模型服务认证是两回事。不要在任务或聊天中粘贴密钥。'
+        title='Model access denied'
+        guidance='Check the local course API key and access permissions. Never paste a key into a task or conversation.'
     elif status==429:
-        title='模型服务限制了本次请求'
-        guidance='请检查服务限额、并发限制或账户状态；仅凭这个状态无法判断余额。'
+        title='Request limited by the provider'
+        guidance='Check request limits, concurrency and account status. This response alone does not indicate the remaining balance.'
     elif status and status>=500:
-        title='模型服务暂未完成请求'
-        guidance='请先检查服务恢复情况和旧请求记录，再决定是否申请一次新的计数请求。'
+        title='Model service interrupted'
+        guidance='Check service availability and the prior request before allowing a new attempt.'
     else:
-        title='模型请求未完成'
-        guidance='请查看过程记录中的服务诊断，确认旧请求的处理情况后再决定下一步。'
-    if status:title+='（HTTP '+str(status)+'）'
+        title='Model request incomplete'
+        guidance='Check the provider diagnostics in Activity before deciding how to proceed.'
+    if status:title+=f' (HTTP {status})'
     return {'task':detail['task']['id'],'assignee':detail['task']['assignee'],
             'title':title,'guidance':guidance,'http_status':status,'attempt':number,
             'usage_unknown':turns[-1].get('usage') is None,
@@ -132,12 +132,17 @@ class BrowserService:
 
     def runtime(self):
         self.require_execution()
-        live=c.live(self.config)
+        try:
+            live=c.live(self.config)
+        except ValueError as exc:
+            if str(exc).startswith('课程凭证'):
+                raise WorkflowError('Course credentials unavailable. Check the local configuration. No model request was sent.') from None
+            raise
         return replace(live, role_limits=replace(live.role_limits,model_attempts=self.attempts,duration_seconds=self.seconds),
                        tree_limits=replace(live.tree_limits,model_attempts=self.attempts,duration_seconds=self.seconds))
 
     def require_execution(self):
-        if self.read_only:raise WorkflowError('当前仅查看与导出。请配置课程模型后，从运行入口重新打开。')
+        if self.read_only:raise WorkflowError('Read-only mode. Configure the course model and reopen the launcher.')
 
     def scene(self, identifier):
         if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
@@ -182,7 +187,11 @@ class BrowserService:
                 if any(p.suffix.lower() not in {'.md','.txt'} for p in paths):
                     raise WorkflowError('Ordinary attachments must be UTF-8 MD/TXT')
                 if isinstance(goal,str) and not goal.strip() and paths:
+                    if paths[0].stat().st_size>65536:
+                        raise WorkflowError('The first file used as a goal must be at most 64 KiB')
                     goal=c.text_input(paths.pop(0),limit=65536)
+                if not isinstance(goal,str) or not goal.strip() or len(goal.encode())>65536:
+                    raise WorkflowError('Provide a nonempty goal of at most 64 KiB')
                 c.import_goal(self.config,goal,paths,directory=directory,runtime=runtime,remember_session=False)
                 title=goal[:80]
             elif mode=='role_files':
@@ -199,7 +208,7 @@ class BrowserService:
                     w=Workflow(directory/name/'state/workflow.sqlite3')
                     try:FileTools(w,directory/name/'state/files').close()
                     finally:w.close()
-                title='中期原题 · 三个场景 / 六个任务'
+                title='Mid-test'
         c.write(directory/'web.json',{'title':title,'mode':mode,'created':time.time(),
                 'attempts':self.attempts,'seconds':self.seconds,'operator_note':self.operator_note,
                 'model':runtime.model,'generation_on_import':0})
@@ -221,11 +230,15 @@ class BrowserService:
         if cases and case is None:return {'id':identifier,'meta':meta,'cases':cases,'tasks':[],'requests':[],'conversations':[],
                                          'read_only':self.read_only}
         location,_,human=self.location(identifier,case)
+        # Capture job state first. A completed job must never accompany a snapshot
+        # taken before its decision. A busy snapshot refreshes on the next poll.
+        with self.lock:job=dict(self.jobs.get(identifier,{}))
+        if job.get('case')!=case:
+            job={'running':True,'action':'other'} if job.get('running') else {}
         value=snapshot(location/'state',human)
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
             value['paused_tree']=paused_tree(value)
-        with self.lock:job=dict(self.jobs.get(identifier,{}))
         return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
 
     @contextmanager
@@ -285,7 +298,7 @@ class BrowserService:
         with self.lock:
             if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
             # Every write occupies one slot; duplicate clicks do not queue an extra execution.
-            self.jobs[identifier]={'running':True,'action':action,'started':time.time()}
+            self.jobs[identifier]={'running':True,'action':action,'case':data.get('case'),'started':time.time()}
         def perform():
             try:
                 result=self._perform(directory,meta,human,data)
@@ -300,10 +313,18 @@ class BrowserService:
         action=data['action'];task=data.get('task');request=data.get('request')
         text=data.get('text','')
         if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')
-        if action in {'approve','deny','release','review'}:
+        if action=='message':
+            # Another tab may have advanced the team since the composer opened.
+            if any(r['task_state'] not in c.TERMINAL and r['status'] in {'pending','granted_awaiting_release'}
+                   for r in snapshot(directory/'state',human)['requests']):
+                raise WorkflowError('A decision is waiting. Refresh and use the task response form.')
+        if action in {'approve','deny','release','review'} or (
+                action in {'answer','resend','advance'} and 'confirmation' in data):
             view=snapshot(directory/'state',human)
-            rows=view['tasks'] if action=='review' else view['requests']
-            row=next((r for r in rows if (r['task']['id'] if action=='review' else r['id'])==(task if action=='review' else request)),None)
+            if action in {'review','resend','advance'}:
+                row=next((d for d in view['tasks'] if d['task']['id']==task),None)
+            else:
+                row=next((r for r in view['requests'] if r['id']==request),None)
             if row is None or data.get('confirmation')!=row['confirmation']:
                 raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
         if action=='close-unfinished':
@@ -361,7 +382,7 @@ class BrowserService:
         with self.center(directory,meta) as center:
             if action=='advance':return center.advance(task)
             if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text,
-                                                     waive_failed_subtasks=waivers(data),how='use 豁免失败子任务并通过')
+                                                     waive_failed_subtasks=waivers(data),how='use Waive listed failures and accept')
             if action=='answer':return center.answer(request,text)
             if action in {'approve','deny'}:return center.decide(request,action=='approve')
             if action=='release':return center.release(request)

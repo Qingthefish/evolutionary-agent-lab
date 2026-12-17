@@ -62,7 +62,7 @@ class Handler(BaseHTTPRequestHandler):
         if api and not secrets.compare_digest(self.headers.get('X-Agent-Lab',''),self.server.csrf):
             raise PermissionError('Reload the local platform page')
         if api and not secrets.compare_digest(self.headers.get('Authorization',''),'Bearer '+self.server.access):
-            raise PermissionError('请从本机“打开网页平台”入口进入；当前页面没有有效访问钥匙')
+            raise PermissionError('Open Agent Lab from the local launcher to refresh browser access.')
 
     def do_OPTIONS(self):self.send(403,{'error':'Cross-origin access is disabled'})
 
@@ -139,7 +139,7 @@ def main(argv=None):
     if not a.inspect_only:
         try:config=settings(a.settings or a.root/'settings.json')
         except (OSError,ValueError,TypeError,KeyError):
-            print('本机模型设置未配置或无法读取；本次仅查看与导出，已停用运行和任务决定。',flush=True)
+            print('Cannot read local model settings. Read-only mode is active.',flush=True)
     service=BrowserService(a.root,config,attempts=a.attempts,seconds=a.seconds,operator_note=a.operator_note)
     try:server=LocalServer(('127.0.0.1',a.port),service)
     except BlockingIOError:
@@ -147,22 +147,22 @@ def main(argv=None):
             saved=json.loads((service.root/'.browser-access.json').read_text())
             entry=saved['url']
         except (OSError,ValueError,KeyError,TypeError):
-            p.exit(1,'该现场的服务已在运行，但入口记录不可用。请保留原服务窗口，使用原网页入口。\n')
+            p.exit(1,'Server already running. Access record unavailable. Use the original tab.\n')
         if saved.get('read_only') is not service.read_only:
-            p.exit(1,'该现场已有不同模式的服务，未切换或重启。请先停止原服务，再重新打开所需入口；任务记录保留。\n')
+            p.exit(1,'A different mode is running. Stop that server first, then reopen the launcher. Saved tasks are preserved.\n')
         if a.open_browser and isinstance(entry,str) and re.fullmatch(re.escape('http://127.0.0.1:'+str(a.port)+'/#key=')+'[a-f0-9]{64}',entry):
             import webbrowser
             webbrowser.open(entry)
             return
-        p.exit(1,'该现场的网页服务已在运行，请使用原入口。\n')
+        p.exit(1,'Server already running. Use the original tab.\n')
     except OSError:
-        p.exit(1,'本机端口不可用，请关闭旧服务或选择另一个 --port。\n')
+        p.exit(1,'Local port unavailable. Close the previous server or choose another --port.\n')
     access_file=service.root/'.browser-access.json'
     from scripts.classroom import write
     write(access_file,{'url':server.origin+'/#key='+server.access,'read_only':service.read_only})
     print('Agent Lab · '+server.origin,flush=True)
-    print(('仅查看与导出；不会调用模型或修改任务决定。' if service.read_only else '运行模式；创建任务不调用模型。')+
-          '仅限本机。按 Ctrl+C 停止服务，任务记录保留。',flush=True)
+    print(('Read-only mode. Inspect and export saved sessions. ' if service.read_only else 'Saving a task makes no model requests. ')+
+          'Local only. Press Ctrl+C to stop. Saved sessions will remain.',flush=True)
     if a.open_browser:
         import webbrowser
         webbrowser.open(server.origin+'/#key='+server.access)

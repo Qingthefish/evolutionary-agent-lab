@@ -1,6 +1,6 @@
 # Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
-MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-17 (Asia/Hong_Kong).**
+MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-18 (Asia/Hong_Kong).**
 The instructor announcement governs the final assessment. The final task set,
 assessment rules and submission receipt remain open in our records.
 [Course requirements](requirements.md)
@@ -9,7 +9,9 @@ Read the overview below first. [Section 31](#31-submission-closeout-and-full-pro
 maps the full workflow to retained evidence and the required delivery files.
 [Section 35](#35-product-and-delivery-review-12-december) records the December 12
 walkthrough and teammate trials. [Section 36](#36-course-service-and-handoff-check-17-december)
-covers the replacement course endpoint and the latest delivery check.
+covers the replacement course endpoint.
+[Section 37](#37-operator-workflow-18-december) separates the assisted local
+trial from the subsequent interface checks.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -2289,3 +2291,42 @@ covers one software follow-up from a saved snapshot using DeepSeek.
 The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768)
 sets the Canvas deadline at 23:59 Beijing time on December 20, 2026.
 Submission and any instructor evaluation remain unconfirmed.
+
+
+## 37. Operator workflow (18 December)
+
+**Observed issue.** In an assisted practice trial with a fictional campus
+event, the operator twice sent an audience choice as an ordinary chat message.
+The team still needed a response to the original question. Navigation help
+was provided before the operator answered through the request control. This
+was a usability problem even though the workflow eventually completed.
+
+**Earlier interface, live HKGAI.** The saved trial shows one accepted main
+task and three accepted subtasks across four roles. There was one formal
+clarification and four recorded reviews. The run used 69 recorded model
+attempts and 781,830 reported tokens. Elapsed time from assignment was
+2,442 seconds including idle time before the start and waiting for the
+operator. All 19 exported copies matched their recorded SHA-256 hashes.
+That count includes inputs, review files and copies in different workspaces.
+The final notice overstated eligibility for a fee waiver. The source required
+student status and a student ID, while the notice referred to all campus
+card holders. The accepted state therefore overstates content accuracy.
+
+**Revised interface, engineering checks.** An English panel now handles
+the current question, decision or review. The conversation remains readable
+and a stale chat submission is rejected while a decision is pending. A
+granted action still requires explicit release. The operator can inspect
+the task tree, submission files and activity without changing the target
+of an answer.
+
+The unmodified six-task archive retained three scenarios with task 1
+pending and task 2 unposted. The three classroom source files matched
+byte for byte after import. These checks stopped before inference.
+The optional [DOM test](../tests/browser_flow.py) ran the client against
+a temporary local HTTP service and SQLite state with four scripted model
+responses. It exercised the response across views, export during a question,
+review, a separate release, chat, follow-up and read-only export. An initial
+activity ordering error was corrected to use event sequence numbers.
+The configured Python 3.12 suite passed 1,130 tests without skips. These
+checks do not establish Safari rendering, a fresh live result on the revised
+interface, independent acceptance or an instructor score.

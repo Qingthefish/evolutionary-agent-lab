@@ -15,13 +15,23 @@ For an independent check of a handoff package, see the
 [source candidate review guide](docs/source-candidate-review.md).
 Final instructor testing and submission remain open.
 
-## Local acceptance on December 17
+## Open the local app
 
 On the configured Mac, open [打开网页平台.command](打开网页平台.command).
 On a clean computer, start with the [browser setup](docs/platform-operation.md#本地网页入口).
-Import an ordinary goal, a classroom role package or the original six-task ZIP.
-Inspect the saved task before starting. Respond to questions, review the actual
-files, then export the result and check `SUMMARY.md`.
+Choose **Mid-test** for the original six-task ZIP, **Classroom task** for
+the three role and task files or their ZIP, or **Custom task** for a goal
+and optional Markdown or plain text. **Save task** imports without making a
+model request. Choose a scenario if needed and select **Start run**.
+
+Use the same **Next step** panel throughout the run. It changes to **Your turn**
+when a question or decision arrives. Read files in **Team & files** and reply
+in the panel. Select **Continue run** when ready. **Export ZIP** saves the
+results and records. Check `SUMMARY.md` and the actual files before relying on
+the result. **Saved sessions** reopens earlier work.
+
+[December 18 check](docs/final-report.md#37-operator-workflow-18-december)
+covers the revised interface and the limits of a previous assisted trial.
 
 The [course endpoint update](https://canvas.ust.hk/courses/73253/announcements/663770) uses HKGAI
 `t2_hkgai-v3_fp8_1m_e7` with a new credential. The integrated build completed

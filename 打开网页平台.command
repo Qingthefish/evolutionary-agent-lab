@@ -10,10 +10,10 @@ for candidate_python in "$project_dir/.venv/bin/python" "$project_dir/venv/prese
   fi
 done
 if [[ -z "$py" ]]; then
-  print '请先按 README 准备 Python 3.12 或更新版本。网页入口不需要安装 Textual。'
-  read '?按回车退出'
+  print 'Install Python 3.12 or later as described in README. The browser does not require Textual.'
+  read '?Press Return to exit'
   exit 1
 fi
 browser_settings="$project_dir/runs/web-local/settings.json"
-print '本地网页即将打开。请保留这个服务窗口；关闭网页不会丢失记录。'
+print 'Opening Agent Lab. Leave this window open. Closing the browser preserves your work.'
 caffeinate -i "$py" -m agent_lab.web.server --root "$project_dir/runs/web-local" --settings "$browser_settings" --open-browser "$@"

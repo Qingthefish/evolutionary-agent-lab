@@ -10,6 +10,32 @@ HKGAI / DeepSeek 完成分工、工具调用和文件交接。页面会提示下
 
 ## 本地网页入口
 
+### Browser quick start
+
+Open `打开网页平台.command` on the configured Mac. A new launch opens the
+format chooser. A refresh within a run restores the selected session and
+scenario. **Saved sessions** opens existing work.
+
+| Choose | Supply |
+| --- | --- |
+| Mid-test | Original six-task ZIP. Pick one scenario. Post task 2 after task 1 ends. |
+| Classroom task | `README.md`, `01_role_initialization.md` and `02_task.md` together, or one ZIP containing them. |
+| Custom task | Write a goal or attach UTF-8 MD/TXT. A blank goal uses the first file. |
+
+Choose **Save task**, then **Start run**. The panel beside the task tree
+appears above it on narrow screens. Use this panel for each decision.
+A pending question displays **Send answer** even when viewing **Conversation**.
+Check files and give reasons before **Accept** or **Return for revision**.
+**Approve only** records permission. Verify the arguments again before
+**Release and execute**. Use **Continue run** to advance to the next checkpoint.
+
+When no decision is pending, the panel's **Action** menu provides messaging,
+private or group conversations and follow-up tasks where the task format allows.
+**Export ZIP** creates a snapshot. Use **Download ZIP** to save it, then
+check `SUMMARY.md` and the files. Exporting makes no model calls.
+
+### 本机设置
+
 Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平台.command”。
 网页只需要标准库；入口优先使用项目环境，也可使用可用的系统/Homebrew Python，
 不要求保留旧演示环境，也不需要安装 Open WebUI 或 Textual。
@@ -37,7 +63,7 @@ python3 -m agent_lab.web.server --root runs/web-local --settings runs/web-local/
 无法新建、运行、回答、授权、释放、验收或重发。配置完成后关闭原服务窗口并重新打开。
 如有多个标签页，请使用最近一次启动打开的页面。设置文件有效仍需课程密钥可用。
 
-普通题和三文件题可提前保存。质量模式下首次点“开始 / 继续运行”时，平台记录最后一次
+普通题和三文件题可提前保存。质量模式下首次点 **Start run** 时，平台记录最后一次
 任务事件后超过两分钟的空闲时段，计算执行时限时扣除该时段。导出保留从交题开始的
 真实耗时。运行后等你答复或验收的时间仍计入时限。
 
@@ -58,31 +84,27 @@ python -m agent_lab.web.server --root runs/web-local --inspect-only --open-brows
 时会明确拒绝切换；先停止原服务再重开。服务重启后请从入口重新打开网页，以取得
 本机访问钥匙。切换模式不会改变任务的待回答、待验收或批准状态。
 
-在网页选择原题形式：普通文本及 MD/TXT 附件、老师三份原角色文件/单题 ZIP，
-或原中期六题 ZIP。普通任务留空时，第一份 MD/TXT 文件作为原题。
-保存任务不调用模型；点击“开始 / 继续运行”才执行。页面在执行期间仍可查看记录。
-同一个现场不能重复排队执行或同时提交另一个决定。
-
-任务页显示待回答问题、精确操作和文件；“同意”与“释放并执行”是独立按钮。
-检查提交时写明实际依据或修改意见。页面不会自动回答、通过、释放、重发或增加额度。
-对话页可私聊、群聊和提交新任务；消息本身不会启动任务。中期题包按原场景和同组
-连续两题处理，第一题结束后才能发布第二题，并按原适配器转交已检查的文件。
+首页按题型选择 **Mid-test**、**Classroom task** 或 **Custom task**。**Save task** 只保存原题。
+选好场景后点 **Start run** 才开始运行。所有问题、放行、验收和继续操作都在同一个面板。
+查看对话、任务树、文件或时间记录时，正在等待的决定仍留在面板上。
+中期第一题完成后，**Post task 2** 在同组发布第二题。只有第一题成功时，
+网页才会把与记录一致的第一题根任务文件交给第二题。
 
 模型服务失败时，任务页保留原因和后续操作说明。HTTP 401/403 表示认证或访问权限
 未通过，应检查本机课程密钥/权限；网页入口钥匙和 GitHub 凭证不能替代课程密钥。
 HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未知，不能算作零。
-已经失败的任务不能点击“继续运行”重发；先导出失败记录，恢复服务后如需重试则
-新建独立任务。若任务显示“服务中断待检查”，先检查旧请求，再明确申请一次新的
+已经失败的任务不能点击**Continue run**重发；先导出失败记录，恢复服务后如需重试则
+新建独立任务。若任务显示**Inspect an interrupted request**，先检查旧请求，再明确申请一次新的
 计数请求。查看、导出和重启网页都不会自行重发。
 
 课程质量模式下，HTTP 400 或结束标记无效且携带工具调用的回复会暂停，本轮不会执行工具。
-先导出并检查，确有必要时选中中断任务，点“检查中断后申请重发”并填写原因。
-随后点“开始 / 继续运行”才会发起新请求。不要用循环重发或额外请求预热。
-中期原题遇到额度或进度暂停，若决定放弃该题，在根任务点“结束本题并记为未完成”。
+先导出并检查，确有必要时在操作区填写原因，点 **Allow one new attempt**。
+随后点 **Continue run**才会发起新请求。不要用循环重发或额外请求预热。
+中期原题遇到额度或进度暂停，若决定放弃该题，在操作区核对根任务并点 **End task as failed**。
 操作会记录失败并取消该题尚未结束的子任务，无法撤销。第二题仍需手动发布。
 
-“导出结果与过程”生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
-关闭或刷新网页后从左侧现场列表恢复。网页仅供当前电脑的一个可信使用者操作，
+**Export ZIP**生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
+关闭网页后从 **Saved sessions** 恢复。网页仅供当前电脑的一个可信使用者操作，
 不提供远程登录或多人权限；不要做公网转发。入口会传递仅在本机有效的访问钥匙，
 浏览器将其保存在当前页面会话中并从地址栏移除；重启服务后请从启动入口重新打开。
 同一现场根目录仅允许一项网页服务。请保留 runs/web-local/.browser-access.json 为本机私有文件。生成内容作为文本/安全排版显示，
@@ -93,6 +115,8 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 实际检查结果以 Roadmap/报告为准；界面可打开不等于题目答对。
 
 ## 准备和启动
+
+以下为可选的终端入口。使用网页无需操作终端菜单。
 
 1. 按 [README](../README.md#supported-environment-and-clean-setup) 克隆代码并建立
    Python 3.12+ 环境。Windows 使用 WSL 2；在项目目录激活环境后安装可选界面：
@@ -237,19 +261,16 @@ HKGAI 认证失败期间，已有现场仍可查看、导出，离线工程检�
 > 帮我写一份短的项目介绍。先问我给谁看、使用什么语言和希望多长，等我回答后再写。
 > 请团队分工起草和检查，最后给出 Markdown 文件。不要联系外部人员或执行外部操作。
 
-1. 打开“打开网页平台.command”，在浏览器点 **新建任务**，交入原题及支持的材料，
-   点 **保存任务，进入工作台**。此时页面显示“任务已保存，尚未开始”，不会调用模型。
-2. 点 **开始 / 继续运行**。团队推进到一个检查点后，按页面顶部的下一步提示操作。
-3. 看到 **需要你回答**，点 **回答这个问题**，用自己的话给出真实信息。保存回答后，
-   再点 **开始 / 继续运行**；普通聊天不替代这个待回答事项。
-4. 看到 **有提交待检查**，在任务树选中“待检查”的任务，打开文件再决定检查通过或
-   退回修改。系统可能先让你检查子任务，再由主任务继续整合。关键操作显示目标、
-   版本及全部参数；同意和释放仍是两步。自己作决定，不照抄预设“通过”理由。
-5. 显示 **主任务已完成** 后，仍要检查题目要求的文件；失败或未完成也可以保存结果。
-   点 **导出结果与过程**，查看结果总览并 **下载结果 ZIP**。不用手工抄日志或打开数据库。
-6. 刷新或重新进入网页，从左侧 **保存的现场** 恢复原任务。卡住时保留错误提示和导出，
-   不要盲目反复新建或重发。模型认证未恢复时，可以查看和导出旧现场，完整新题试用仍需
-   有效的课程模型服务。
+1. 双击 `打开网页平台.command`，选 **Custom task**，填入自己的题目，点 **Save task**。
+2. 点 **Start run**。任务树显示实际参与分工的角色、已完成数、耗时和请求次数。
+3. 看到 **Answer a question** 时，直接在操作区回答，点 **Send answer**。看到已记录后，
+   再点 **Continue run**。这时无需去对话页另外发消息。
+4. 看到 **Review a submission**，点 **Inspect submission**，展开文件名核对内容，
+   在同一操作区写下依据，选 **Accept** 或 **Return for revision**。关键操作先核对再
+   **Approve only**，另行确认后才可 **Release and execute**。
+5. **Work complete** 表示流程完成。用 **Export ZIP** 和 **Download ZIP** 保存结果，
+   检查文件内容、计数和未完成项。失败或中断也可导出，不要反复重发。
+6. 刷新保留当前现场。重新启动后可点 **Saved sessions** 回看。
 
 可以把试用与原课堂记录完全分开。下面命令使用独立设置和独立的“继续上次”记录：
 
@@ -334,7 +355,7 @@ Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼
 - 取消树里还没结束的子任务；
 - 不发出任何模型请求，并把这次操作记进审计日志。
 
-之后就可以发布 Task 2，带上 Task 1 已有的文件继续。
+之后可以发布 Task 2。网页保留失败记录，不会自动转交失败根任务的文件。
 
 这个命令只对根任务有效，而且只有在树里确实有任务停在额度或进度暂停时才能用。它不会把任务记成成功，也不改变额度。
 
