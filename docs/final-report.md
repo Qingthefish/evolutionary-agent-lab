@@ -111,7 +111,9 @@ sections 20 onward contain the post-presentation evidence behind this overview.
 
 Build a general multi-agent platform that delegates work, uses tools in private workspaces, interacts with humans, retains per-agent experience and automatically records task completion and execution time. Our implementation emphasizes checked execution and bounded recovery. An original research paper, a specific business vertical and an elaborate frontend are not prerequisites.
 
-Minho’s configured WSL reproduction at `950c894` passed **621 engineering checks**, including **19 actual-container integration checks and nine UI checks**, with zero skips. The coordinator independently ran the 16 clean setup steps and recorded 593 core passes with 28 Docker/UI skips. The core and Textual jobs passed on main. [D04 evidence](../evaluation/evidence/d04-setup-reproduction.json) · [Main Actions run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595395085) The earlier opt-in required-action trial at `a52c34a` observed 43 tool-call replies without free-text narration/truncation and two independently audited complete JSONL probe roots. This bounded result does not establish general reliability or an official score. The [architecture](architecture.md) documents the actual contracts and limits; the [Roadmap](team-roadmap.md) remains the sole task/owner register.
+The configured D04 reproduction on WSL at `950c894` passed **621 engineering checks**, including **19 actual-container integration checks and nine UI checks**, with zero skips. The coordinator independently ran the 16 clean setup steps and recorded 593 core passes with 28 Docker/UI skips. [D04 evidence](../evaluation/evidence/d04-setup-reproduction.json)
+
+The earlier opt-in required-action trial at `a52c34a` observed 43 tool-call replies without free-text narration/truncation and two independently audited complete JSONL probe roots. This bounded result does not establish general reliability or an official score. The [architecture](architecture.md) documents the actual contracts and limits; the [Roadmap](team-roadmap.md) remains the sole task/owner register.
 
 Two earlier real HKGAI code/report probes and two current JSONL probes completed their full independently audited contracts. The earlier JSONL failures and the latest exhausted training parent remain preserved. Thus the project has runnable, checked development slices; broad live coverage and official performance remain unresolved.
 
@@ -142,7 +144,22 @@ python3 -m agent_lab.evaluation experience plan --config evaluation/required-act
 
 The demos/evaluation fixtures are scripted and labelled accordingly. Plan inspection makes zero model/engine calls and reports missing credentials/executor configuration. An unconfigured live case is not a success. Actual model runs require the inspected conditions, issued credential, explicitly authorized budget and configured backends. Do not commit credentials or reuse an expired/failed task automatically.
 
-A clean Python 3.12.12 setup passed 16 command checks without Textual or course credentials: six demos, console/evaluation commands, blocked live execution and the core suite. Of 552 discovered core checks, 524 passed and 28 Docker/UI checks were explicitly skipped. Logs distinguish actual skips from passes; automated reproduction is not another member's independent reproduction.
+The [setup reproduction script](../scripts/check_setup.py) runs 16 command
+checks and records the source revision, command output and skip reasons. In a
+clean virtual environment, run
+`python scripts/check_setup.py --output runs/reproduction-check` with a new
+output directory for each run. An earlier Python 3.12.12 baseline passed all 16
+commands without Textual or course credentials, with 524 core tests passed and
+28 Docker/UI tests skipped.
+
+GitHub Actions runs the setup script on pull requests and pushes to `main`.
+The Python 3.12 and 3.14 jobs record optional Docker and UI skips. The separate
+Textual job exercises the terminal UI. The workflow makes zero live model calls.
+
+![GitHub Actions summary with successful Python 3.12, Python 3.14 and Textual UI jobs](figures/i04-main-ci-20261114.jpg)
+
+*First run of the GitHub Actions workflow on `main`, November 14, 2026.
+[GitHub Actions run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368).*
 
 The public [development evidence summary](../evaluation/evidence/development-summary.json) contains whitelisted outcomes, timing, usage, source/configuration identities and hashes of retained raw records. It omits raw prompts, credentials and host paths. Original requests/responses, SQLite files and read-only audits remain in ignored local evidence directories. Hashes bind records for later comparison; they do not authenticate data or replace an audit. Before final delivery, prepare the required accessible evidence package and genuine history screenshots without exposing secrets.
 
@@ -307,7 +324,7 @@ Detailed ownership, acceptance and dependencies remain in the Roadmap; this draf
 
 ## 8. Contributions and AI assistance
 
-Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Minho Joh (aminoacid11) reproduced setup on clean WSL, fixed CLI parsing, tested HKGAI and Docker, and added the GitHub Actions workflow. [D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) · [I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
+Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
 
 Jingran (jingran-jupiter) contributed the C06 instructor mid-test adapter, including input parsing, same-group preparation and automated checks. The coordinator adapted it to use a local course archive while keeping his authorship. [C06 source PR #54](https://github.com/Qingthefish/evolutionary-agent-lab/pull/54) · [Review evidence](team-roadmap.md#c06)
 
@@ -316,6 +333,13 @@ and [memory evidence/effect reader, PR #67](https://github.com/Qingthefish/evolu
 Coordinator review retained his commits and added the outer snapshot/accounting
 stop correction. These are evaluation-engineering contributions, not evidence
 of a learning gain or an official task pass.
+
+Minho Joh (aminoacid11) reproduced the setup on clean Ubuntu WSL 2, fixed the
+Python 3.12 `status --task` parsing error, and added a setup verification script.
+He verified the expected output of an HKGAI-generated program running in Docker
+and added the GitHub Actions workflow for core and terminal UI regression checks.
+[D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) ·
+[I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53)
 
 On November 20, actual public GitHub main-branch commit-history pages were
 captured through the author filter. The unedited screenshots below retain
