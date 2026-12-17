@@ -1,6 +1,6 @@
 """Course-issued HKGAI endpoint with the existing strict chat/tool protocol.
 
-Address/model authority: the instructor's API Information page, 2026-10-26.
+Address/model authority: course announcement 663770, 2026-12-17.
 Only the issued service is used; no Studio endpoint or provider fallback.
 """
 
@@ -10,7 +10,9 @@ from .deepseek import DeepSeekClient, DeepSeekHTTP
 class HKGAIHTTP(DeepSeekHTTP):
     """Same bounded no-redirect/no-retry HTTP boundary, separate fixed host."""
 
-    endpoint = "https://api1.hkgai.net/v1/chat/completions"
+    # Identify this course client consistently for discovery and generation.
+    user_agent = "EvolutionaryAgentLab/1.0 (ARIN5202 course project)"
+    endpoint = "https://test-new-api.hkchat.app/v1/chat/completions"
 
 
 class HKGAIClient(DeepSeekClient):

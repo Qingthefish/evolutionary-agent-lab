@@ -1,25 +1,111 @@
 'use strict';
+
+const formats = {
+  mid_test: ['Mid-test', 'Original ZIP', 'Choose the original mid-test archive. You will select one scenario at a time.'],
+  role_files: ['Classroom task', 'Role and task files', 'Select README.md, 01_role_initialization.md and 02_task.md together, or one ZIP containing them.'],
+  text: ['Custom task', 'Attachments (optional)', 'Use UTF-8 Markdown or plain text. If the goal is blank, the first file becomes the goal.']
+};
+const labels = {
+  pending:'Ready', running:'In progress', waiting_input:'Question', waiting_approval:'Approval',
+  succeeded:'Completed', failed:'Failed', cancelled:'Cancelled', not_posted:'Not posted',
+  awaiting_verification:'Review', provider_uncertain:'Interrupted', budget_paused:'Limit reached',
+  progress_paused:'Paused', calling:'Request in flight', processing:'Processing'
+};
+const terminal = t => ['succeeded','failed','cancelled'].includes(t.state);
+const role = value => value.replaceAll('_',' ');
+const short = (s,n=82) => s.length>n ? s.slice(0,n)+'…' : s;
+const status = d => labels[!terminal(d.task) && d.runner?.status] || labels[d.task.state] || d.task.state;
+const proposal = d => [...d.events].reverse().find(e=>e.kind==='completion_proposed')?.detail || {};
+const waiting = r => !terminal({state:r.task_state}) && ['pending','granted_awaiting_release'].includes(r.status);
+const members = c => c.conversation.members.filter(m=>m.kind==='agent').map(m=>m.id);
+const chatName = c => (c.conversation.kind==='private'?'Private':'Group')+' · '+
+  short(members(c).map(role).join(', '),50)+' · '+c.conversation.id.slice(0,6);
+
+// Only this queue creates controls that can change a task. Navigation never redirects a decision.
+function stepsFor(state) {
+  if(state.job?.running) return [{kind:'busy', title:state.job.action==='advance'?'Team working':
+    state.job.action==='export'?'Preparing ZIP':state.job.action==='other'?'Another scenario is running':'Saving decision'}];
+  if(state.read_only) return [{kind:'inspect', title:'Read-only session'}];
+  if(state.cases.length && !state.ordered) return [{kind:'choose', title:'Select a scenario'}];
+  const decisions = state.requests.filter(waiting).map(r=>({
+    kind:r.kind==='clarification'?'answer':r.status==='pending'?'approve':'release',
+    title:r.kind==='clarification'?'Answer a question':r.status==='pending'?'Review an action':'Release an approved action',
+    task:r.task, request:r.id, confirmation:r.confirmation, r
+  }));
+  const active=state.tasks.filter(d=>!terminal(d.task));
+  for(const d of active) {
+    const code=d.runner?.status;
+    const ref={task:d.task.id,confirmation:d.confirmation,d};
+    if(code==='awaiting_verification') decisions.push({...ref,kind:'review',title:'Review a submission'});
+    if(['provider_uncertain','calling'].includes(code))
+      decisions.push({...ref,kind:'resend',title:'Inspect an interrupted request'});
+  }
+  if(state.paused_tree) decisions.push({...state.paused_tree,kind:'close-unfinished',title:'Review a paused task'});
+  if(decisions.length) return decisions.sort((a,b)=>Number(b.kind==='answer')-Number(a.kind==='answer'));
+  if(active.some(d=>['budget_paused','progress_paused','processing'].includes(d.runner?.status)) || state.uncertain?.length)
+    return [{kind:'paused',title:'Check the saved state'}];
+  const choices=active.filter(d=>!d.task.parent).map(d=>({
+    kind:'advance', title:d.task.state==='pending'?'Start run':'Continue run', task:d.task.id, confirmation:d.confirmation, d
+  }));
+  if(!choices.length && state.ordered?.[1]?.state==='not_posted' && terminal(state.ordered[0]))
+    choices.push({kind:'next',title:'Post task 2'});
+  if(!choices.length) choices.push({kind:'done',title:state.tasks.every(d=>d.task.state==='succeeded')?
+    'Work complete':'Run ended with incomplete work'});
+  if(state.conversations.length && (!state.ordered || active.length)) {
+    choices.push({kind:'message',title:'Send a message'});
+    if(!state.ordered) choices.push({kind:'chat',title:'Create conversation'},{kind:'task',title:'Add a follow-up task'});
+  }
+  return choices;
+}
+
 const $ = id => document.getElementById(id);
 const token = document.querySelector('meta[name="agent-lab-token"]').content;
-let access=new URLSearchParams(location.hash.slice(1)).get('key')||sessionStorage.getItem('agent-lab-access')||'';
-if(location.hash){sessionStorage.setItem('agent-lab-access',access);history.replaceState(null,'',location.pathname);}
-let current = null, scenario = null, view = null, selected = null, pendingDecision = null, exported = null;
-let polling = false;
-let readOnly = false;
+const entry = new URLSearchParams(location.hash.slice(1)).get('key');
+if(entry) {
+  sessionStorage.setItem('agent-lab-access',entry);
+  sessionStorage.removeItem('agent-lab-scene');
+}
+if(location.hash) history.replaceState(null,'',location.pathname);
+const access = sessionStorage.getItem('agent-lab-access') || '';
+let current=null, scenario=null, view=null, selected=null, mode=null;
+let readOnly=false, writing=false, polling=false, version=0, stepKey='', submitted=null;
+let replyDraft=null, preferredChat=null;
+let fileKey='', exportKey='', taskKey='', feedKey='', choicesKey='';
 const previews=new Map();
-const labels = {pending:'待开始',running:'进行中',waiting_input:'等你回答',waiting_approval:'等你决定',
-  succeeded:'已完成',failed:'失败',cancelled:'已取消',not_posted:'尚未发布',
-  awaiting_verification:'待检查',provider_uncertain:'服务中断待检查',budget_paused:'额度检查点',progress_paused:'进度检查点'};
-function el(tag,text,cls) { const x=document.createElement(tag); if(text!==undefined)x.textContent=text; if(cls)x.className=cls; return x; }
-function button(text,fn,cls) {const x=el('button',text,cls);x.type='button';x.onclick=()=>guard(fn);return x;}
-function showError(e){$('notice').textContent=e.message||String(e);}
-async function guard(fn){try{$('notice').textContent='';await fn();}catch(e){showError(e);}}
+
+function el(tag,text,cls) {
+  const x=document.createElement(tag);
+  if(text!==undefined) x.textContent=text;
+  if(cls) x.className=cls;
+  return x;
+}
+function button(text,fn,cls) {
+  const x=el('button',text,cls);
+  x.type='button'; x.onclick=()=>guard(fn); return x;
+}
+function fold(title,child) {
+  const node=el('details');
+  node.append(el('summary',title),child); return node;
+}
+function error(e) {
+  $('notice').textContent=e.message||String(e);
+}
+async function guard(fn) {
+  try { $('notice').textContent=''; await fn(); } catch(e) { error(e); }
+}
 async function api(path,data) {
   const options={headers:{'X-Agent-Lab':token,'Authorization':'Bearer '+access},cache:'no-store'};
-  if(data!==undefined){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(data);}
-  const r=await fetch(path,options);const d=await r.json();if(!r.ok)throw Error(d.error||'操作未完成');return d;
+  if(data!==undefined) {
+    options.method='POST'; options.headers['Content-Type']='application/json';
+    options.body=JSON.stringify(data);
+  }
+  const r=await fetch(path,options);
+  const d=await r.json();
+  if(!r.ok) throw Error(d.error||'Unable to complete this action.');
+  return d;
 }
-function query(extra={}) {return new URLSearchParams({id:current,...(scenario?{case:scenario}:{}),...extra}).toString();}
+function identity() {return {id:current,...(scenario?{case:scenario}:{})};}
+function query(extra={}) {return new URLSearchParams({...identity(),...extra}).toString();}
 function prose(tag,text){
   const node=el(tag);let offset=0;
   const pattern=/\\([\\`*{}\[\]()#+\-.!_|>])|\*\*((?:\\.|[^*\\])+?)\*\*/g;
@@ -46,232 +132,481 @@ function doc(text){
     const h=line.match(/^(#{1,3})\s+(.+)/);box.append(prose(h?'h'+Math.min(3,h[1].length):'p',h?h[2]:line));
   }return box;
 }
-async function list(){
-  const data=await api('/api/sessions');readOnly=data.read_only===true;
-  $('inspection-note').hidden=!readOnly;$('new-session').disabled=readOnly;
-  if(readOnly){$('intake').hidden=true;$('inspection-empty').hidden=!!current;}
+
+function page(id) {
+  for(const section of ['start','saved','intake','workspace']) $(section).hidden=section!==id;
+  $('home').hidden=id==='start'||id==='intake'||readOnly;
+  $('history').hidden=id==='saved'||!$('sessions').querySelector('button');
+}
+function reset() {
+  version++; current=scenario=view=selected=submitted=null;
+  stepKey=fileKey=exportKey=taskKey=feedKey=choicesKey='';
+  replyDraft=preferredChat=null;
+  previews.clear();
+  sessionStorage.removeItem('agent-lab-scene');
+  $('notice').textContent=$('outcome').textContent='';
+  $('download-area').hidden=true;
+  $('download').removeAttribute('href');
+  $('summary').replaceChildren();
+  $('cases').replaceChildren();
+  $('chat-select').replaceChildren();
+  $('intake-form').reset();
+  $('raw').open=false;
+  $('record-json').textContent='';
+  tab('work');
+}
+function choose(format) {
+  reset(); mode=format;
+  const [name,label,help]=formats[format];
+  $('format').textContent=name;
+  $('goal-label').hidden=mode!=='text';
+  $('files-label').textContent=label;
+  $('uploads').multiple=mode!=='mid_test';
+  $('uploads').accept=mode==='mid_test'?'.zip':mode==='role_files'?'.md,.zip':'.md,.txt';
+  $('uploads').required=mode!=='text';
+  $('upload-help').textContent=help+' Up to 1 MiB per file.';
+  page('intake');
+  if(mode==='text') $('goal').focus();
+}
+function sessionName(s) {return s.mode==='mid_test'?'Mid-test':s.title;}
+async function list() {
+  const data=await api('/api/sessions');
+  readOnly=data.read_only===true;
+  $('inspection').hidden=!readOnly;
   $('sessions').replaceChildren();
-  for(const s of data.sessions)$('sessions').append(button(s.title,()=>openScene(s.id),'session'));
+  for(const s of data.sessions.sort((a,b)=>b.created-a.created)) {
+    const item=button('',()=>openScene(s.id),'session');
+    item.append(el('strong',sessionName(s)),el('small',formats[s.mode][0]+' · '+
+      new Date(s.created*1000).toLocaleString('en-GB')));
+    $('sessions').append(item);
+  }
+  if(!data.sessions.length) $('sessions').append(el('p','No sessions saved here yet.'));
+  return data.sessions;
 }
-async function openScene(id){
-  current=id;scenario=null;selected=null;exported=null;sessionStorage.setItem('agent-lab-scene',id);
-  $('intake').hidden=true;$('inspection-empty').hidden=true;$('workspace').hidden=false;$('export-result').hidden=true;await refresh();
+async function openScene(id,which=null) {
+  reset(); current=id; scenario=which;
+  sessionStorage.setItem('agent-lab-scene',JSON.stringify(identity()));
+  page('loading');
+  try {await refresh();} catch(e) {reset(); page('saved'); throw e;}
 }
-function nextStep(state){
-  if(state.job?.running)return null;
-  if(state.read_only)return ['仅查看与导出','可以选择任务、打开文件、查看对话和导出结果。待回答、待验收或待执行的事项会保留，本次不会替你作决定。'];
-  if(state.job?.error)return ['先检查本次操作','本次操作未完成，请查看上方原因。当前记录保留；检查后再决定下一步。'];
-  if(state.attention?.length)return ['先检查服务或运行中断','查看上方原因和处理说明。可以先导出保存的结果与过程；查看和导出不会重发模型请求。'];
-  const requests=state.requests||[];
-  if(requests.some(r=>r.status==='pending'&&r.kind==='clarification'))
-    return ['需要你回答','在“任务与结果”点击“回答这个问题”，用自己的话回答。回答保存后，再点“开始 / 继续运行”。'];
-  if(requests.some(r=>r.status==='pending'&&r.kind==='approval'))
-    return ['需要你决定','在“任务与结果”核对操作目标和参数，再选择同意或拒绝。同意后仍需单独释放才会执行。'];
-  if(requests.some(r=>r.status==='granted_awaiting_release'))
-    return ['已批准，尚未执行','核对目标、参数和版本后，才点击“释放并执行已批准操作”。批准本身不会执行操作。'];
-  const tasks=state.tasks||[];
-  if(tasks.some(d=>d.task.state==='running'&&d.runner?.status==='awaiting_verification'))
-    return ['有提交待检查','在“任务与结果”的任务树选中“待检查”的任务，打开文件核对，再检查通过或退回修改。检查后再继续运行。'];
-  if(tasks.some(d=>['budget_paused','progress_paused','calling','provider_uncertain'].includes(d.runner?.status)))
-    return ['到达运行检查点','先查看过程记录中的暂停或中断原因，保留文件并导出现场。不要反复点击运行或重发。'];
-  if(!tasks.length)return state.cases?.length?['先选择原题场景','在上方选择场景，再查看对应题目和任务。']:null;
-  const roots=tasks.filter(d=>!d.task.parent);
-  if(roots.length&&roots.every(d=>['succeeded','failed','cancelled'].includes(d.task.state))){
-    if(state.ordered?.[1]?.state==='not_posted')
-      return ['本题已结束，第二题尚未发布','先查看本题状态和文件并导出记录，再按原题要求发布同组第二题。本题失败也会保留在结果中。'];
-    return roots.every(d=>d.task.state==='succeeded')?
-      ['主任务已完成','先打开提交文件检查，再点“导出结果与过程”保存总览和文件。完成状态不代替内容正确性的判断。']:
-      ['任务已结束，含未完成结果','查看失败或取消原因，并导出当时的文件和过程。保留这次结果，不把它当作完成。'];
+async function create() {
+  const files=[];
+  const inputs=[...$('uploads').files];
+  const goal=mode==='text'?$('goal').value:'';
+  if(!goal.trim()&&!inputs.length) throw Error('Enter a goal or choose a task file.');
+  if(new TextEncoder().encode(goal).length>65536) throw Error('Keep the goal within 64 KiB. Use attachments for longer material.');
+  if(inputs.length>16) throw Error('Select at most 16 files.');
+  if(mode==='role_files' && !(inputs.length===1 && /\.zip$/i.test(inputs[0].name)) &&
+      inputs.map(x=>x.name).sort().join('|')!=='01_role_initialization.md|02_task.md|README.md')
+    throw Error(formats.role_files[2]);
+  for(const file of inputs) {
+    if(file.size>1048576) throw Error('Each file must be at most 1 MiB.');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    let binary='';
+    for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    files.push({name:file.name,base64:btoa(binary)});
   }
-  return roots.length&&roots.every(d=>d.task.state==='pending')?
-    ['任务已保存，尚未开始','点击“开始 / 继续运行”才会调用模型处理任务。只保存题目不会启动团队。']:
-    ['等待你继续运行','当前网页没有运行中的任务操作。点击“开始 / 继续运行”推进到下一个检查点；回答、验收和普通聊天不会自行启动任务。'];
+  const result=await api('/api/create',{mode,goal,files});
+  await list(); await openScene(result.id);
 }
-async function refresh(){
-  if(!current)return;
-  view=await api('/api/view?'+query());
-  readOnly=view.read_only===true;
-  $('scene-title').textContent=view.meta.title;
-  $('operator-note').textContent=view.meta.operator_note||'真实问答、检查和授权由当前使用者作出；关闭页面不会改变保存状态。';
-  const cases=$('cases');cases.replaceChildren();
-  if(view.cases.length){
-    const select=el('select');select.setAttribute('aria-label','原题场景');select.append(new Option('选择原题场景',''));
-    for(const x of view.cases)select.append(new Option(x,x));select.value=scenario||'';
-    select.onchange=()=>guard(async()=>{scenario=select.value||null;selected=null;await refresh();});cases.append(select);
+
+function tab(name) {
+  for(const b of document.querySelectorAll('[data-tab]')) {
+    const active=b.dataset.tab===name;
+    $(b.dataset.tab).hidden=!active;
+    b.setAttribute('aria-pressed',String(active));
   }
-  const busy=!!view.job?.running;
-  const waiting=(view.requests||[]).some(r=>['pending','granted_awaiting_release'].includes(r.status));
-  const working=view.job?.action==='export'?'正在整理已保存的结果和过程；导出不会调用模型。':
-    (view.job?.action==='advance'?'团队正在处理任务。页面会刷新保存的记录；不会自动回答、验收或重发。':'正在保存本次操作，请等待记录更新。');
-  $('job').textContent=busy?working:
-    (view.job?.error?'本次操作已停止：'+view.job.error:(waiting?(readOnly?'保存的任务仍有待处理事项；本次仅查看与导出。':'团队正在等待你的回答或决定，请在“任务与结果”查看。'):''));
-  if(view.job?.result?.download&&exported!==view.job.result.download){
-    exported=view.job.result.download;$('export-result').hidden=false;$('summary').replaceChildren(doc(view.job.result.summary));
-  }
-  for(const id of ['advance','export','next'])$(id).disabled=busy||(!view.tasks.length&&(!view.ordered));
-  $('next').hidden=!view.ordered;
-  if(view.ordered)$('next').disabled=readOnly||busy||!['succeeded','failed','cancelled'].includes(view.ordered[0].state)||view.ordered[1].state!=='not_posted';
-  const tasks=view.tasks||[];
-  $('advance').disabled=readOnly||busy||!tasks.some(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
-  $('attention').replaceChildren();
-  for(const n of view.attention||[]){
-    const card=el('div',undefined,'card warning');
-    card.append(el('strong',n.assignee+' · '+n.title),el('p',n.guidance),
-      el('p','本次请求已停止，没有自动重试。'+(n.usage_unknown?'服务未报告本次用量，不能按零用量计算。':'')),
-      el('p',n.terminal?'此任务已停止，不能用“继续运行”重新发送。可查看文件并导出完整记录；恢复服务后如需重新尝试，请新建任务并保留本次失败现场。':
-        '任务和文件已保留；检查中断情况后，可在下方申请一次新的计数请求。'));
-    $('attention').append(card);
-  }
-  const guidance=nextStep(view);$('guidance').hidden=!guidance;
-  $('guidance-title').textContent=guidance?.[0]||'';$('guidance-text').textContent=guidance?.[1]||'';
-  if(!tasks.some(t=>t.task.id===selected))selected=tasks.find(t=>!t.task.parent)?.task.id||null;
-  $('tasks').replaceChildren();
-  for(const d of tasks){
-    const t=d.task;const row=el('div',undefined,'card'+(t.id===selected?' selected':''));
-    row.append(el('span',labels[d.runner?.status]||labels[t.state]||t.state,'tag'),el('strong',(t.parent?'↳ ':'')+t.assignee),
-      el('p',t.title.length>95?t.title.slice(0,95)+'…':t.title),el('small',Math.round(t.elapsed_seconds)+' 秒 · '+(d.runner?.attempts||0)+' 次请求'));
-    row.append(button('查看提交与记录',async()=>{selected=t.id;renderDetail();await refresh();}));$('tasks').append(row);
-  }
-  if(!tasks.length)$('tasks').append(el('p',view.cases.length?'先选择原题场景。':'当前没有任务。'));
-  renderDetail();renderRequests(busy);renderChat();
-  $('record-json').textContent=JSON.stringify({metrics:view.metrics,ordered:view.ordered,uncertain:view.uncertain,
-    tasks:tasks.map(d=>({task:d.task,runner:d.runner,events:d.events,tool_calls:d.tool_calls}))},null,2);
+  if(!view) return;
+  if(name==='chat') renderFeed();
+  if(name==='records') renderEvents();
 }
-function renderDetail(){
-  const box=$('detail');box.replaceChildren();const d=view?.tasks.find(t=>t.task.id===selected);
-  if(!d){box.append(el('p','选择一个任务查看文件。'));return;}
-  box.append(el('h3',d.task.assignee+' · '+(labels[d.task.state]||d.task.state)),el('p',d.task.title));
-  for(const f of d.files){
-    const item=el('div',undefined,'card');item.append(el('strong',f.path),el('p',f.error||('SHA-256 '+(f.current?.sha256||'无当前版本')),'muted'));
-    const previewKey=current+':'+d.task.id+':'+f.path+':'+f.current?.sha256;
-    if(f.current&&f.matches_receipt&&!f.error)item.append(button('打开文件',async()=>{
-      const result=await api('/api/file?'+query({task:d.task.id,path:f.path}));
-      previews.set(previewKey,result.content);renderDetail();
-    },'file'));
-    if(previews.has(previewKey)){
-      const details=el('details');details.open=true;details.append(el('summary',f.path));
-      details.append(/\.(md|txt)$/i.test(f.path)?doc(previews.get(previewKey)):el('pre',previews.get(previewKey)));item.append(details);
+function duration(s) {
+  const n=Math.floor(s);
+  return n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s';
+}
+function renderOverview() {
+  $('scene-title').textContent=sessionName(view.meta);
+  $('context').textContent=[formats[view.meta.mode][0],view.meta.model].filter(Boolean).join('  /  ');
+  $('operator-note').textContent=view.meta.operator_note||'';
+  const cases=$('cases');
+  if(view.cases.length && !cases.childElementCount) {
+    const picker=el('select');
+    picker.setAttribute('aria-label','Scenario');
+    picker.append(new Option('Choose scenario',''));
+    for(const key of view.cases) picker.append(new Option(key.replaceAll('-',' '),key));
+    picker.value=scenario||'';
+    picker.onchange=()=>guard(()=>openScene(current,picker.value||null));
+    cases.append(picker);
+  }
+  if(!view.cases.length) cases.replaceChildren();
+  const tasks=view.tasks, metrics=$('metrics');
+  metrics.replaceChildren();
+  if(!tasks.length) return;
+  const count=tasks.filter(d=>d.task.state==='succeeded').length;
+  const progress=el('progress');
+  progress.max=tasks.length; progress.value=count;
+  progress.setAttribute('aria-label','Completed tasks including subtasks');
+  const agentCount=new Set(tasks.map(d=>d.task.assignee)).size;
+  const attempts=tasks.reduce((sum,d)=>sum+(d.runner?.attempts||0),0);
+  const children=tasks.filter(d=>d.task.parent).length;
+  metrics.append(progress,el('strong',count+' of '+tasks.length+' tasks complete'),
+    el('span',agentCount+' agent'+(agentCount===1?'':'s')),
+    el('span',children+' subtask'+(children===1?'':'s')),
+    el('span',attempts+' model attempt'+(attempts===1?'':'s')));
+  if(view.ordered) for(const t of view.ordered) metrics.append(el('small','Task '+t.sequence+' · '+(labels[t.state]||t.state)));
+}
+function renderTeam() {
+  const tasks=view.tasks, box=$('tasks');
+  const signature=JSON.stringify([selected,...tasks.map(d=>[d.task.id,status(d),d.runner?.attempts])]);
+  if(signature!==taskKey) {
+    taskKey=signature; box.replaceChildren();
+    const branch=(parent,depth)=>{
+      for(const d of tasks.filter(d=>d.task.parent===parent)) {
+        const t=d.task;
+        const row=button('',()=>{selected=t.id;renderTeam();},'task depth-'+Math.min(4,depth));
+        row.setAttribute('aria-pressed',String(selected===t.id));
+        row.title=t.title; row.dataset.id=t.id;
+        row.append(el('strong',(depth?'↳ ':'')+role(t.assignee)),el('small','','clock'),el('span',status(d),'tag '+t.state));
+        box.append(row);
+        branch(t.id,depth+1);
+      }
+    };
+    branch(null,0);
+  }
+  for(const row of box.children) {
+    const d=tasks.find(t=>t.task.id===row.dataset.id);
+    row.querySelector('.clock').textContent=duration(d.task.elapsed_seconds)+' · '+(d.runner?.attempts||0)+' attempts';
+  }
+  renderDetail();
+}
+function renderDetail() {
+  const d=view.tasks.find(t=>t.task.id===selected);
+  $('detail').hidden=!d;
+  if(!d) return;
+  const sig=JSON.stringify([selected,d.confirmation,d.events.length,status(d)]);
+  if(sig===fileKey) return;
+  fileKey=sig;
+  const box=$('detail');
+  box.replaceChildren(el('h2',role(d.task.assignee)));
+  box.append(fold('Task description',el('p',d.task.title,'verbatim')));
+  const summary=proposal(d).summary;
+  if(summary) box.append(fold('Submission summary',doc(String(summary))));
+  box.append(el('h3','Files'));
+  if(!d.files.length) box.append(el('p','No files yet.','muted'));
+  const ordered=[...d.files].sort((a,b)=>Number(a.path.startsWith('inputs/'))-Number(b.path.startsWith('inputs/')));
+  for(const f of ordered) {
+    const item=el('div',undefined,'file');
+    if(!f.current || !f.matches_receipt || f.error) {
+      item.append(el('strong',f.path),el('small',f.error||'No matching saved version.'));
+    } else {
+      const key=[current,scenario,d.task.id,f.path,f.current.sha256].join(':');
+      const content=el('div',undefined,'preview');
+      const render=text=>content.replaceChildren(/\.md$/i.test(f.path)?doc(text):el('pre',text));
+      const details=fold(f.path,content);
+      if(previews.has(key)) {details.open=true;render(previews.get(key));}
+      details.ontoggle=()=>guard(async()=>{
+        if(!details.isConnected) return;
+        if(!details.open) {previews.delete(key);return;}
+        if(previews.has(key)) return;
+        const scope=query();
+        content.textContent='Loading…';
+        const result=await api('/api/file?'+query({task:d.task.id,path:f.path}));
+        if(scope!==query()||!details.open||!details.isConnected) return;
+        if(result.sha256!==f.current.sha256) {content.textContent='File changed. Refresh before reviewing.';return;}
+        previews.set(key,result.content); render(result.content);
+      });
+      item.append(details,el('small','SHA-256 '+f.current.sha256,'hash'));
     }
     box.append(item);
   }
-  if(!d.files.length)box.append(el('p','尚无保存的文件。','muted'));
-  if(d.runner?.status==='awaiting_verification'&&d.task.state==='running'){
-    box.append(button('检查通过',()=>decision({action:'review',task:selected,accept:true,confirmation:d.confirmation},'确认当前提交通过',
-      JSON.stringify({task:d.task,files:d.files},null,2),'写明具体检查依据')));
-    const proposal=[...(d.events||[])].reverse().find(e=>e.kind==='completion_proposed')?.detail||{};
-    const failed=(proposal.unreplaced_failed_subtasks||[]).map(c=>c.id);
-    if(failed.length){
-      const unoffered=proposal.failed_subtask_unoffered_files||{};
-      box.append(el('p','这次提交带有未替换的失败子任务：'+failed.join('，')+'。“检查通过”会被拒绝；确认可以接受时请用“豁免失败子任务并通过”。','muted'));
-      box.append(button('豁免失败子任务并通过',()=>decision({action:'review',task:selected,accept:true,waive_failed_subtasks:failed,confirmation:d.confirmation},
-        '豁免以下失败子任务并确认通过',JSON.stringify({failed_subtasks:proposal.unreplaced_failed_subtasks,unoffered_files:unoffered},null,2),'写明为什么可以接受这些失败')));
-    }
-    box.append(button('退回修改',()=>decision({action:'review',task:selected,accept:false,confirmation:d.confirmation},'退回当前提交',
-      d.task.title,'写明需要修改的内容')));
+}
+
+function renderConversations() {
+  const chats=view.conversations;
+  const sig=JSON.stringify(chats.map(c=>[c.conversation.id,members(c)]));
+  if(sig!==choicesKey) {
+    choicesKey=sig;
+    const select=$('chat-select'), prior=preferredChat||select.value;
+    preferredChat=null;
+    select.replaceChildren(...chats.map(c=>new Option(chatName(c),c.conversation.id)));
+    if(chats.some(c=>c.conversation.id===prior)) select.value=prior;
   }
-  if(!view.job?.running&&['calling','provider_uncertain'].includes(d.runner?.status))
-    box.append(button('检查中断后申请重发',()=>decision({action:'resend',task:selected},'允许一次新的、计数的请求',
-      '先确认旧运行已停止。前次请求可能已被服务处理；此操作不会重放已执行的工具。','写明检查情况和重发原因')));
-  if(readOnly)for(const b of box.querySelectorAll('button'))if(!b.classList.contains('file'))b.disabled=true;
+  if(!$('chat').hidden) renderFeed();
 }
-function renderRequests(busy){
-  const box=$('requests');box.replaceChildren();
-  for(const r of view.requests||[]){
-    if(!['pending','granted_awaiting_release'].includes(r.status))continue;
-    const card=el('div',undefined,'card warning');card.append(el('strong',r.kind==='clarification'?'团队需要你的信息':'关键操作等待你的决定'),el('p',r.prompt));
-    if(r.action)card.append(el('pre',JSON.stringify({action:r.action,digest:r.digest,status:r.status},null,2)));
-    const bound={request:r.id,confirmation:r.confirmation};
-    if(r.kind==='clarification')card.append(button('回答这个问题',()=>decision({action:'answer',...bound},'回答团队的追问',r.prompt,'填写你的回答')));
-    else if(r.status==='pending'){
-      card.append(button('同意这项操作',()=>decision({action:'approve',...bound},'批准页面显示的精确操作',
-        JSON.stringify(r,null,2),'写明决定依据')));
-      card.append(button('拒绝',()=>decision({action:'deny',...bound},'拒绝这项操作',JSON.stringify(r,null,2),'写明决定依据'),'danger'));
-    }else card.append(button('释放并执行已批准操作',()=>decision({action:'release',...bound},'执行已批准的精确操作',
-      JSON.stringify(r,null,2),'确认你已核对目标、参数和版本'),'danger'));
-    for(const b of card.querySelectorAll('button'))b.disabled=readOnly||busy;box.append(card);
-  }
-}
-function decision(payload,title,body,label){
-  if(readOnly)throw Error('当前仅查看与导出；任务决定已停用。');
-  pendingDecision=payload;$('decision-title').textContent=title;$('decision-body').textContent=body;
-  const context=$('decision-context');context.replaceChildren();
-  const record=$('decision-record');record.hidden=payload.action==='answer';record.open=true;
-  if(['approve','deny','release'].includes(payload.action)){
-    const request=JSON.parse(body),action=request.action||{},args=action.arguments||{};
-    const tools={delete_text:'删除任务文件',git_push:'推送 Git 提交'};
-    const fields={path:'目标文件',expected_sha256:'目标文件版本 SHA-256',repository:'代码仓库',remote:'远端',branch:'目标分支',commit:'提交',expected_commit:'预期提交'};
-    context.append(el('p','本次操作：'+(tools[action.tool]||action.tool||'关键操作')),el('p',request.prompt));
-    const values=el('dl',undefined,'decision-arguments');
-    for(const [key,value] of Object.entries(args))values.append(el('dt',fields[key]||key),el('dd',typeof value==='string'?value:JSON.stringify(value)));
-    context.append(values,el('p',payload.action==='release'?'确认后将释放并执行上述已批准操作。请再次核对目标、参数和版本。':
-      (payload.action==='deny'?'拒绝后，这项请求所在任务及其未完成子任务会被取消。':'本次只记录同意；仍需单独点击“释放并执行已批准操作”，才会执行。')));
-    record.open=false;
-  }else context.append(el('p',payload.action==='answer'?body:(payload.action==='review'?'先检查本次提交的文件，再记录实际检查依据或修改意见。':'请检查本次操作的具体内容。')));
-  $('decision-label').firstChild.textContent=label;$('decision-text').value='';$('decision-text').required=true;$('decision').showModal();
-}
-async function action(payload){
-  if(readOnly&&payload.action!=='export')throw Error('当前仅查看与导出；任务操作已停用。');
-  await api('/api/action',{id:current,...(scenario?{case:scenario}:{}),...payload});await refresh();
-}
-function renderChat(){
-  const select=$('chat-select'),prior=select.value;select.replaceChildren();
-  for(const chat of view.conversations||[])select.append(new Option(chat.conversation.kind+' · '+chat.conversation.id.slice(0,8),chat.conversation.id));
-  if([...select.options].some(o=>o.value===prior))select.value=prior;
-  renderFeed();
-  const agents=[...new Set((view.conversations||[]).flatMap(c=>c.conversation.members.filter(m=>m.kind==='agent').map(m=>m.id)))];
-  const chosen=new Set([...$('people').querySelectorAll('input:checked')].map(x=>x.value));$('people').replaceChildren();
-  for(const agent of agents){const label=el('label',agent),check=el('input');check.type='checkbox';check.value=agent;check.checked=chosen.has(agent);label.prepend(check);$('people').append(label);}
-  const old=$('assignee').value;$('assignee').replaceChildren();
-  const chat=(view.conversations||[]).find(c=>c.conversation.id===select.value);
-  for(const m of chat?.conversation.members||[])if(m.kind==='agent')$('assignee').append(new Option(m.id,m.id));
-  if([...$('assignee').options].some(o=>o.value===old))$('assignee').value=old;
-  $('message-form').hidden=readOnly;
-  $('chat-form').hidden=readOnly||view.meta.mode==='mid_test';$('task-form').hidden=readOnly||view.meta.mode==='mid_test';
-}
-function renderFeed(){
-  $('feed').replaceChildren();
-  const chat=view?.conversations.find(c=>c.conversation.id===$('chat-select').value);
-  const eventNames={created:'提交了任务',started:'开始处理任务',delegated:'分派了子任务',human_requested:'提出了问题或操作请求',
-    human_responded:'已记录回答或决定',succeeded:'任务已完成',failed:'任务失败',cancelled:'任务已取消'};
-  for(const row of chat?.feed||[]){
-    const card=el('div',undefined,'card');card.append(el('small',row.actor||row.sender||row.type,'muted'));
-    if(row.body)card.append(doc(row.body));
+function renderFeed() {
+  const chat=view.conversations.find(c=>c.conversation.id===$('chat-select').value);
+  const sig=JSON.stringify([chat?.conversation.id,chat?.feed.length,view.requests.map(r=>r.status)]);
+  if(sig===feedKey) return;
+  feedKey=sig;
+  const box=$('feed'); box.replaceChildren();
+  for(const row of [...(chat?.feed||[])].reverse()) {
+    const card=el('div',undefined,'entry');
+    card.append(el('small',row.actor||row.sender||row.type));
+    if(row.body) card.append(doc(row.body));
     else {
-      card.append(el('p',eventNames[row.kind]||'任务状态已更新'));
-      const request=(view.requests||[]).find(r=>r.id===row.detail?.request);
-      if(request)card.append(el('p',request.prompt));
+      const request=view.requests.find(r=>r.id===row.detail?.request);
+      card.append(el('strong',role(row.kind||'Task update')));
+      if(request && row.kind==='human_requested') card.append(doc(request.prompt));
+      if(request && row.kind==='human_responded' && typeof request.response==='string') card.append(el('p',request.response));
     }
-    $('feed').append(card);
+    box.append(card);
+  }
+  if(!box.childElementCount) box.append(el('p','No messages yet.'));
+}
+function renderEvents() {
+  const rows=view.tasks.flatMap(d=>d.events.map(e=>({...e,owner:d.task.assignee})));
+  rows.sort((a,b)=>b.sequence-a.sequence);
+  $('events').replaceChildren(...rows.slice(0,16).map(e=>el('p',role(e.owner)+' · '+role(e.kind),'entry')));
+  if($('raw').open) $('record-json').textContent=JSON.stringify({
+    metrics:view.metrics, ordered:view.ordered, uncertain:view.uncertain, requests:view.requests,
+    tasks:view.tasks.map(({task,runner,events,tool_calls})=>({task,runner,events,tool_calls}))
+  },null,2);
+}
+function selectField(label,options,prior) {
+  const node=el('label',label), select=el('select');
+  select.append(...options.map(([key,name])=>new Option(name,key)));
+  if(options.some(([key])=>key===prior)) select.value=prior;
+  node.append(select); $('fields').append(node); return select;
+}
+function renderStep() {
+  const steps=stepsFor(view);
+  const key=JSON.stringify([current,scenario,choicesKey,...steps.map(s=>[s.kind,s.task,s.request,s.confirmation,s.title])]);
+  if(key===stepKey) return;  // Never replace text, focus or selection on a polling tick.
+  stepKey=key;
+  const picker=$('action');
+  picker.replaceChildren(...steps.map((s,i)=>{
+    const owner=s.d?.task.assignee||s.r?.assignee;
+    const title=s.kind==='advance' && steps.filter(t=>t.kind==='advance').length>1?
+      short(s.d.task.title,36):s.title;
+    return new Option(title+(owner?' · '+role(owner):''),String(i));
+  }));
+  $('action-label').hidden=steps.length===1;
+  picker.onchange=()=>renderForm(steps[Number(picker.value)]);
+  renderForm(steps[0]);
+}
+function renderForm(s) {
+  const {kind,task,request,confirmation,d,r}=s;
+  const buttons=$('buttons'), desc=$('description'), form=$('action-form'), input=$('response');
+  buttons.replaceChildren(); desc.replaceChildren(); $('fields').replaceChildren();
+  const target=JSON.stringify([kind,task,request,confirmation]);
+  input.value=replyDraft?.target===target?replyDraft.text:'';
+  input.oninput=()=>{replyDraft={target,text:input.value};};
+  input.disabled=true; input.maxLength=4096;
+  $('response-label').hidden=true;
+  $('chat-select').parentNode.hidden=['message','task'].includes(kind);
+  $('step-label').textContent=kind==='busy'?'In progress':s.r||kind==='review'?'Your turn':'Next step';
+  $('step').textContent=kind==='advance'?(s.title==='Start run'?'Ready to start':'Ready to continue'):s.title;
+  form.onsubmit=e=>e.preventDefault();
+  const say=(t)=>desc.append(el('p',t));
+  const ask=label=>{
+    $('response-label').hidden=false; input.disabled=false; $('prompt').textContent=label;
+  };
+  const send=(label,build,style='primary')=>{
+    const b=el('button',label,style);
+    b.type='submit';
+    b.build=build;
+    buttons.append(b);
+  };
+  const bound={request,confirmation};
+  if(task && selected!==task) {selected=task;tab('work');}
+  if(r) desc.append(el('strong',role(r.assignee)),doc(r.prompt));
+  if(kind==='answer') {
+    ask('Your answer');
+    send('Send answer',()=>({action:'answer',...bound}));
+  } else if(kind==='approve'||kind==='release') {
+    const action=r.action||{};
+    desc.append(el('strong',action.tool||'Requested action'),el('pre',JSON.stringify(action.arguments||action,null,2)),
+      fold('Exact request and digest',el('pre',JSON.stringify(r,null,2))));
+    if(kind==='approve') {
+      say('Approval records permission only. Denying cancels the task and unfinished children.');
+      send('Approve only',()=>({action:'approve',...bound}));
+      send('Deny and cancel',()=>({action:'deny',...bound}),'danger');
+    } else {
+      say('Approved, still unexecuted. Check the target and version. Releasing runs this action now.');
+      const confirmed=el('input'), check=el('label','I checked the exact action and target above.');
+      confirmed.type='checkbox'; confirmed.required=true;
+      check.prepend(confirmed); $('fields').append(check);
+      send('Release and execute',()=>({action:'release',...bound}),'danger');
+    }
+  } else if(kind==='review') {
+    const proposed=proposal(d), failed=proposed.unreplaced_failed_subtasks||[];
+    desc.append(el('strong',role(d.task.assignee)),doc(String(proposed.summary||d.task.title)));
+    say('Check the files for this submission before deciding.');
+    desc.append(button('Inspect submission',()=>{
+      selected=task;tab('work');renderTeam();$('detail').scrollIntoView({block:'nearest'});
+    },'plain'));
+    desc.append(fold('Submission and file versions',el('pre',JSON.stringify({task:d.task,files:d.files},null,2))));
+    ask('What did you check, or what needs fixing?');
+    const base={action:'review',task,confirmation};
+    if(failed.length) {
+      say('These failed subtasks have no replacement. A waiver accepts the listed failures.');
+      desc.append(el('pre',JSON.stringify({failed,unoffered:proposed.failed_subtask_unoffered_files},null,2)));
+      send('Waive listed failures and accept',()=>({...base,accept:true,waive_failed_subtasks:failed.map(c=>c.id)}),'danger');
+    } else send('Accept',()=>({...base,accept:true}));
+    send('Return for revision',()=>({...base,accept:false}),'secondary');
+  } else if(kind==='resend') {
+    say('Check that the previous run has stopped. The provider may already have processed it. A new attempt counts against the allowance when you continue.');
+    ask('What did you verify, and why retry?');
+    send('Allow one new attempt',()=>({action:kind,task,confirmation}),'danger');
+  } else if(kind==='close-unfinished') {
+    say('Inspect and export the work first. Ending this task marks it failed and cancels unfinished subtasks. This cannot be undone.');
+    ask('Why stop here?');
+    send('End task as failed',()=>({action:kind,task,confirmation}),'danger');
+  } else if(kind==='advance') {
+    if(view.tasks.filter(t=>!t.task.parent).length>1) desc.append(el('strong',short(d.task.title,150)));
+    say('The team will run until it needs your input or reaches a checkpoint.');
+    send(s.title,()=>({action:kind,task,confirmation}));
+  } else if(kind==='next') {
+    say('Task 1 has ended. Task 2 uses the same team. Its run starts separately.');
+    send('Post task 2',()=>({action:kind}));
+  } else if(kind==='message'||kind==='task') {
+    const chats=view.conversations;
+    input.oninput=null; input.value='';
+    const recipient=selectField('Send to',chats.map(c=>[c.conversation.id,chatName(c)]),$('chat-select').value);
+    let assignee;
+    const update=()=>{
+      if(assignee) assignee.parentNode.remove();
+      $('chat-select').value=recipient.value;
+      tab('chat');
+      if(kind==='task') assignee=selectField('Lead agent',members(chats[recipient.selectedIndex]).map(m=>[m,role(m)]));
+    };
+    recipient.onchange=()=>{input.value='';update();};update();
+    if(kind==='message') {
+      say('Messages stay in this conversation. They do not start a run.');
+      ask('Message'); send('Send message',()=>({action:kind,chat:recipient.value}));
+    } else {
+      ask('Follow-up goal'); input.maxLength=65536;
+      send('Save follow-up',()=>({action:kind,chat:recipient.value,assignee:assignee.value,goal:input.value}));
+    }
+  } else if(kind==='chat') {
+    const type=selectField('Conversation type',[['private','Private · one agent'],['group','Group · multiple agents']]);
+    const agents=new Set(view.conversations.flatMap(members));
+    const group=el('fieldset'); group.append(el('legend','Participants'));
+    for(const agent of agents) {
+      const label=el('label',role(agent)), check=el('input');
+      check.type='checkbox'; check.value=agent; label.prepend(check); group.append(label);
+    }
+    $('fields').append(group);
+    send('Create conversation',()=>{
+      const participants=Array.from(group.querySelectorAll('input:checked'),x=>x.value);
+      if(type.value==='private'?participants.length!==1:participants.length<2) throw Error('Check the number of participants.');
+      return {action:kind,kind:type.value,participants};
+    });
+  } else {
+    const hints={
+      inspect:'Open files, read conversations or export a ZIP. All decisions remain on hold.',
+      busy:'Progress updates here automatically. You can inspect the saved records while you wait.',
+      choose:'Each scenario keeps its own team and two tasks in order.',
+      paused:'Inspect Activity and export the current files. No request will be resent automatically.',
+      done:'Check the files and export a ZIP with the results and activity record.'
+    };
+    say(hints[kind]);
+  }
+  if(task) renderTeam();
+  $('step').closest('aside').scrollTop=0;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const submit=e.submitter;
+    if(!submit?.build || !buttons.contains(submit) || !form.reportValidity()) return;
+    guard(async()=>{
+      if(!input.disabled&&!input.value.trim()) throw Error('Please write a response first.');
+      const payload=submit.build();
+      if(!input.disabled && kind!=='task') payload.text=input.value;
+      await action(payload);
+    });
+  };
+}
+function showJob(job) {
+  const message=$('outcome');
+  message.className=job.error?'error':'';
+  const outcomes={answer:'Answer recorded. Continue when ready.',approve:'Permission recorded. Execution still requires release.',
+    deny:'Request denied.',release:'Release processed. Check Activity for the outcome.',review:'Review recorded.',
+    message:'Message saved.',chat:'Conversation created.',task:'Follow-up saved.',resend:'Decision saved. Continue to make a new attempt.',
+    next:'Task 2 posted.','close-unfinished':'Task closed as failed.'};
+  message.textContent=job.running?'':job.error||outcomes[job.action]||'';
+  if(job.result?.download && exportKey!==job.result.download) {
+    exportKey=job.result.download;
+    $('download-area').hidden=false;
+    $('download').href='/result/'+exportKey;
+    $('summary').replaceChildren(doc(job.result.summary.replace(/^# Result overview .*/, '# Result overview')));
+  }
+  const attention=$('attention'); attention.replaceChildren();
+  for(const n of view.attention||[]) {
+    const card=el('div',undefined,'note');
+    card.append(el('strong',role(n.assignee)+' · '+n.title),el('p',n.guidance));
+    if(n.usage_unknown) card.append(el('small','Usage for this attempt is unknown.'));
+    attention.append(card);
   }
 }
-$('intake-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
-  const files=[];for(const file of $('uploads').files){
-    if(file.size>1048576)throw Error('单份文件不能超过 1 MiB');
-    const bytes=new Uint8Array(await file.arrayBuffer());let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
-    files.push({name:file.name,base64:btoa(binary)});
+async function refresh() {
+  if(!current) return;
+  const epoch=++version;
+  const state=await api('/api/view?'+query());
+  if(epoch!==version) return;
+  view=state;
+  readOnly=view.read_only;
+  const job=view.job||{};
+  if(submitted && !job.running) {
+    if(!job.error) {
+      stepKey='';
+      if(submitted!=='export') replyDraft=null;
+      if(job.result?.chat && submitted==='chat') {
+        preferredChat=job.result.chat;
+        choicesKey='';
+      }
+      if(['advance','next','review','task'].includes(submitted)) selected=null;
+    }
+    submitted=null;
   }
-  const result=await api('/api/create',{mode:$('mode').value,goal:$('goal').value,files});
-  await list();await openScene(result.id);
-});};
-$('mode').onchange=()=>{$('goal-label').hidden=$('mode').value!=='text';$('upload-help').textContent=$('mode').value==='role_files'?
-  '同时选择 README.md、01_role_initialization.md、02_task.md，或它们的 ZIP。原文与角色保持不变。':($('mode').value==='mid_test'?
-  '仅接受已支持的原中期 ZIP；三个场景分别保留原角色与连续两题规则。':'附件限 UTF-8 MD/TXT。创建不调用模型。');};
-$('new-session').onclick=()=>{if(readOnly)return;current=null;view=null;sessionStorage.removeItem('agent-lab-scene');$('intake-form').reset();$('mode').onchange();$('intake').hidden=false;$('workspace').hidden=true;};
+  if(!view.tasks.some(d=>d.task.id===selected)) selected=view.tasks.find(d=>!d.task.parent)?.task.id||null;
+  page('workspace');
+  $('board').hidden=!!(view.cases.length&&!view.ordered);
+  $('export').disabled=!!job.running||!view.tasks.length;
+  if(job.running || !job.result?.download) {exportKey='';$('download-area').hidden=true;}
+  renderOverview(); renderTeam(); renderConversations(); renderStep(); showJob(job);
+  if(!$('records').hidden) renderEvents();
+}
+async function exclusive(fn) {
+  if(writing) return;
+  writing=true;
+  const controls=Array.from(document.querySelectorAll('button:not(:disabled),select:not(:disabled)'));
+  for(const control of controls) control.disabled=true;
+  try {await fn();}
+  finally {
+    writing=false;
+    for(const control of controls) control.disabled=false;
+    $('export').disabled=!!view?.job?.running||!view?.tasks.length;
+  }
+}
+async function action(payload) {
+  if(readOnly&&payload.action!=='export') throw Error('Read-only session.');
+  if(view.job?.running) throw Error('Wait for the current operation to finish.');
+  await exclusive(async()=>{
+    version++;
+    $('outcome').textContent='';
+    await api('/api/action',{...identity(),...payload});
+    submitted=payload.action;
+    await refresh();
+  });
+}
+for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>choose(b.dataset.mode);
+for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
+$('home').onclick=$('back').onclick=()=>{reset();page('start');};
+$('history').onclick=()=>guard(async()=>{reset();await list();page('saved');});
 $('refresh').onclick=()=>guard(refresh);
-$('advance').onclick=()=>guard(async()=>{const root=view.tasks.find(d=>!d.task.parent&&!['succeeded','failed','cancelled'].includes(d.task.state));
-  if(!root)throw Error('当前没有活动主任务');await action({action:'advance',task:root.task.id});});
+$('chat-select').onchange=renderFeed;
+$('raw').ontoggle=()=>{if($('raw').open) renderEvents();};
 $('export').onclick=()=>guard(()=>action({action:'export'}));
-$('next').onclick=()=>guard(()=>action({action:'next'}));
-$('decision-form').onsubmit=e=>{e.preventDefault();guard(async()=>{
-  const p={...pendingDecision,text:$('decision-text').value};$('decision').close();await action(p);});};
-$('decision-cancel').onclick=()=>$('decision').close();
-$('chat-select').onchange=()=>{renderChat();renderFeed();};
-$('message-form').onsubmit=e=>{e.preventDefault();guard(async()=>{await action({action:'message',chat:$('chat-select').value,text:$('message').value});$('message').value='';});};
-$('chat-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'chat',kind:$('chat-kind').value,
-  participants:[...$('people').querySelectorAll('input:checked')].map(x=>x.value)}));};
-$('task-form').onsubmit=e=>{e.preventDefault();guard(()=>action({action:'task',chat:$('chat-select').value,assignee:$('assignee').value,goal:$('new-goal').value}));};
-$('download').onclick=()=>{location.assign('/result/'+exported);};
-for(const b of $('tabs').querySelectorAll('button'))b.onclick=()=>{for(const id of ['work','chat','records'])$(id).hidden=id!==b.dataset.tab;
-  for(const x of $('tabs').querySelectorAll('button'))x.classList.toggle('active',x===b);};
-guard(async()=>{await list();const last=sessionStorage.getItem('agent-lab-scene');if(last)await openScene(last);});
-setInterval(()=>{if(!current||polling||$('decision').open)return;polling=true;guard(refresh).finally(()=>polling=false);},2500);
+$('intake-form').onsubmit=e=>{e.preventDefault();guard(()=>exclusive(create));};
+guard(async()=>{
+  const sessions=await list();
+  page(readOnly?'saved':'start');
+  let last;
+  try {last=JSON.parse(sessionStorage.getItem('agent-lab-scene'));} catch { /* Old tab. */ }
+  if(sessions.some(s=>s.id===last?.id)) await openScene(last.id,last.case);
+});
+setInterval(()=>{
+  if(!current||polling||writing) return;
+  polling=true;
+  refresh().catch(error).finally(()=>{polling=false;});
+},2500);

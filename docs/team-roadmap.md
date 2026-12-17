@@ -933,6 +933,23 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 owner-requested A01/S02 maintenance.** Qingthefish with
+  Codex assistance on [PR #136](https://github.com/Qingthefish/evolutionary-agent-lab/pull/136).
+  Unified the English operator panel after a real clarification was mistaken
+  for chat. Fixed stale chat submissions, scenario export scope and event
+  ordering. The configured suite passed 1,130 tests without skips. Local
+  HTTP and DOM checks covered classroom and mid-test import, approval,
+  review and export. [Section 37](final-report.md#37-operator-workflow-18-december)
+  records the prior live result and its content error separately. Safari
+  and independent evaluation of the new interface remain open.
+
+- **2026-12-17 local integration, Qingthefish with Codex assistance.** A01/S02
+  switched the launcher to the new course host and a separate credential, integrated
+  #130 and the documentation and evidence from #127, #128, #134 and #135.
+  The local configured suite passed 1,128 checks without skips. [Section 36](final-report.md#36-course-service-and-handoff-check-17-december)
+  separates an incomplete trial from a nine-request technical handoff.
+  Independent human use, the instructor assessment and submission remain open.
+
 - **2026-12-12 product and delivery review, owner requested:** Qingthefish,
   Codex-assisted. Rechecked the original formats, local operator flow, exact
   decisions, exported files, source setup and four members' commit history.

@@ -68,7 +68,7 @@ class InspectionTests(unittest.TestCase):
         for action in ['advance','answer','approve','deny','release','review','resend','message','chat','task','next']:
             with self.subTest(action=action):
                 status,raw=self.request('POST','/api/action',{'id':self.id,'action':action,'text':'not permission'})
-                self.assertEqual(status,400);self.assertIn('仅查看与导出',json.loads(raw)['error'])
+                self.assertEqual(status,400);self.assertIn('Read-only',json.loads(raw)['error'])
         self.assertEqual(self.state_hash(),before);self.assertEqual(set(self.service.root.iterdir()),children)
         self.assertEqual(self.service.jobs,{})
 
@@ -76,7 +76,7 @@ class InspectionTests(unittest.TestCase):
         before=self.state_hash()
         for invoke in [self.service.runtime,lambda:self.service.create({}),
                        lambda:self.service._perform(self.directory,{},'operator',{'action':'answer'})]:
-            with self.assertRaisesRegex(WorkflowError,'仅查看与导出'):invoke()
+            with self.assertRaisesRegex(WorkflowError,'Read-only'):invoke()
         self.assertEqual(self.state_hash(),before)
 
     def test_file_read_export_download_and_reopening_preserve_pending_state(self):
@@ -164,7 +164,7 @@ class InspectionTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 web_server.main(['--root',str(self.service.root),'--port',str(self.server.server_port),'--inspect-only','--open-browser'])
             opened.assert_not_called()
-        self.assertIn('入口记录不可用',error.getvalue());self.assertNotIn('Traceback',error.getvalue())
+        self.assertIn('Access record unavailable',error.getvalue());self.assertNotIn('Traceback',error.getvalue())
 
 
 class StartupTests(unittest.TestCase):
@@ -180,15 +180,15 @@ class StartupTests(unittest.TestCase):
     def test_missing_settings_start_inspection_without_a_traceback(self):
         with tempfile.TemporaryDirectory() as tmp:
             out=self.run_start(Path(tmp)/'web',[])
-            self.assertIn('仅查看与导出',out);self.assertNotIn('Traceback',out)
+            self.assertIn('Read-only',out);self.assertNotIn('Traceback',out)
 
     def test_invalid_settings_do_not_expose_their_content_or_enable_running(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)/'web';root.mkdir();(root/'settings.json').write_text('{"private":"never-echo-this-value"}')
             out=self.run_start(root,[])
-            self.assertIn('无法读取',out);self.assertNotIn('never-echo-this-value',out)
+            self.assertIn('Cannot read',out);self.assertNotIn('never-echo-this-value',out)
 
     def test_explicit_inspection_never_reads_even_an_existing_settings_file(self):
         with tempfile.TemporaryDirectory() as tmp,patch('scripts.classroom.settings',side_effect=AssertionError('Must not load model settings')):
             out=self.run_start(Path(tmp)/'web',['--inspect-only','--settings',str(Path(tmp)/'not-needed.json')])
-            self.assertIn('仅查看与导出',out)
+            self.assertIn('Read-only',out)

@@ -107,6 +107,47 @@ class ModelContextTests(unittest.TestCase):
             self.assertNotIn('record_lesson', peer_description(arms['on'][actor]))
             self.assertEqual(arms['on'][actor].instructions, arms['off'][actor].instructions)
 
+    def test_changing_script_names_and_results_still_pause_until_review(self):
+        from agent_lab.runner import TaskRunner, Limits
+        task = self.w.create_task(self.chat, 'human', 'coder', 'Check a calculation')
+        self.w.start_task(task, 'coder')
+        socket = self.path / 'daemon.sock'
+        socket.touch()
+        with patch('agent_lab.sandbox.stat.S_ISSOCK', return_value=True):
+            executor = DockerPythonExecutor(self.w, self.f, docker_host='unix://' + str(socket),
+                image=IMAGE, docker_binary=sys.executable)
+        self.addCleanup(executor.close)
+        replies = []
+        for n in range(9):
+            path = f'check_{n}.py'
+            body = f'print({n})'
+            replies.append(response([tool('create_text', {'path':path, 'content':body}, f'write{n}')]))
+            replies.append(response([tool('run_python', {'entrypoint':path, 'arguments':[], 'outputs':[],
+                'input_files':{path:hashlib.sha256(body.encode()).hexdigest()}}, f'run{n}')]))
+        script = Script(replies + [response()])
+        gateway = ToolGateway(self.w, self.f, task, 'coder', human='human',
+                              allowed=('create_text','run_python'), executor=executor)
+        runner = TaskRunner(gateway, DeepSeekClient('synthetic', script), mode='offline_fixture',
+                            constraints=[], pause_on_limits=True, limits=Limits(model_attempts=24))
+        def invoke(args, **kwargs):
+            return fake(args, **kwargs)
+        with patch.object(executor, '_invoke', side_effect=invoke):
+            for n in range(8):
+                fake = FakeDocker()
+                fake.exports = {}
+                fake.execution = ProcessResult(0, str(n).encode(), b'')
+                runner.step()
+                status = runner.step()
+            self.assertEqual(status['runner_state'], 'progress_paused')
+            self.assertIn('8 distinct', status['stop_reason'])
+            self.assertIn('script_churn_notice', json.dumps(script.requests[10]))
+            runner.step()
+            self.assertEqual(len(script.requests), 16)
+            runner.resume_progress('Check the remaining independent case')
+            fake = FakeDocker()
+            fake.exports = {}
+            self.assertEqual(runner.run()['runner_state'], 'awaiting_verification')
+
     def execute(self, declared, outcome=None, partial=False):
         task = self.w.create_task(self.chat, 'human', 'coder', 'Run checked Python')
         self.w.start_task(task, 'coder')
@@ -120,13 +161,20 @@ class ModelContextTests(unittest.TestCase):
         if outcome is not None: fake.execution = outcome
         if partial:
             fake.exports = {'result.txt': '42\n', 'blocked.txt': 'second\n'}
-            self.f.create_text(task, 'coder', 'blocked.txt', 'existing\n')
+        def invoke(args, **kwargs):
+            # A pre-existing collision now fails preflight. Simulate a competing write during execution.
+            if partial and args[:2] == ['container', 'exec'] and '65533:65533' in args:
+                self.f.create_text(task, 'coder', 'blocked.txt', 'existing\n')
+            return fake(args, **kwargs)
         gateway = ToolGateway(self.w, self.f, task, 'coder', human='human', allowed=('run_python',), executor=executor,
             delegation_rules=(('coder', 'Run checked Python'),) if declared else None)
         args = {'entrypoint': 'main.py', 'input_files': {'main.py': receipt['sha256']},
                 'arguments': [], 'outputs': list(fake.exports)}
-        with patch.object(executor, '_invoke', side_effect=fake):
+        with patch.object(executor, '_invoke', side_effect=invoke):
             message = gateway.dispatch(tool('run_python', args, identifier='run-' + task))
+        if partial:
+            self.assertFalse(json.loads(message['content'])['ok'])
+            self.assertEqual(self.f.read_text(task, 'coder', 'blocked.txt')['content'], 'existing\n')
         shown = json.loads(message['content'])['result']
         raw_text = self.w.db.execute('SELECT result FROM sandbox_runs WHERE id=?', (shown['run_id'],)).fetchone()[0]
         raw = json.loads(raw_text)

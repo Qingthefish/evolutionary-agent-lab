@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-17",
+  "purpose": "Development check through loopback browser HTTP actions. Codex operator reviewed technical outputs. No independent human or official assessment.",
+  "provider": "HKGAI",
+  "endpoint": "https://test-new-api.hkchat.app/v1/chat/completions",
+  "requested_model": "t2_hkgai-v3_fp8_1m_e7",
+  "automatic_retries": 0,
+  "initial_generation": {
+    "status": 403,
+    "usage": "unknown"
+  },
+  "discovery_after_identifying_client": 200,
+  "web_runs": [
+    {
+      "goal_sha256": "b4ec2db6316340f7071904f8d8b9c384fe8ee9de66584dc5302fc53b848983e6",
+      "attempt_limit": 18,
+      "seconds_limit": 900,
+      "output_limit_per_call": 8192,
+      "attempts": 13,
+      "returned_model": "t2_hkgai-v3_fp8_1m_e7",
+      "reported_tokens": 58833,
+      "tasks": [
+        {
+          "role": "coordinator",
+          "state": "running",
+          "attempts": 1
+        },
+        {
+          "role": "writer",
+          "state": "running",
+          "attempts": 1
+        },
+        {
+          "role": "coder",
+          "state": "running",
+          "attempts": 8
+        },
+        {
+          "role": "writer",
+          "state": "succeeded",
+          "attempts": 3
+        }
+      ],
+      "result": "Incomplete. Repeated delegation. Duration allowance exhausted at review. Preserved separately."
+    },
+    {
+      "goal_sha256": "0cbdccaf73721ffea3b122e5e40be1a5bb667cc9a172321f0b596c23afe18443",
+      "attempt_limit": 24,
+      "seconds_limit": 7200,
+      "output_limit_per_call": 8192,
+      "attempts": 9,
+      "returned_model": "t2_hkgai-v3_fp8_1m_e7",
+      "reported_tokens": 45412,
+      "tasks": [
+        {
+          "role": "coordinator",
+          "state": "succeeded",
+          "attempts": 6
+        },
+        {
+          "role": "writer",
+          "state": "succeeded",
+          "attempts": 3
+        }
+      ],
+      "result": "One direct writer. Accepted file read back by coordinator and submitted. All three exported files match receipts, including both copies of count.txt.",
+      "count_txt_sha256": "e3667f7d8c030260bf49046f955ec9bebdb9a4cb8a66b812fd498ded5431a821",
+      "archive_sha256": "bd3aa65ecb4b8e8f1518a780c5524e1ccbe30deb662f49f5d510e49988406a50"
+    }
+  ],
+  "total_generation_attempts": 23
+}

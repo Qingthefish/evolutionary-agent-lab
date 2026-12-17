@@ -22,6 +22,21 @@ Source: instructor announcement supplied by the user, “Final Project Specifica
 | R16 | Architecture document | Routing, memory/evolution, and sandbox design |
 | R17 | Performance report and presentation | Completion/time metrics, failure analysis, memory evolution; presentation in week 13 |
 
+## December 17 course updates
+
+The [TA submission notice](https://canvas.ust.hk/courses/73253/announcements/663768) extends the deadline to
+**Sunday, December 20, 2026 at 23:59 Beijing time**. Use Canvas and name the ZIP
+`GroupName-StudentName-StudentID-finalproj.zip`. For a file over the upload
+limit, provide a document on Canvas with a OneDrive link and grant the TA
+access to download the files. The earlier date visible in Grades is a reason
+to upload early. The notice does not specify who operates any final test or
+whether each member must upload a separate copy.
+
+Use the [December 16 credential](https://canvas.ust.hk/courses/73253/announcements/663616)
+only with the [corrected December 17 base URL and model](https://canvas.ust.hk/courses/73253/announcements/663770).
+The course client sends requests to `https://test-new-api.hkchat.app/v1`
+using `t2_hkgai-v3_fp8_1m_e7`. Keep secrets outside the submission.
+
 ## What is specified about final assessment
 
 The saved instructor specification requires a standardized final dataset,
@@ -83,9 +98,9 @@ technical acceptance remain separate from official task scoring.
 - Preferred team size: 2–4. Announcement says members finalized by the end of next week; exact date is not specified.
 - Final test set: one paragraph says exactly three weeks before final submission.
 - Report paragraph instead refers to mid/final test sets released in the last “3/1 weeks”. Clarify the schedule.
-- The original specification places the final report after week 13. The replacement presentation notice supplied on November 23 sets final submission to **December 19, 2026**; it does not state a cutoff time, timezone or a separate report deadline.
+- The original specification places the final report after week 13. The December 17 notice above supersedes the November submission date.
 - Presentation preparation target: Wednesday, 2026-11-25, if the shown 2026-09-02 lecture is week 1. This is a week-count inference; a specific group slot has not been verified. The replacement notice below specifies the talk duration and advance setup/run procedure.
-- The original announcement said dedicated model keys would be distributed later. On 2026-10-26 the instructor's [API announcement](https://canvas.ust.hk/courses/73253/announcements/651390) directed students to the restricted [API Information page](https://canvas.ust.hk/courses/73253/pages/api-information), which now gives the HKGAI address, model and a credential. Do not copy its credential into project documentation. The inspected page does not state quota, pricing or reset policy.
+- The original announcement said dedicated model keys would be distributed later. On 2026-10-26 the instructor's [API announcement](https://canvas.ust.hk/courses/73253/announcements/651390) directed students to the restricted [API Information page](https://canvas.ust.hk/courses/73253/pages/api-information), which provided the original HKGAI configuration. Those details have been superseded. Do not copy its credential into project documentation. The inspected page does not state quota, pricing or reset policy.
 
 ## Current presentation and submission requirements
 
@@ -139,9 +154,7 @@ presentation rule or a new time limit. [Sanitized source record](../evaluation/e
   test. Keep the currently configured HKGAI provider until a separately
   configured and authorized change; this notice does not supply a new key or
   authorize unlimited use.
-- **Final submission deadline: December 19, 2026.** The notice says the project
-  can be improved after the presentation. It gives no deadline time/timezone
-  or separate later-results submission procedure.
+- The November notice allowed improvements after the talk. Use the extended December 20 deadline above.
 
 The earlier [November 21 clarification](https://canvas.ust.hk/courses/73253/announcements/658936)
 and the owner-supplied November 22 reply concerned the superseded ten-minute
@@ -252,12 +265,12 @@ dated trial records and failures below remain unchanged.
 | R09 — Git commit/push to GitHub | Actual platform commit and one authorized push to a dedicated GitHub branch; original remote SHA, exact file, consumed approval and technical acceptance independently matched in five cumulative calls. | Bounded R09 demonstration is complete; future use needs an unexpired separately authorized runtime credential. Do not repeat merely for a fresh screenshot. [Proof and limits](../evaluation/evidence/runtime-github-proof-20261204.json) |
 | R10 — document formats | MD/TXT documents and internal structured state. Original securities Task 2 HTML was produced and checked in the known-six development; its earlier failed attempts remain. | Maintain the prompt-specific HTML exception. No universal PDF/DOCX/PPT/image ingestion requirement is established. [Known-six results](final-report.md#19-known-six-first-proposal-diagnostic) |
 | R11 — minimal interface | Native controls and the loopback browser support original intake, private/group conversations, answers, exact approvals with separate release, review, inspection and export. A labelled AI browser task completed in 16 calls; original source-role intake preserves prompts. All three review interfaces share the failed-child guard and explicit waiver. | Browser use is an interface choice, not extra credit or genuine human acceptance. The December 9 classroom replay stopped on authentication before any model response. [Operator guide](platform-operation.md) · [Browser evidence](../evaluation/evidence/local-browser-20261208.json) |
-| R12 — allowed backbone | Explicit DeepSeek/HKGAI adapters and actual HKGAI traces retain requested/returned IDs and usage; no provider substitution. | December 10 model-list check still returned HTTP 401 for the existing course credential. New live testing waits for valid course access; offline fixtures cannot replace it. [Closeout record](../evaluation/evidence/closeout-audit-20261210.json) |
+| R12 — allowed backbone | Explicit DeepSeek/HKGAI adapters and actual HKGAI traces retain requested/returned IDs and usage; no provider substitution. | December 10 model-list check still returned HTTP 401 for the existing course credential. The [December 17 handoff](../evaluation/evidence/course-handoff-20261217.json) used the replacement course host and credential. [Closeout record](../evaluation/evidence/closeout-audit-20261210.json) |
 | R13 — completion/time | Both export paths provide readable and machine summaries with separate root/subtask outcomes, expected unposted tasks, final/unfinished duration labels, direct-task human waits, known/unknown usage and file omissions. Independent checks distinguish correct artifacts from completed roots. A waived child remains failed in subtask metrics. | Apply the final issued scoring/timing/intervention protocol. Development totals are not an official course score. [Current report](final-report.md#current-report-overview) |
 | R14 — standardized dataset | Original ordered six-task adapter and three-file classroom intake preserve source prompts/roles/hashes. Assisted 6/6 and distinct stricter 4/6 rounds are recorded. Classroom presentation delivered per owner report; its root remains pending review in the preserved archive. | Final dataset/protocol and official final evaluation/submission are still open. Do not invent task count, memory policy or cutoff time. [S01](team-roadmap.md#s01) |
 | R15 — collaborative history/screenshots | Four-account repository history and actual November 20 captures with source/time/hash records. | Verify final per-member contribution statements and final package inclusion; captures do not establish hours or grades. [Contribution evidence](final-report.md#8-contributions-and-ai-assistance) |
 | R16 — architecture document | Routing, isolation, memory, native/browser controls, approval, execution and export boundaries are documented. | Source candidate and tested baseline are explicitly bound; final selected configuration must remain consistent. [Architecture](architecture.md#current-system-at-a-glance) · [S02](team-roadmap.md#s02) |
-| R17 — report/presentation | Report has an end-to-end evidence route, dated positive/negative results and a source-hashed public inventory. Owner reports the November 25 presentation was delivered. | Add issued final-test results and actual member confirmations before final delivery. December 19 is confirmed; submission channel and cutoff time remain unresolved. [Report route](final-report.md#31-submission-closeout-and-full-process-evidence-10-december) |
+| R17 — report/presentation | Report has an end-to-end evidence route, dated positive/negative results and a source-hashed public inventory. Owner reports the November 25 presentation was delivered. | Add issued final-test results and actual member confirmations before final delivery. Canvas submission is due December 20 at 23:59 Beijing time. [Report route](final-report.md#31-submission-closeout-and-full-process-evidence-10-december) |
 
 C07’s matched single/multi harness and read-only audit are merged. The live single/multi comparison belongs to C05 as a supporting experiment. Exact official dates, scoring, memory persistence, repeats and human waiting rules remain to be confirmed. [C07](team-roadmap.md#c07) · [C05](team-roadmap.md#c05)
 

@@ -41,23 +41,48 @@ def task_attention(detail):
     diagnostic=event.get('detail',{}).get('diagnostics',{})
     status=diagnostic.get('http_status')
     if type(status) is not int or not 100<=status<=599:status=None
-    if status in {401,403}:
-        title='模型服务认证或访问权限未通过'
-        guidance='请检查本机课程密钥和服务权限；网页登录与模型服务认证是两回事。不要在任务或聊天中粘贴密钥。'
+    if status==400 and runner.get('status')=='provider_uncertain':
+        title='The course API declined this request'
+        guidance='No tools ran on this turn. Export and inspect the record before allowing a new attempt. Contact the course team if this repeats.'
+    elif diagnostic.get('kind')=='invalid_completion' and runner.get('status')=='provider_uncertain':
+        title='Invalid model finish reason'
+        guidance='Tool calls from this response were discarded. Check the record before allowing a new attempt.'
+    elif status in {401,403}:
+        title='Model access denied'
+        guidance='Check the local course API key and access permissions. Never paste a key into a task or conversation.'
     elif status==429:
-        title='模型服务限制了本次请求'
-        guidance='请检查服务限额、并发限制或账户状态；仅凭这个状态无法判断余额。'
+        title='Request limited by the provider'
+        guidance='Check request limits, concurrency and account status. This response alone does not indicate the remaining balance.'
     elif status and status>=500:
-        title='模型服务暂未完成请求'
-        guidance='请先检查服务恢复情况和旧请求记录，再决定是否申请一次新的计数请求。'
+        title='Model service interrupted'
+        guidance='Check service availability and the prior request before allowing a new attempt.'
     else:
-        title='模型请求未完成'
-        guidance='请查看过程记录中的服务诊断，确认旧请求的处理情况后再决定下一步。'
-    if status:title+='（HTTP '+str(status)+'）'
+        title='Model request incomplete'
+        guidance='Check the provider diagnostics in Activity before deciding how to proceed.'
+    if status:title+=f' (HTTP {status})'
     return {'task':detail['task']['id'],'assignee':detail['task']['assignee'],
             'title':title,'guidance':guidance,'http_status':status,'attempt':number,
             'usage_unknown':turns[-1].get('usage') is None,
             'terminal':detail['task']['state'] in c.TERMINAL}
+
+
+def paused_tree(view):
+    """Bind an irreversible mid-test stop to the displayed active root and all its files."""
+    active = next((r for r in view.get('ordered', []) if r['state'] not in c.TERMINAL
+                   and r['state'] != 'not_posted'), None)
+    if not active or view.get('uncertain'):
+        return None
+    tasks = {d['task']['id']: d for d in view['tasks']}
+    tree = {active['root']}
+    for _ in range(len(tasks)):
+        children = {t for t,d in tasks.items() if d['task']['parent'] in tree}
+        if children <= tree:
+            break
+        tree.update(children)
+    states = {(tasks[t].get('runner') or {}).get('status') for t in tree}
+    if not states & {'progress_paused','budget_paused'} or states & {'calling','processing','provider_uncertain'}:
+        return None
+    return {'task':active['root'],'confirmation':fingerprint({t:tasks[t]['confirmation'] for t in tree})}
 
 
 def snapshot(state, human):
@@ -107,12 +132,17 @@ class BrowserService:
 
     def runtime(self):
         self.require_execution()
-        live=c.live(self.config)
+        try:
+            live=c.live(self.config)
+        except ValueError as exc:
+            if str(exc).startswith('课程凭证'):
+                raise WorkflowError('Course credentials unavailable. Check the local configuration. No model request was sent.') from None
+            raise
         return replace(live, role_limits=replace(live.role_limits,model_attempts=self.attempts,duration_seconds=self.seconds),
                        tree_limits=replace(live.tree_limits,model_attempts=self.attempts,duration_seconds=self.seconds))
 
     def require_execution(self):
-        if self.read_only:raise WorkflowError('当前仅查看与导出。请配置课程模型后，从运行入口重新打开。')
+        if self.read_only:raise WorkflowError('Read-only mode. Configure the course model and reopen the launcher.')
 
     def scene(self, identifier):
         if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
@@ -157,7 +187,11 @@ class BrowserService:
                 if any(p.suffix.lower() not in {'.md','.txt'} for p in paths):
                     raise WorkflowError('Ordinary attachments must be UTF-8 MD/TXT')
                 if isinstance(goal,str) and not goal.strip() and paths:
+                    if paths[0].stat().st_size>65536:
+                        raise WorkflowError('The first file used as a goal must be at most 64 KiB')
                     goal=c.text_input(paths.pop(0),limit=65536)
+                if not isinstance(goal,str) or not goal.strip() or len(goal.encode())>65536:
+                    raise WorkflowError('Provide a nonempty goal of at most 64 KiB')
                 c.import_goal(self.config,goal,paths,directory=directory,runtime=runtime,remember_session=False)
                 title=goal[:80]
             elif mode=='role_files':
@@ -174,7 +208,7 @@ class BrowserService:
                     w=Workflow(directory/name/'state/workflow.sqlite3')
                     try:FileTools(w,directory/name/'state/files').close()
                     finally:w.close()
-                title='中期原题 · 三个场景 / 六个任务'
+                title='Mid-test'
         c.write(directory/'web.json',{'title':title,'mode':mode,'created':time.time(),
                 'attempts':self.attempts,'seconds':self.seconds,'operator_note':self.operator_note,
                 'model':runtime.model,'generation_on_import':0})
@@ -196,10 +230,15 @@ class BrowserService:
         if cases and case is None:return {'id':identifier,'meta':meta,'cases':cases,'tasks':[],'requests':[],'conversations':[],
                                          'read_only':self.read_only}
         location,_,human=self.location(identifier,case)
+        # Capture job state first. A completed job must never accompany a snapshot
+        # taken before its decision. A busy snapshot refreshes on the next poll.
+        with self.lock:job=dict(self.jobs.get(identifier,{}))
+        if job.get('case')!=case:
+            job={'running':True,'action':'other'} if job.get('running') else {}
         value=snapshot(location/'state',human)
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
-        with self.lock:job=dict(self.jobs.get(identifier,{}))
+            value['paused_tree']=paused_tree(value)
         return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
 
     @contextmanager
@@ -234,7 +273,9 @@ class BrowserService:
                     docker_host=self.config['docker_host'] if python else None,
                     image=self.config['python_image'] if python else None)
                 services=runtime_services(w,files,live)
-                scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True)
+                scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True,
+                    delivery_guidance=self.config.get('delivery_guidance',False),
+                    delegation_input_check=self.config.get('delegation_input_check',False))
             yield session,files,scheduler
         finally:
             if services:services.close()
@@ -252,12 +293,12 @@ class BrowserService:
         if data.get('action')!='export':self.require_execution()
         directory,meta,human=self.location(identifier,data.get('case'))
         action=data.get('action');task=data.get('task');request=data.get('request')
-        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export'}:
+        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished'}:
             raise WorkflowError('Unknown business action')
         with self.lock:
             if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
             # Every write occupies one slot; duplicate clicks do not queue an extra execution.
-            self.jobs[identifier]={'running':True,'action':action,'started':time.time()}
+            self.jobs[identifier]={'running':True,'action':action,'case':data.get('case'),'started':time.time()}
         def perform():
             try:
                 result=self._perform(directory,meta,human,data)
@@ -272,12 +313,28 @@ class BrowserService:
         action=data['action'];task=data.get('task');request=data.get('request')
         text=data.get('text','')
         if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')
-        if action in {'approve','deny','release','review'}:
+        if action=='message':
+            # Another tab may have advanced the team since the composer opened.
+            if any(r['task_state'] not in c.TERMINAL and r['status'] in {'pending','granted_awaiting_release'}
+                   for r in snapshot(directory/'state',human)['requests']):
+                raise WorkflowError('A decision is waiting. Refresh and use the task response form.')
+        if action in {'approve','deny','release','review'} or (
+                action in {'answer','resend','advance'} and 'confirmation' in data):
             view=snapshot(directory/'state',human)
-            rows=view['tasks'] if action=='review' else view['requests']
-            row=next((r for r in rows if (r['task']['id'] if action=='review' else r['id'])==(task if action=='review' else request)),None)
+            if action in {'review','resend','advance'}:
+                row=next((d for d in view['tasks'] if d['task']['id']==task),None)
+            else:
+                row=next((r for r in view['requests'] if r['id']==request),None)
             if row is None or data.get('confirmation')!=row['confirmation']:
                 raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
+        if action=='close-unfinished':
+            if meta['mode']!='mid_test' or not text.strip():
+                raise WorkflowError('Only paused mid-test goals can be closed with a reason')
+            current=snapshot(directory/'state',human)
+            with self.canonical(directory,False) as (session,_,_):
+                current['ordered']=session.status()['tasks']
+            if paused_tree(current)!={'task':task,'confirmation':data.get('confirmation')}:
+                raise WorkflowError('No matching paused task tree. Refresh and inspect the current files.')
         if action=='export':
             target=directory/('web-export-'+c.stamp())
             if meta['mode']=='mid_test':
@@ -319,13 +376,13 @@ class BrowserService:
                 if action=='release':
                     row=session.workflow.request(request,human)
                     return scheduler.runner(row['task']).gateway.release_approved(request)
-                if action=='resend':return reconcile(scheduler,task,'resend',text,human=human)
+                if action in {'resend','close-unfinished'}:return reconcile(scheduler,task,action,text,human=human)
                 if action=='message':return session.workflow.post_message(data['chat'],human,text)
                 raise WorkflowError('Original scenario roles and task order cannot be replaced')
         with self.center(directory,meta) as center:
             if action=='advance':return center.advance(task)
             if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text,
-                                                     waive_failed_subtasks=waivers(data),how='use 豁免失败子任务并通过')
+                                                     waive_failed_subtasks=waivers(data),how='use Waive listed failures and accept')
             if action=='answer':return center.answer(request,text)
             if action in {'approve','deny'}:return center.decide(request,action=='approve')
             if action=='release':return center.release(request)
