@@ -32,7 +32,7 @@ from agent_lab.evaluation.official import OfficialMidTestPlan
 from agent_lab.evaluation.official_dataset import load_mid_test
 from agent_lab.role_package import load_role_package
 
-LOCAL = PROJECT / 'runs/presentation-local'
+LOCAL = PROJECT / 'runs/local-platform'
 TERMINAL = {'succeeded', 'failed', 'cancelled'}
 POLICIES = {'software-engineering':'software-files-coordination-python-v1',
             'newsroom':'newsroom-files-coordination-web-v1',
@@ -68,6 +68,10 @@ def settings(path):
             or any(name in value and type(value[name]) is not bool
                    for name in ('enable_numerical_review','delivery_guidance'))):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
+    # The old launcher could automatically inherit the October credential.
+    # Never send that local setting to the replacement course host.
+    if value['key_env']=='COURSE_HKGAI_API_KEY' or Path(value['credential_file']).name=='.env.hkgai':
+        raise ValueError('旧课程接口设置已停用。请使用新版示例和 12 月 16 日发放的密钥。')
     return value
 
 def credential(config, *, required=True):
@@ -385,7 +389,8 @@ def api_reachable(config,*,timeout=10):
     client=urllib.request.build_opener(NoRedirect(),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     try:
-        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key}),
+        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key,
+                'User-Agent':HKGAIHTTP.user_agent,'Accept':'application/json'}),
                          timeout=timeout) as response:
             status=response.status
     except urllib.error.HTTPError as error:status=error.code
@@ -488,7 +493,10 @@ def dispatch(a,p):
         if not a.directory:p.error('需要 --directory，避免打开错误现场')
         if read(a.directory/'session.json')['kind']!='roles':
             print(export_text(None,a.directory));return
-    config=settings(a.settings or LOCAL/'settings.json')
+    default_path=LOCAL/'settings.json'
+    if not a.session_root and not default_path.exists():
+        default_path=PROJECT/'runs/web-local/settings.json'
+    config=settings(a.settings or default_path)
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':

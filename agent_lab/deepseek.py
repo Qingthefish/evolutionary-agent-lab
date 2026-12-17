@@ -287,6 +287,7 @@ class DeepSeekHTTP:
     """
 
     endpoint = "https://api.deepseek.com/chat/completions"
+    user_agent = None
     max_bytes = 2 * 1024 * 1024
     max_stream_bytes = 32 * 1024 * 1024
 
@@ -313,6 +314,8 @@ class DeepSeekHTTP:
             raise ProviderError("Invalid or oversized request", kind="invalid_request", phase="preflight",
                                 request_may_have_been_processed=False)
         headers = {"Authorization": "Bearer " + self._api_key, "Content-Type": "application/json"}
+        if self.user_agent:
+            headers["User-Agent"] = self.user_agent
         if self.stream:
             try:
                 body = strict_json(payload)
