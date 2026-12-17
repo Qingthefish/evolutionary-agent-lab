@@ -11,6 +11,8 @@ execution limits, human decisions and task state.
 for task import, review and export; [report overview](docs/final-report.md#current-report-overview)
 for current results and limits; [architecture](docs/architecture.md#current-system-at-a-glance)
 for system boundaries. The dated status records below preserve earlier outcomes.
+For an independent check of a handoff package, see the
+[source candidate review guide](docs/source-candidate-review.md).
 Final instructor testing and submission remain open.
 
 **December 12 product and delivery review.** Import and export were checked with
@@ -110,7 +112,7 @@ skipped. It did not inherit a parent repository's identity.
 
 ## Supported environment and clean setup
 
-Use **Python 3.12 or newer and Git on Linux or macOS**. The controlled file broker requires POSIX directory descriptors, no-follow opens and private file permissions. Native Windows Python cannot enforce this boundary and is not supported. The core commands and tests use only the Python standard library; Textual is optional and Docker is needed only for actual isolated code execution.
+Use **Python 3.12 or newer and Git on Linux or macOS**. The controlled file broker requires POSIX directory descriptors, no-follow opens and private file permissions. Native Windows Python cannot enforce this boundary and is not supported. The core commands use the Python standard library. Textual is optional. Some offline integration tests require the Docker CLI on `PATH` and use a temporary fixture socket. Actual isolated code execution requires a configured Docker engine.
 
 On Windows, use a normal Linux distribution in WSL 2. For example, follow Microsoft's [WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install) and run this from PowerShell, completing any requested restart and Linux user setup:
 
@@ -710,7 +712,7 @@ Optional live capabilities share the console, TUI and evaluator configuration:
 - `--enable-collaboration`: allow present specialists to delegate to eligible peers and read scoped coordination messages without enabling web, memory, Docker or Git. Task ownership, file handoff, human review and shared limits remain in force. The default retains existing roles; changing this option cannot reinterpret an existing task.
 - `--enable-delete`: allow an agent to request deletion of its own task-local text by exact SHA-256. The request pauses before deletion. Use the existing human `decide REQUEST_ID approve` and separate `release REQUEST_ID` controls, then advance the task; approving alone changes no file. Keep the same flag when reopening that task. Default is disabled, and changing the flag cannot reinterpret an existing run. This shared option works in the console, TUI and evaluation `run`; version-1 development/experience plan JSON keeps deletion disabled and rejects an added `delete` field.
 - `--docker-host unix:///EXPLICIT_SOCKET --python-image python@sha256:PINNED_DIGEST`: use the existing Docker backend. No VM startup, image pull or host execution fallback occurs in the application.
-- `--git-config repos.json`: explicitly allowlisted repositories/branches/paths. An optional `credential_env` names a separately provisioned, repository-scoped GitHub credential. Credentials are never discovered from the developer's Git setup; the project has not performed an actual GitHub runtime push.
+- `--git-config repos.json` selects explicitly allowlisted repositories, branches and paths. An optional `credential_env` names a separately provisioned, repository-scoped GitHub credential. The runtime uses that configured source. The December 4 check verified one approved push to a designated branch and independently matched the remote SHA. See the [bounded runtime proof](evaluation/evidence/runtime-github-proof-20261204.json).
 
 A trusted repository configuration contains references and permissions, never the token value:
 
