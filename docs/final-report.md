@@ -2275,7 +2275,10 @@ numbers and a longer allowance. The trials demonstrate the handoff on one
 small example. They cannot isolate the effect of the guidance or establish a
 six-task score. See the [sanitized run summary](../evaluation/evidence/course-handoff-20261217.json).
 
-The configured local suite passed 1,127 checks, including Docker and Textual.
+The configured local suite passed 1,128 checks, including Docker and Textual.
+In a simulated 24-hour wait before first launch, ordinary and role-file tasks
+initially timed out before the first call. Both now record pre-start controller
+idle time while preserving full assignment-to-result time in the export.
 Synthetic tests exercised a rejected HTTP 400 request, an invalid tool-bearing
 response and explicit closure of a paused first task before posting the second.
 The cause of reported intermittent rejections remains unknown. No automatic

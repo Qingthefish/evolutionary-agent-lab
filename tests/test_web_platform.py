@@ -106,6 +106,29 @@ class WebPlatformTests(unittest.TestCase):
         status,_,_=self.request('POST','/api/create',{'mode':'text','goal':'ok','files':[{'name':'x.pdf','base64':'eA=='}]})
         self.assertEqual(status,400)
 
+    def test_overnight_import_wait_does_not_exhaust_first_advance(self):
+        package=source(self.base/'staged')
+        for id in [self.create(),self.create(mode='role_files',files=list(package.iterdir()))]:
+            with self.subTest(id=id):
+                directory,meta=self.service.scene(id)
+                pending=self.service.view(id)['tasks'][0]
+                self.assertIsNone(pending['runner'])
+                task=pending['task']['id']
+                tomorrow=time.time()+86400
+                failure=ProviderError('Synthetic HTTP 503',kind='http_status',phase='opening',http_status=503)
+                with self.service.center(directory,meta) as center,patch.object(HKGAIHTTP,'__call__',side_effect=failure) as model:
+                    center.call(lambda b:setattr(b.workflow,'clock',lambda:tomorrow))
+                    center.advance(task)
+                    self.assertEqual(model.call_count,1)
+                    center.advance(task)
+                    self.assertEqual(model.call_count,1)
+                after=self.service.view(id)['tasks'][0]
+                self.assertEqual(after['runner']['status'],'provider_uncertain')
+                self.assertEqual(after['runner']['attempts'],1)
+                gaps=[e['detail']['seconds'] for e in after['events'] if e['kind']=='controller_idle']
+                self.assertEqual(len(gaps),1)
+                self.assertGreater(gaps[0],86000)
+
     def test_export_download_and_restart_preserve_an_unfinished_task(self):
         id=self.create();self.service.mutate(id,{'action':'export'})
         job=self.finish(id);self.assertNotIn('error',job)

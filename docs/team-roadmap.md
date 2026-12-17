@@ -936,7 +936,7 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 - **2026-12-17 local integration, Qingthefish with Codex assistance.** A01/S02
   switched the launcher to the new course host and a separate credential, integrated
   #130 and the documentation and evidence from #127, #128, #134 and #135.
-  The local configured suite passed 1,127 checks without skips. [Section 36](final-report.md#36-course-service-and-handoff-check-17-december)
+  The local configured suite passed 1,128 checks without skips. [Section 36](final-report.md#36-course-service-and-handoff-check-17-december)
   separates an incomplete trial from a nine-request technical handoff.
   Independent human use, the instructor assessment and submission remain open.
 
