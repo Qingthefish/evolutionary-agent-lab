@@ -72,6 +72,7 @@ function nextStep(state){
   const tasks=state.tasks||[];
   if(tasks.some(d=>d.task.state==='running'&&d.runner?.status==='awaiting_verification'))
     return ['有提交待检查','在“任务与结果”的任务树选中“待检查”的任务，打开文件核对，再检查通过或退回修改。检查后再继续运行。'];
+  if(state.paused_tree)return ['本题已暂停','先检查当前产物并导出记录。若决定停止，请选中根任务，点“结束本题并记为未完成”。'];
   if(tasks.some(d=>['budget_paused','progress_paused','calling','provider_uncertain'].includes(d.runner?.status)))
     return ['到达运行检查点','先查看过程记录中的暂停或中断原因，保留文件并导出现场。不要反复点击运行或重发。'];
   if(!tasks.length)return state.cases?.length?['先选择原题场景','在上方选择场景，再查看对应题目和任务。']:null;
@@ -168,6 +169,11 @@ function renderDetail(){
     }
     box.append(button('退回修改',()=>decision({action:'review',task:selected,accept:false,confirmation:d.confirmation},'退回当前提交',
       d.task.title,'写明需要修改的内容')));
+  }
+  if(!view.job?.running&&view.paused_tree?.task===selected){
+    const boundary=view.paused_tree;
+    box.append(button('结束本题并记为未完成',()=>decision({action:'close-unfinished',...boundary},
+      '确认结束整题并记录失败','会取消该题尚未完成的子任务，保留文件和请求记录。此操作不可撤销，不会自动发布下一题。','写明检查情况和停止原因')));
   }
   if(!view.job?.running&&['calling','provider_uncertain'].includes(d.runner?.status))
     box.append(button('检查中断后申请重发',()=>decision({action:'resend',task:selected},'允许一次新的、计数的请求',

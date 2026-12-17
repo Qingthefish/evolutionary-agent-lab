@@ -36,7 +36,7 @@ def _inspected_transport_resends(workflow, tasks):
             if event['kind'] == 'provider_request_failed':
                 number, diagnostics = detail.get('number'), detail.get('diagnostics')
                 if (type(number) is int and isinstance(diagnostics, dict) and 'kind' in diagnostics
-                        and operator_decision_failure(diagnostics)):
+                        and operator_decision_failure(diagnostics, course_review=detail.get('course_review') is True)):
                     failures.add(number)
             else:
                 number = detail.get('after_attempt')

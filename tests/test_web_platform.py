@@ -122,7 +122,7 @@ class WebPlatformTests(unittest.TestCase):
         self.assertEqual(reopened.view(id)['meta']['attempts'],24)
         self.assertEqual(reopened.view(id)['tasks'][0]['task']['state'],'pending')
 
-    def test_mid_test_zip_keeps_original_order_and_exports_unposted_second_task(self):
+    def mid_test_archive(self):
         archive=self.base/'mid.zip';write_archive(archive)
         def local_session(module,args,directory,config,**kwargs):
             from agent_lab.evaluation.official_session import main
@@ -130,14 +130,50 @@ class WebPlatformTests(unittest.TestCase):
             output=io.StringIO()
             with redirect_stdout(output):main(list(map(str,args)))
             return json.loads(output.getvalue())
-        with patch('agent_lab.evaluation.official_dataset._README_SHA256',README_SHA256),patch('scripts.classroom.call',side_effect=local_session):
-            id=self.create(mode='mid_test',files=[archive])
-            v=self.service.view(id,'newsroom')
-            self.assertEqual([t['state'] for t in v['ordered']],['pending','not_posted'])
-            with self.assertRaises(WorkflowError):self.service._perform(*self.service.location(id,'newsroom'),{'action':'next'})
-            self.service.mutate(id,{'action':'export','case':'newsroom'})
-            job=self.finish(id);self.assertNotIn('error',job)
-            self.assertIn('not_posted',job['result']['summary'])
+        guard=patch('agent_lab.evaluation.official_dataset._README_SHA256',README_SHA256)
+        guard.start();self.addCleanup(guard.stop)
+        with patch('scripts.classroom.call',side_effect=local_session):
+            return self.create(mode='mid_test',files=[archive])
+
+    def test_mid_test_zip_keeps_original_order_and_exports_unposted_second_task(self):
+        id=self.mid_test_archive()
+        v=self.service.view(id,'newsroom')
+        self.assertEqual([t['state'] for t in v['ordered']],['pending','not_posted'])
+        with self.assertRaises(WorkflowError):self.service._perform(*self.service.location(id,'newsroom'),{'action':'next'})
+        self.service.mutate(id,{'action':'export','case':'newsroom'})
+        job=self.finish(id);self.assertNotIn('error',job)
+        self.assertIn('not_posted',job['result']['summary'])
+
+    def test_web_closes_only_the_exact_paused_tree_then_allows_task_two(self):
+        self.service.attempts=2
+        self.config.update(delivery_guidance=True,delegation_input_check=True)
+        id=self.mid_test_archive()
+        where=self.service.location(id,'newsroom')
+        statuses=lambda: self.service.view(id,'newsroom')
+        self.assertIsNone(statuses()['paused_tree'])
+        with self.assertRaises(WorkflowError):
+            self.service._perform(*where,{'action':'close-unfinished','task':'bad','text':'Too early'})
+        def reply(n):
+            call={'id':str(n),'type':'function','function':{'name':'create_text',
+                  'arguments':json.dumps({'path':f'note{n}.md','content':'unfinished'})}}
+            return json.dumps({'id':'synthetic','model':'synthetic','usage':{
+                'prompt_tokens':1,'completion_tokens':2,'total_tokens':3},'choices':[{
+                'finish_reason':'tool_calls','message':{'role':'assistant','content':None,'tool_calls':[call]}}]}).encode()
+        with patch.object(HKGAIHTTP,'__call__',side_effect=[reply(1),reply(2)]) as provider:
+            self.service._perform(*where,{'action':'advance'})
+            view=statuses()
+            self.assertTrue(view['paused_tree'],view['uncertain'])
+            self.assertEqual(len(view['tasks'][0]['files']),2)
+            stop={'action':'close-unfinished',**view['paused_tree'],'text':'Preserve these incomplete drafts'}
+            for edit in ({'confirmation':'stale'},{'task':'someone else'},{'text':' '}):
+                with self.assertRaises(WorkflowError):self.service._perform(*where,{**stop,**edit})
+            self.service._perform(*where,stop)
+            self.assertEqual([r['state'] for r in statuses()['ordered']],['failed','not_posted'])
+            self.assertIsNone(statuses()['paused_tree'])
+            with self.assertRaises(WorkflowError):self.service._perform(*where,stop)
+            self.service._perform(*where,{'action':'next'})
+            self.assertEqual([r['state'] for r in statuses()['ordered']],['failed','pending'])
+            self.assertEqual(provider.call_count,2)
 
     def fixture(self,kind):
         import secrets
@@ -219,6 +255,32 @@ class WebPlatformTests(unittest.TestCase):
             self.service.mutate(id,{'action':'export'});self.assertNotIn('error',self.finish(id))
             self.assertEqual(self.service.view(id)['attention'],[notice])
             self.assertEqual(provider.call_count,1)
+
+    def test_course_400_and_invalid_tools_need_an_explicit_operator_decision(self):
+        unsafe={'id':'invalid','type':'function','function':{'name':'create_text',
+            'arguments':json.dumps({'path':'unexpected.txt','content':'must not run'})}}
+        malformed=json.dumps({'id':'bad','model':'synthetic','choices':[{'finish_reason':'invalid',
+            'message':{'role':'assistant','content':None,'tool_calls':[unsafe]}}]}).encode()
+        for failure,expected in [(ProviderError('HTTP 400',kind='http_status',phase='opening',http_status=400),'400'),
+                                 (malformed,'结束标记')]:
+            with self.subTest(expected=expected),patch.object(HKGAIHTTP,'__call__',side_effect=[failure]) as provider:
+                id=self.create()
+                location=self.service.location(id)
+                before=self.service.view(id)['tasks'][0]
+                task=before['task']['id']
+                self.service._perform(*location,{'action':'advance','task':task})
+                view=self.service.view(id)
+                self.assertIn(expected,view['attention'][0]['title'])
+                self.assertEqual(view['tasks'][0]['files'],before['files'])
+                self.assertEqual(view['tasks'][0]['runner']['status'],'provider_uncertain')
+                self.assertTrue(view['attention'][0]['usage_unknown'])
+                self.service._perform(*location,{'action':'export'})
+                self.service._perform(*location,{'action':'resend','task':task,'text':'Inspected rejected request'})
+                after=self.service.view(id)
+                self.assertFalse(after['attention'])
+                self.assertEqual(after['tasks'][0]['runner']['attempts'],1)
+                self.assertEqual(after['tasks'][0]['runner']['status'],'ready')
+                self.assertEqual(provider.call_count,1)
 
     def test_provider_attention_uses_only_current_bounded_diagnostics(self):
         detail={'task':{'id':'fixture','assignee':'writer','state':'failed'},

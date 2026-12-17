@@ -257,6 +257,8 @@ def official(config,directory):
     common=['--config',d/'plan.json','--state-dir',d/'state']
     backend=['--execution-profile','quality','--output-token-ceiling',8192,'--socket-timeout',180,'--show-execution-budget',
              '--stream-responses']
+    for flag in ('delivery_guidance','delegation_input_check'):
+        if flag in config:backend.append(('--' if config[flag] else '--no-')+flag.replace('_','-'))
     if case!='newsroom':backend+=['--docker-host',config['docker_host'],'--image',config['python_image']]
     with (d/'operator.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -357,7 +359,9 @@ def official_decision(config,d,sequence,root,request,action):
             environ={config['key_env']:'offline-human-decision'},output_token_ceiling=8192,
             execution_profile='quality',socket_timeout=180,stream_responses=True)
         services=runtime_services(w,files,live_settings)
-        scheduler=make_scheduler(session,root,files,live_settings,services,show_execution_budget=True)
+        scheduler=make_scheduler(session,root,files,live_settings,services,show_execution_budget=True,
+            delivery_guidance=config.get('delivery_guidance',False),
+            delegation_input_check=config.get('delegation_input_check',False))
         req=w.request(request,session.human)
         runner=scheduler.runner(req['task'])  # Also verifies membership in this goal.
         if action=='release':result=runner.gateway.release_approved(request)

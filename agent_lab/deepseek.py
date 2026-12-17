@@ -25,7 +25,7 @@ FINISH_REASON_LABELS = ("stop", "tool_calls", "length", "content_filter", "funct
 def _finish_label(value):
     if not isinstance(value, str):
         return "invalid"
-    return value if value in FINISH_REASON_LABELS else "other"
+    return value if value in (*FINISH_REASON_LABELS, "invalid") else "other"
 
 
 def _valid_completion_check(check):

@@ -27,9 +27,19 @@ TRANSPORT_FAILURES = frozenset({"timeout", "dns", "tls", "connection_closed", "c
                                 "invalid_stream"})
 
 
-def operator_decision_failure(diagnostics):
+def operator_decision_failure(diagnostics, *, course_review=False):
     """True when a failed request returned no completion and a resend may help."""
     status = diagnostics.get("http_status")
+    # The December course endpoint has rejected requests after operator review.
+    # An HTTP 400 does not establish why. Keep the failed attempt and require a
+    # decision. Never reinterpret an invalid tool-bearing response as valid.
+    if course_review:
+        check = diagnostics.get("completion_check") or {}
+        if diagnostics["kind"] == "http_status" and type(status) is int and status == 400:
+            return True
+        if (diagnostics["kind"] == "invalid_completion" and check.get("parse_rule") == "finish_reason"
+                and check.get("finish_reason") == "invalid" and (check.get("tool_calls") or 0) > 0):
+            return True
     return diagnostics["kind"] in TRANSPORT_FAILURES or (
         diagnostics["kind"] == "http_status" and type(status) is int and 500 <= status <= 599)
 
@@ -392,6 +402,14 @@ class TaskRunner:
                 raise RunnerError("Persisted model, limits, tools, constraints, or verifier version differ")
             if previous is None and task["state"] not in {"running", "waiting_input", "waiting_approval"}:
                 raise RunnerError("Start the assigned task before creating its runner")
+            # Bind this note only to newly created child transcripts. Reopening a
+            # task never rewrites its stored prompt, role or history.
+            if previous is None and task["parent"] and role and delivery_guidance:
+                context = {**context, "handoff_guidance": (
+                    "You are a specialist. Do your assigned work directly when your tools suffice. "
+                    "Do not delegate the same assignment again. Delegate only a distinct missing part. "
+                    "Offer requested files to parent_task_id unless the assignment specifies another recipient. "
+                    "Submit your own checked work for verification.")}
             transcript = [{"role": "system", "content": prompt}, {"role": "user", "content": _json(context)}]
             self.workflow.db.execute(
                 "INSERT OR IGNORE INTO runner_sessions(task,actor,config,status,transcript) VALUES(?,?,?,'ready',?)",
@@ -861,11 +879,13 @@ class TaskRunner:
             with self.workflow._transaction():
                 self.workflow.db.execute("UPDATE runner_turns SET status='provider_error',error=?,ended=? WHERE task=? AND number=?",
                                          (str(error), self.workflow.clock(), self.task, number))
+                course_review = self.pause_on_limits and type(self.client) is HKGAIClient
                 self.workflow._event(self.task, self.actor, "provider_request_failed",
-                    {"number": number, "mode": self.mode, "diagnostics": error.diagnostics()})
+                    {"number": number, "mode": self.mode, "diagnostics": error.diagnostics(),
+                     **({"course_review": True} if course_review else {})})
                 if self._session()["status"] != "calling":
                     return self.status()
-                if operator_decision_failure(error.diagnostics()):
+                if operator_decision_failure(error.diagnostics(), course_review=course_review):
                     # Usage stays unknown (no response). The operator chooses resend or abort.
                     self.workflow.db.execute("UPDATE runner_sessions SET status='provider_uncertain' WHERE task=?",
                                              (self.task,))

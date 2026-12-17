@@ -148,6 +148,18 @@ class TransportPause(unittest.TestCase):
                 state = runner.run()
                 self.assertEqual((transport.calls, state["unknown_usage_attempts"]), (3, 1))
 
+    def test_course_review_is_narrow_and_requires_opt_in(self):
+        status = lambda n: {"kind": "http_status", "http_status": n}
+        self.assertFalse(operator_decision_failure(status(400)))
+        self.assertTrue(operator_decision_failure(status(400), course_review=True))
+        for code in (401, 403, 404, 422, 429):
+            self.assertFalse(operator_decision_failure(status(code), course_review=True))
+        check = {"parse_rule":"finish_reason","finish_reason":"invalid","tool_calls":1}
+        for changes in ({}, {"finish_reason":"content_filter"}, {"tool_calls":0}, {"parse_rule":"usage"}):
+            diag = {"kind":"invalid_completion", "completion_check":{**check,**changes}}
+            self.assertFalse(operator_decision_failure(diag))
+            self.assertEqual(operator_decision_failure(diag, course_review=True), not changes)
+
     def test_other_provider_failures_still_fail_immediately(self):
         for diagnostics, expected in (({"kind": "http_status", "http_status": 503}, True),
                                       ({"kind": "http_status", "http_status": 429}, False),

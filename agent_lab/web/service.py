@@ -41,7 +41,13 @@ def task_attention(detail):
     diagnostic=event.get('detail',{}).get('diagnostics',{})
     status=diagnostic.get('http_status')
     if type(status) is not int or not 100<=status<=599:status=None
-    if status in {401,403}:
+    if status==400 and runner.get('status')=='provider_uncertain':
+        title='课程接口拒绝了本次请求'
+        guidance='文件和请求记录已保留，本轮没有执行工具。原因尚不明确。请先导出并检查记录，如决定重发，选择对应任务写明原因。重发另计一次，反复出现时请停止并联系助教。'
+    elif diagnostic.get('kind')=='invalid_completion' and runner.get('status')=='provider_uncertain':
+        title='模型回复的结束标记异常'
+        guidance='本轮工具调用已全部丢弃。请先检查记录，再决定是否申请一次新的计数请求。'
+    elif status in {401,403}:
         title='模型服务认证或访问权限未通过'
         guidance='请检查本机课程密钥和服务权限；网页登录与模型服务认证是两回事。不要在任务或聊天中粘贴密钥。'
     elif status==429:
@@ -58,6 +64,25 @@ def task_attention(detail):
             'title':title,'guidance':guidance,'http_status':status,'attempt':number,
             'usage_unknown':turns[-1].get('usage') is None,
             'terminal':detail['task']['state'] in c.TERMINAL}
+
+
+def paused_tree(view):
+    """Bind an irreversible mid-test stop to the displayed active root and all its files."""
+    active = next((r for r in view.get('ordered', []) if r['state'] not in c.TERMINAL
+                   and r['state'] != 'not_posted'), None)
+    if not active or view.get('uncertain'):
+        return None
+    tasks = {d['task']['id']: d for d in view['tasks']}
+    tree = {active['root']}
+    for _ in range(len(tasks)):
+        children = {t for t,d in tasks.items() if d['task']['parent'] in tree}
+        if children <= tree:
+            break
+        tree.update(children)
+    states = {(tasks[t].get('runner') or {}).get('status') for t in tree}
+    if not states & {'progress_paused','budget_paused'} or states & {'calling','processing','provider_uncertain'}:
+        return None
+    return {'task':active['root'],'confirmation':fingerprint({t:tasks[t]['confirmation'] for t in tree})}
 
 
 def snapshot(state, human):
@@ -199,6 +224,7 @@ class BrowserService:
         value=snapshot(location/'state',human)
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
+            value['paused_tree']=paused_tree(value)
         with self.lock:job=dict(self.jobs.get(identifier,{}))
         return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
 
@@ -234,7 +260,9 @@ class BrowserService:
                     docker_host=self.config['docker_host'] if python else None,
                     image=self.config['python_image'] if python else None)
                 services=runtime_services(w,files,live)
-                scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True)
+                scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True,
+                    delivery_guidance=self.config.get('delivery_guidance',False),
+                    delegation_input_check=self.config.get('delegation_input_check',False))
             yield session,files,scheduler
         finally:
             if services:services.close()
@@ -252,7 +280,7 @@ class BrowserService:
         if data.get('action')!='export':self.require_execution()
         directory,meta,human=self.location(identifier,data.get('case'))
         action=data.get('action');task=data.get('task');request=data.get('request')
-        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export'}:
+        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished'}:
             raise WorkflowError('Unknown business action')
         with self.lock:
             if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
@@ -278,6 +306,14 @@ class BrowserService:
             row=next((r for r in rows if (r['task']['id'] if action=='review' else r['id'])==(task if action=='review' else request)),None)
             if row is None or data.get('confirmation')!=row['confirmation']:
                 raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
+        if action=='close-unfinished':
+            if meta['mode']!='mid_test' or not text.strip():
+                raise WorkflowError('Only paused mid-test goals can be closed with a reason')
+            current=snapshot(directory/'state',human)
+            with self.canonical(directory,False) as (session,_,_):
+                current['ordered']=session.status()['tasks']
+            if paused_tree(current)!={'task':task,'confirmation':data.get('confirmation')}:
+                raise WorkflowError('No matching paused task tree. Refresh and inspect the current files.')
         if action=='export':
             target=directory/('web-export-'+c.stamp())
             if meta['mode']=='mid_test':
@@ -319,7 +355,7 @@ class BrowserService:
                 if action=='release':
                     row=session.workflow.request(request,human)
                     return scheduler.runner(row['task']).gateway.release_approved(request)
-                if action=='resend':return reconcile(scheduler,task,'resend',text,human=human)
+                if action in {'resend','close-unfinished'}:return reconcile(scheduler,task,action,text,human=human)
                 if action=='message':return session.workflow.post_message(data['chat'],human,text)
                 raise WorkflowError('Original scenario roles and task order cannot be replaced')
         with self.center(directory,meta) as center:
