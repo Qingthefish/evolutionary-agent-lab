@@ -63,10 +63,10 @@ def settings(path):
     value=read(path)
     required={'model','key_env','credential_file','docker_host','python_image'}
     if (not isinstance(value,dict) or not required <= set(value)
-            or set(value)-required-{'enable_numerical_review','delivery_guidance'}
+            or set(value)-required-{'enable_numerical_review','delivery_guidance','delegation_input_check'}
             or not all(isinstance(value[k],str) and value[k] for k in required)
             or any(name in value and type(value[name]) is not bool
-                   for name in ('enable_numerical_review','delivery_guidance'))):
+                   for name in ('enable_numerical_review','delivery_guidance','delegation_input_check'))):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
     # The old launcher could automatically inherit the October credential.
     # Never send that local setting to the replacement course host.
@@ -99,6 +99,7 @@ def live(config):
         tool_calls=1000,child_retries=8,enable_collaboration=True,require_tool_actions=True,
         enable_numerical_review=config.get('enable_numerical_review',False),
         delivery_guidance=config.get('delivery_guidance',False),
+        delegation_input_check=config.get('delegation_input_check',False),
         docker_host=config['docker_host'],python_image=config['python_image'])
 
 def fresh(kind):
