@@ -64,6 +64,7 @@
 
   <section id="saved" class="center narrow" hidden>
     <h1>Saved sessions</h1>
+    <label>Filter by title <input id="scene-filter" type="search" placeholder="Search saved sessions"></label>
     <div id="sessions"></div>
   </section>
 
@@ -96,9 +97,9 @@
       </aside>
       <article>
         <nav id="tabs" aria-label="Inspect work">
-          <button data-tab="work" aria-pressed="true">Team &amp; files</button>
-          <button data-tab="chat" aria-pressed="false">Conversation</button>
-          <button data-tab="records" aria-pressed="false">Activity</button>
+          <button type="button" data-tab="work" aria-controls="work" aria-pressed="true">Team &amp; files</button>
+          <button type="button" data-tab="chat" aria-controls="chat" aria-pressed="false">Conversation</button>
+          <button type="button" data-tab="records" aria-controls="records" aria-pressed="false">Activity</button>
         </nav>
         <section id="work">
           <div id="tasks" aria-label="Task tree"></div>
@@ -110,7 +111,12 @@
         </section>
         <section id="records" class="panel" hidden>
           <h2>Latest events</h2><div id="events"></div>
-          <details id="raw"><summary>Full activity record</summary><pre id="record-json"></pre></details>
+          <details id="raw">
+            <summary>Full activity record</summary>
+            <button type="button" id="copy-record">Copy activity record</button>
+            <p id="copy-record-status" role="status"></p>
+            <pre id="record-json"></pre>
+          </details>
         </section>
       </article>
     </div>

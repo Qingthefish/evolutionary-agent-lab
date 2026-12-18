@@ -1,5 +1,6 @@
 """Real local inspection/export without credentials; all task decisions remain blocked."""
 from contextlib import redirect_stdout, redirect_stderr
+import errno
 import hashlib
 import http.client
 import io
@@ -168,6 +169,32 @@ class InspectionTests(unittest.TestCase):
 
 
 class StartupTests(unittest.TestCase):
+    def test_startup_distinguishes_occupied_port_from_permission_denial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for number, explanation in ((errno.EADDRINUSE, 'port is in use'), (errno.EACCES, 'system denied')):
+                with self.subTest(errno=number), redirect_stderr(io.StringIO()) as error, \
+                        patch.object(web_server, 'LocalServer', side_effect=OSError(number, 'private path')):
+                    with self.assertRaises(SystemExit) as stopped:
+                        web_server.main(['--root', tmp, '--inspect-only'])
+                    self.assertEqual(stopped.exception.code, 1)
+                    self.assertIn(explanation, error.getvalue())
+                    self.assertNotIn('private path', error.getvalue())
+
+    def test_failed_entry_write_closes_server_before_opening_browser(self):
+        with tempfile.TemporaryDirectory() as tmp, redirect_stderr(io.StringIO()) as error, \
+                patch.object(web_server, 'LocalServer') as build, \
+                patch('scripts.classroom.write', side_effect=PermissionError('private path')), \
+                patch('webbrowser.open') as opened:
+            build.return_value.origin = 'http://127.0.0.1:8766'
+            build.return_value.access = 'a' * 64
+            with self.assertRaises(SystemExit) as stopped:
+                web_server.main(['--root', tmp, '--inspect-only', '--open-browser'])
+            self.assertEqual(stopped.exception.code, 1)
+            self.assertIn('Cannot save the browser access record', error.getvalue())
+            build.return_value.server_close.assert_called_once()
+            build.return_value.serve_forever.assert_not_called()
+            opened.assert_not_called()
+
     def run_start(self,root,args):
         server=unittest.mock.MagicMock();server.origin='http://127.0.0.1:8766';server.access='a'*64
         output=io.StringIO()
