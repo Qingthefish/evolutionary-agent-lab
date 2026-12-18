@@ -111,6 +111,18 @@ class RetrievalTests(unittest.TestCase):
             with self.assertRaisesRegex(RetrievalError,'failed or timed out'):
                 PublicHTTPS(allow_network=True).fetch('https://example.org')
 
+    def test_source_preview_and_document_truncation_are_separate(self):
+        for size, preview, document in [(2000,False,False), (2001,True,False), (25000,True,True)]:
+            path = f'sources/page-{size}.md'
+            with patch.object(self.web.http, 'fetch', return_value=self.page(b'a'*(size-1)+b'Z')):
+                result = self.web.retrieve_text(self.task,'researcher',url='https://docs.example.org/guide',path=path)
+            self.assertEqual(len(result['excerpt']), 2000)
+            self.assertEqual(result['excerpt_truncated'], preview)
+            self.assertEqual(result['truncated'], document)
+            self.assertEqual(result['saved_text_chars'], min(size, self.web.http.limits.text_chars))
+            saved = self.files.read_text(self.task, 'researcher', path)['content']
+            self.assertEqual(saved.rstrip().endswith('Z'), not document)
+
     def test_cited_text_uses_owned_files_and_explicit_snapshot_handoff(self):
         with patch.object(self.web.http,'fetch',return_value=self.page()):
             result=self.web.retrieve_text(self.task,'researcher',url='https://docs.example.org/guide',path='sources/guide.md')

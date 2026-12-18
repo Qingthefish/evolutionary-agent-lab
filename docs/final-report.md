@@ -2362,3 +2362,25 @@ quality profile explains how to carry state between runs and pauses for review
 after repeated identical failures. Saving guidance preserves the request count
 and requires a separate decision to continue. The replay cannot predict how a
 live agent would respond to an earlier warning.
+
+**Newsroom and recovery checks.** The simulated requester selected a campus
+symposium. The chief editor changed topics after missing the event in a saved
+university news listing. The 2,000-character preview ended before the relevant
+paragraph. Review pointed the reporter to the saved source. The gateway
+subsequently refused a three-call batch with malformed JSON, and the next
+request returned HTTP 400. The response did not establish why.
+
+We preserved the original records and tested three changes. The retrieval
+result now distinguishes the preview from the saved document. Older searches
+can omit identical entries repeated in later results. A local replay preserved
+all 54 distinct hits for the chief editor and 65 for the reporter. The next
+quality request summarizes a wholly refused malformed batch without sending
+the invalid arguments again.
+
+The provider decision blocked all three roles, but the original deadline
+calculation charged two of them for that wait. After adjusting the clocks,
+the next explicit advance continued at attempt 100 with the same limit of 256.
+That request and software attempt 197 each returned HTTP 200 with an
+incomplete stream after about 120 seconds. No tool ran on either turn.
+Both checkpoints were retained with unknown usage for the interrupted turns.
+The successful scheduling check does not establish delivery of either task.

@@ -13,6 +13,9 @@ from . import budget
 from .retrieval import PendingRetrieval
 from .numerical_review import parse_worksheet, review as review_calculations
 
+INVALID_ARGUMENT_JSON = "Arguments are not unambiguous finite JSON"
+REFUSED_BATCH = "No call in this batch ran"
+
 
 class ToolRequestError(WorkflowError):
     """Rejected proposal, exhausted budget, or replay needing reconciliation."""
@@ -322,7 +325,7 @@ class ToolGateway:
         try:
             arguments = strict_json(raw)
         except (ValueError, UnicodeError, RecursionError):
-            raise ToolRequestError("Arguments are not unambiguous finite JSON") from None
+            raise ToolRequestError(INVALID_ARGUMENT_JSON) from None
         properties = _SPECS[name][1]
         if not self.named_input_check and "withheld_files" in properties:
             properties = {key: value for key, value in properties.items() if key != "withheld_files"}
@@ -551,7 +554,7 @@ class ToolGateway:
                 raise
             except ToolRequestError as error:
                 name = call.get("function", {}).get("name") if isinstance(call, dict) else None
-                raise ToolRequestError(f"{name}: {str(error).rstrip('.')}. No call in this batch ran" if isinstance(name, str)
+                raise ToolRequestError(f"{name}: {str(error).rstrip('.')}. {REFUSED_BATCH}" if isinstance(name, str)
                                        else str(error)) from None
         submissions = [i for i, call in enumerate(calls) if call['function']['name'] == 'submit_for_verification']
         blockers = [i for i, call in enumerate(calls) if call['function']['name'] == 'report_blocker']

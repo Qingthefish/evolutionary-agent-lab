@@ -933,6 +933,17 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 live interruption review.** Qingthefish with Codex
+  assistance on `fix/S02-rejected-tools-and-source-preview`. In the
+  newsroom exercise, a provider decision blocked the scheduler but
+  consumed the lead and sibling deadlines. The updated role clocks exclude
+  that same interval once. A fully refused batch with malformed arguments
+  is represented by a refusal notice on subsequent quality requests.
+  Search previews now distinguish a partial excerpt from a truncated source.
+  The configured local suite passed 1,142 tests without skips. The DOM flow
+  used nine scripted responses. [Section 38](final-report.md#38-safari-and-booking-checks-18-december)
+  records the live interruptions separately from the engineering checks.
+
 - **2026-12-18 S02 progress review.** Qingthefish with Codex assistance on
   `fix/S02-mid-test-progress-review`. The live Safari choice, export check,
   booking review and transcript analysis are recorded in

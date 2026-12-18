@@ -41,7 +41,7 @@ def descendants(workflow, root):
     """, (root,)).fetchall()
 
 
-def provider_pause_seconds(workflow, tasks, now):
+def provider_pause_seconds(workflow, tasks, now, *, provider_only=(), since=None):
     """Seconds the given tasks sat paused for an operator decision after a provider failure.
 
     A pause starts at a provider_decision_required event and ends at the next
@@ -50,19 +50,23 @@ def provider_pause_seconds(workflow, tasks, now):
     task could not act, and nothing was retried without the operator.
     """
     intervals = []
-    for task in tasks:
+    for task in (*tasks, *provider_only):
         row = workflow.db.execute("SELECT ended FROM tasks WHERE id=?", (task,)).fetchone()
         ended = row["ended"] if row and row["ended"] is not None else now
+        shared = task in provider_only
         # Proposed 2026-11-22: gaps in which no controller ran and nothing awaited a human are excluded too.
-        for row in workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='controller_idle'", (task,)):
-            detail = json.loads(row["detail"])
-            intervals.append((detail["from"], min(detail["to"], ended)))
+        if not shared:
+            for row in workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='controller_idle'", (task,)):
+                detail = json.loads(row["detail"])
+                intervals.append((detail["from"], min(detail["to"], ended)))
         events = workflow.db.execute(
             "SELECT kind,timestamp FROM events WHERE task=? AND kind IN "
             "('provider_decision_required','provider_resend_released','execution_paused','execution_budget_paused',"
             "'execution_budget_resumed','execution_progress_resumed','execution_limits_extended') ORDER BY sequence", (task,)).fetchall()
         start = None
         for event in events:
+            if shared and not event["kind"].startswith("provider_"):
+                continue
             if event["kind"] in {'provider_decision_required', 'execution_paused', 'execution_budget_paused'} and start is None:
                 start = event["timestamp"]
             elif event["kind"] in {'provider_resend_released', 'execution_budget_resumed', 'execution_progress_resumed', 'execution_limits_extended'} and start is not None:
@@ -72,6 +76,8 @@ def provider_pause_seconds(workflow, tasks, now):
             intervals.append((start, max(start, min(ended, now))))
     total, covered = 0.0, None
     for start, end in sorted(intervals):
+        if since is not None:
+            start = max(since, start)
         if covered is not None:
             start = max(start, covered)
         if end > start:
@@ -89,7 +95,13 @@ def tree_elapsed(workflow, scope, now):
 def task_elapsed(workflow, task, now):
     """Elapsed seconds against one task's deadline, without its operator-decision pauses."""
     row = workflow.db.execute("SELECT created FROM tasks WHERE id=?", (task,)).fetchone()
-    return now - row["created"] - provider_pause_seconds(workflow, [task], now)
+    # A provider decision blocks the entire scheduler before it selects a role.
+    # Ordinary clarification and review waits still count. Other trees and
+    # pauses before this role's assignment must never extend its allowance.
+    scope = _scope(workflow, task)
+    others = [t["id"] for t in descendants(workflow, scope["root"]) if t["id"] != task] if scope else []
+    return now - row["created"] - provider_pause_seconds(
+        workflow, [task], now, provider_only=others, since=row["created"])
 
 
 def _scope(workflow, task):
