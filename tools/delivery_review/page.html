@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%SCRIPT_HASH%%'; base-uri 'none'; form-action 'none'">
+  <title>Agent Lab · 交付审阅台</title>
+  <style>%%CSS%%</style>
+</head>
+<body>
+  <a class="skip" href="#main">跳到任务审阅</a>
+  <header class="masthead">
+    <div class="shell mast-row">
+      <span class="product">Agent Lab</span>
+      <div class="mast-actions">
+        <label id="snapshot-control" hidden>审阅快照 <select id="snapshot"></select></label>
+        <button id="download" type="button">导出复核清单</button>
+      </div>
+    </div>
+  </header>
+  <main id="main" class="shell">
+    <header class="intro">
+      <h1>交付审阅台</h1>
+      <p id="source"></p>
+      <p id="mode" class="muted"></p>
+    </header>
+    <div id="overview" class="overview" aria-label="导出状态总览"></div>
+    <section id="warnings" class="attention" aria-labelledby="warnings-title" hidden>
+      <h2 id="warnings-title">需要复核的文件</h2>
+      <ul id="warning-list"></ul>
+    </section>
+    <div class="workspace">
+      <section class="tasks" aria-labelledby="tasks-title">
+        <h2 id="tasks-title">任务</h2>
+        <div class="filters">
+          <label>搜索任务 <input type="search" id="search" placeholder="标题、负责人或任务 ID"></label>
+          <label>状态 <select id="status"></select></label>
+        </div>
+        <p id="match-count" class="muted" role="status"></p>
+        <ul id="task-list"></ul>
+        <p id="not-posted" class="muted" hidden></p>
+      </section>
+      <section id="detail" class="detail" aria-label="任务详情"></section>
+    </div>
+    <section id="comparison" class="comparison" aria-labelledby="comparison-title" hidden>
+      <h2 id="comparison-title">两次导出的变化</h2>
+      <p id="comparison-hint" class="muted"></p>
+      <div id="comparison-body"></div>
+    </section>
+    <p class="muted footer">审阅标记只写入导出的清单。任务验收和操作决定仍由使用者在平台内处理。</p>
+  </main>
+  <script id="review-data" type="application/json">%%DATA%%</script>
+  <script>%%JS%%</script>
+</body>
+</html>
