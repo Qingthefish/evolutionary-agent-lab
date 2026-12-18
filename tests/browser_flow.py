@@ -29,6 +29,7 @@ def main():
             reply(('create_text', {'path': 'result.md', 'content': '# B\n\n<img src=x onerror=alert(1)>\n'})),
             reply(('read_text', {'path': 'result.md'})),
             reply(('submit_for_verification', {'summary': 'Stored B in result.md and read the file.'})),
+            *(reply(('list_files', {})) for _ in range(5)),
         ]
 
         def run(readonly):

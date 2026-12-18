@@ -107,6 +107,57 @@ class ModelContextTests(unittest.TestCase):
             self.assertNotIn('record_lesson', peer_description(arms['on'][actor]))
             self.assertEqual(arms['on'][actor].instructions, arms['off'][actor].instructions)
 
+    def test_interleaved_cli_checks_warn_then_pause_without_replaying_when_resumed(self):
+        from agent_lab.runner import TaskRunner, Limits
+        task = self.w.create_task(self.chat, 'human', 'coder', 'Check stateful CLI commands')
+        self.w.start_task(task, 'coder')
+        digest = self.f.create_text(task,'coder','cli.py','print(42)')['sha256']
+        sock = self.path / 'daemon.sock'
+        sock.touch()
+        with patch('agent_lab.sandbox.stat.S_ISSOCK', return_value=True):
+            executor = DockerPythonExecutor(self.w, self.f, docker_host='unix://' + str(sock),
+                image=IMAGE, docker_binary=sys.executable)
+        self.addCleanup(executor.close)
+        gateway = ToolGateway(self.w, self.f, task, 'coder', human='human', allowed=('run_python',), executor=executor)
+        replies = [response([tool('run_python', {'entrypoint':'cli.py','input_files':{'cli.py':digest},
+                            'arguments':[cmd],'outputs':[]}, str(i))])
+                   for i,cmd in enumerate(['create','remove'] * 5)]
+        script = Script(replies + [response()])
+        runner = TaskRunner(gateway, DeepSeekClient('synthetic', script), mode='offline_fixture',
+                            constraints=[], pause_on_limits=True, show_execution_budget=True,
+                            limits=Limits(model_attempts=16))
+        for n in range(10):
+            fake = FakeDocker()
+            fake.exports = {}
+            fake.execution = ProcessResult(n % 2, b'missing' if n % 2 else b'created', b'')
+            with patch.object(executor, '_invoke', side_effect=fake):
+                status = runner.step()
+            self.assertEqual(status['runner_state'], 'ready' if n < 9 else 'progress_paused')
+        self.assertIn('fresh container', json.dumps(script.requests[0]))
+        self.assertIn('sandbox_cycle_notice', json.dumps(script.requests[6]))
+        self.assertEqual(len(script.requests),10)
+        runner.resume_progress('Check all operations in one run')
+        self.assertEqual(len(script.requests),10)
+        self.assertEqual(runner.step()['runner_state'],'awaiting_verification')
+
+    def test_sandbox_cycle_requires_the_same_failed_check_between_other_jobs(self):
+        from agent_lab.runner import _sandbox_cycle
+        def run(arg, code=1, version='a', exports=None):
+            call=tool('run_python',{'entrypoint':'cli.py','input_files':{'cli.py':version*64},
+                                    'arguments':[arg], 'outputs':[]},'job')
+            result={'execution':{'exit_code':code,'stdout':'ok' if not code else 'failed'},
+                    'artifacts':exports or {}}
+            return [{'role':'assistant','tool_calls':[call]},
+                    {'role':'tool','tool_call_id':'job','content':json.dumps({'ok':True,'result':result})}]
+        bad=run('remove')
+        cycle=bad+run('create',0)
+        self.assertEqual(_sandbox_cycle(bad*5),0)  # Existing consecutive-repeat guard.
+        self.assertEqual(_sandbox_cycle(cycle*4+bad),5)
+        for reset in (run('remove',0),run('create',0,exports={'data.txt':'receipt'}),
+                      [{'role':'user','content':'Use a different test.'}]):
+            self.assertLess(_sandbox_cycle(cycle*4+reset+bad),2)
+        self.assertEqual(_sandbox_cycle(cycle*4+run('remove',version='b')),0)
+
     def test_changing_script_names_and_results_still_pause_until_review(self):
         from agent_lab.runner import TaskRunner, Limits
         task = self.w.create_task(self.chat, 'human', 'coder', 'Check a calculation')

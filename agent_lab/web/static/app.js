@@ -40,7 +40,14 @@ function stepsFor(state) {
     if(['provider_uncertain','calling'].includes(code))
       decisions.push({...ref,kind:'resend',title:'Inspect an interrupted request'});
   }
-  if(state.paused_tree) decisions.push({...state.paused_tree,kind:'close-unfinished',title:'Review a paused task'});
+  if(state.paused_tree) {
+    const paused=state.paused_tree;
+    for(const d of active) {
+      if(paused.resumable?.includes(d.task.id))
+        decisions.push({kind:'resume-progress',title:'Review progress',task:d.task.id,confirmation:paused.confirmation,d});
+    }
+    decisions.push({kind:'close-unfinished',title:'End unfinished task',task:paused.task,confirmation:paused.confirmation});
+  }
   if(decisions.length) return decisions.sort((a,b)=>Number(b.kind==='answer')-Number(a.kind==='answer'));
   if(active.some(d=>['budget_paused','progress_paused','processing'].includes(d.runner?.status)) || state.uncertain?.length)
     return [{kind:'paused',title:'Check the saved state'}];
@@ -394,7 +401,7 @@ function renderForm(s) {
   input.disabled=true; input.maxLength=4096;
   $('response-label').hidden=true;
   $('chat-select').parentNode.hidden=['message','task'].includes(kind);
-  $('step-label').textContent=kind==='busy'?'In progress':s.r||kind==='review'?'Your turn':'Next step';
+  $('step-label').textContent=kind==='busy'?'In progress':s.r||['review','resume-progress'].includes(kind)?'Your turn':'Next step';
   $('step').textContent=kind==='advance'?(s.title==='Start run'?'Ready to start':'Ready to continue'):s.title;
   form.onsubmit=e=>e.preventDefault();
   const say=(t)=>desc.append(el('p',t));
@@ -448,6 +455,12 @@ function renderForm(s) {
     say('Check that the previous run has stopped. The provider may already have processed it. A new attempt counts against the allowance when you continue.');
     ask('What did you verify, and why retry?');
     send('Allow one new attempt',()=>({action:kind,task,confirmation}),'danger');
+  } else if(kind==='resume-progress') {
+    desc.append(el('strong',role(d.task.assignee)),doc(d.task.title));
+    say(d.runner.stop_reason||'The agent paused for review.');
+    say('Check the files and activity. Saving guidance keeps the current limits. Choose Continue run when ready.');
+    ask('What should the agent try next?');
+    send('Save guidance',()=>({action:kind,task,confirmation}));
   } else if(kind==='close-unfinished') {
     say('Inspect and export the work first. Ending this task marks it failed and cancels unfinished subtasks. This cannot be undone.');
     ask('Why stop here?');
@@ -522,7 +535,7 @@ function showJob(job) {
   const outcomes={answer:'Answer recorded. Continue when ready.',approve:'Permission recorded. Execution still requires release.',
     deny:'Request denied.',release:'Release processed. Check Activity for the outcome.',review:'Review recorded.',
     message:'Message saved.',chat:'Conversation created.',task:'Follow-up saved.',resend:'Decision saved. Continue to make a new attempt.',
-    next:'Task 2 posted.','close-unfinished':'Task closed as failed.'};
+    next:'Task 2 posted.','close-unfinished':'Task closed as failed.','resume-progress':'Guidance saved. Continue when ready.'};
   message.textContent=job.running?'':job.error||outcomes[job.action]||'';
   if(job.result?.download && exportKey!==job.result.download) {
     exportKey=job.result.download;
