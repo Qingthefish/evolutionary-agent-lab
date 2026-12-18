@@ -28,6 +28,8 @@ from agent_lab.files import FileTools
 from agent_lab.hkgai import HKGAIHTTP
 from agent_lab.scheduler import MultiAgentScheduler, Role
 from official_mid_fixture import README_SHA256, write_archive
+from tests.test_result_zip_audit import write_zip
+from scripts.audit_result_zip import audit
 
 TEMPLATE = Path(__file__).resolve().parents[1] / "evaluation/official/mid-test/plan.json"
 KEY = "synthetic-sentinel-api-key-value"
@@ -188,6 +190,18 @@ class ScenarioExport(unittest.TestCase):
         everything = "".join(p.read_text() for p in output.rglob("*") if p.is_file())
         self.assertNotIn(KEY, everything)
         self.assertNotIn("never written", everything)  # The rejected reply's arguments were never stored.
+
+    def test_result_zip_audit_checks_scenario_records_and_payload(self):
+        self.build()
+        output = self.root / "canonical-result"
+        self.export(output)
+        archive = self.root / "download.zip"
+        write_zip(output, archive)
+        report = audit(archive)
+        self.assertEqual(report['kind'], 'ordered_scenario')
+        self.assertEqual(report['files']['copied'], 1)
+        manifest = json.loads((output / 'manifest.json').read_text())
+        self.assertEqual(report['members_hash_checked'], len(manifest['files']))
 
     def test_existing_or_nested_output_and_another_plan_are_refused(self):
         self.build()

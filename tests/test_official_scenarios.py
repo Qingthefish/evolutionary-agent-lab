@@ -328,8 +328,10 @@ class OfflinePreflight(unittest.TestCase):
         self.assertIn("omit the container options",
                       self.run_cli(official_live, [*news, "preflight", *self.docker_options()], fails=True))
         message = self.run_cli(official_live, [*fund, "preflight"], fails=True)
-        self.assertIn("isolated Python backend", message)
-        self.assertTrue(message.startswith("Mid-test scenario operation failed"))
+        self.assertIn(
+            "Mid-test scenario operation failed: This scenario's tool policy requires the configured isolated Python backend",
+            message.splitlines(),
+        )
 
     def test_plan_for_another_scenario_is_refused(self):
         common = self.prepare("newsroom")
