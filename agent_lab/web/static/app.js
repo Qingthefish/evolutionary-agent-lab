@@ -14,7 +14,8 @@ const labels = {
 const terminal = t => ['succeeded','failed','cancelled'].includes(t.state);
 const role = value => value.replaceAll('_',' ');
 const short = (s,n=82) => s.length>n ? s.slice(0,n)+'…' : s;
-const status = d => labels[!terminal(d.task) && d.runner?.status] || labels[d.task.state] || d.task.state;
+const status = d => d.task.state==='succeeded' && d.events?.some(e=>e.kind==='operator_delivery_only') ?
+  'Completed with operator guidance' : labels[!terminal(d.task) && d.runner?.status] || labels[d.task.state] || d.task.state;
 const proposal = d => [...d.events].reverse().find(e=>e.kind==='completion_proposed')?.detail || {};
 const waiting = r => !terminal({state:r.task_state}) && ['pending','granted_awaiting_release'].includes(r.status);
 const members = c => c.conversation.members.filter(m=>m.kind==='agent').map(m=>m.id);
@@ -41,11 +42,14 @@ function stepsFor(state) {
     if(['provider_uncertain','calling'].includes(code))
       decisions.push({...ref,kind:'resend',title:'Inspect an interrupted request'});
   }
+  if(state.extra_attempts) decisions.push({kind:'extend-attempts',title:'Review attempt limit',...state.extra_attempts});
   if(state.paused_tree) {
     const paused=state.paused_tree;
     for(const d of active) {
       if(paused.resumable?.includes(d.task.id))
         decisions.push({kind:'resume-progress',title:'Review progress',task:d.task.id,confirmation:paused.confirmation,d});
+      if(paused.handoff?.includes(d.task.id))
+        decisions.push({kind:'end-child',title:'Stop child and return to lead',task:d.task.id,confirmation:paused.confirmation,d});
     }
     decisions.push({kind:'close-unfinished',title:'End unfinished task',task:paused.task,confirmation:paused.confirmation});
   }
@@ -447,6 +451,10 @@ function renderForm(s) {
       check.prepend(confirmed); $('fields').append(check);
       send('Release and execute',()=>({action:'release',...bound}),'danger');
     }
+  } else if(kind==='extend-attempts') {
+    say(`The current limit is ${s.before}. Some attempts may be reserved for delivery. Export now or increase once to ${s.after}. Review paused children before continuing. No automatic requests.`);
+    ask('Why does the remaining work need more attempts?');
+    send(`Increase limit to ${s.after}`,()=>({action:kind,task,confirmation,before:s.before,after:s.after}));
   } else if(kind==='review') {
     const proposed=proposal(d), failed=proposed.unreplaced_failed_subtasks||[];
     desc.append(el('strong',role(d.task.assignee)),doc(String(proposed.summary||d.task.title)));
@@ -462,6 +470,11 @@ function renderForm(s) {
       desc.append(el('pre',JSON.stringify({failed,unoffered:proposed.failed_subtask_unoffered_files},null,2)));
       send('Waive listed failures and accept',()=>({...base,accept:true,waive_failed_subtasks:failed.map(c=>c.id)}),'danger');
     } else send('Accept',()=>({...base,accept:true}));
+    if(view.meta?.mode==='role_files' && d.task.parent && !failed.length &&
+       !view.tasks.some(x=>x.task.parent===d.task.parent && x.task.id!==task && !terminal(x.task))) {
+      say('Acceptance feedback goes to the parent. Delivery only blocks new delegation and Python runs until a parent revision is requested.');
+      send('Accept and request delivery only',()=>({...base,accept:true,delivery_only:true}),'secondary');
+    }
     send('Return for revision',()=>({...base,accept:false}),'secondary');
   } else if(kind==='resend') {
     say('Check that the previous run has stopped. The provider may already have processed it. A new attempt counts against the allowance when you continue.');
@@ -473,6 +486,10 @@ function renderForm(s) {
     say('Check the files and activity. Saving guidance keeps the current limits. Choose Continue run when ready.');
     ask('What should the agent try next?');
     send('Save guidance',()=>({action:kind,task,confirmation}));
+  } else if(kind==='end-child') {
+    say('This marks the paused child failed and restricts the lead to delivery with existing evidence. The lead still needs review and an explicit failure waiver. Export first.');
+    ask('Why stop the child and request handoff?');
+    send('Mark child failed and return to lead',()=>({action:kind,task,confirmation}),'danger');
   } else if(kind==='close-unfinished') {
     say('Inspect and export the work first. Ending this task marks it failed and cancels unfinished subtasks. This cannot be undone.');
     ask('Why stop here?');
@@ -548,6 +565,7 @@ function showJob(job) {
   const outcomes={answer:'Answer recorded. Continue when ready.',approve:'Permission recorded. Execution still requires release.',
     deny:'Request denied.',release:'Release processed. Check Activity for the outcome.',review:'Review recorded.',
     message:'Message saved.',chat:'Conversation created.',task:'Follow-up saved.',resend:'Decision saved. Continue to make a new attempt.',
+    'end-child':'Child marked failed. Review existing files before continuing.','extend-attempts':'Limit increased. No requests sent.',
     next:'Task 2 posted.','close-unfinished':'Task closed as failed.','resume-progress':'Guidance saved. Continue when ready.'};
   message.textContent=job.running?'':job.error||outcomes[job.action]||'';
   if(job.result?.download && exportKey!==job.result.download) {

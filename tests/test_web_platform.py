@@ -106,6 +106,112 @@ class WebPlatformTests(unittest.TestCase):
         status,_,_=self.request('POST','/api/create',{'mode':'text','goal':'ok','files':[{'name':'x.pdf','base64':'eA=='}]})
         self.assertEqual(status,400)
 
+    def test_classroom_attempt_extension_is_reviewed_once_and_survives_restart(self):
+        from tests.test_completion_lifecycle import reply
+        self.service.attempts=2
+        sid=self.create(mode='role_files',files=list(source(self.base/'roles').iterdir()))
+        where=self.service.location(sid)
+        root=self.service.view(sid)['tasks'][0]['task']['id']
+        advance={'action':'advance','task':root}
+        with patch.object(HKGAIHTTP,'__call__',side_effect=[
+            reply(('create_text',{'path':'out.md','content':'text'})),reply(('list_files',{})),
+            reply(('submit_for_verification',{'summary':'Stored out.md'}))]) as provider:
+            self.service._perform(*where,advance)
+            offer=self.service.view(sid)['extra_attempts']
+            self.assertIsNotNone(offer,self.service.view(sid)['tasks'][0]['runner']['stop_reason'])
+            extend={'action':'extend-attempts',**offer,'text':'Please finish the checked file'}
+            for bad in ({'confirmation':'stale'},{'after':1234},{'text':' '}):
+                with self.assertRaises(WorkflowError):self.service._perform(*where,{**extend,**bad})
+            self.service.mutate(sid,extend)
+            job=self.finish(sid)
+            self.assertNotIn('error',job)
+            self.assertEqual(job['result']['budget']['attempts'],2)
+            self.assertEqual(provider.call_count,2)
+            fresh=BrowserService(self.service.root,self.config)
+            with self.assertRaises(WorkflowError):fresh._perform(*where,extend)
+            fresh._perform(*where,advance)
+            run=fresh.view(sid)['tasks'][0]['runner']
+            self.assertEqual((run['attempts'],run['status']),(3,'awaiting_verification'))
+
+    def test_classroom_delivery_decision_reaches_parent_and_blocks_new_work(self):
+        from tests.test_completion_lifecycle import reply
+        sid=self.create(mode='role_files',files=list(source(self.base/'handoff').iterdir()))
+        where=self.service.location(sid)
+        root=self.service.view(sid)['tasks'][0]['task']['id']
+        advance={'action':'advance','task':root}
+        delegate=reply(('delegate_task',{'assignee':'writer','title':'Check only required cases'}))
+        submit=reply(('submit_for_verification',{'summary':'Review the recorded evidence'}))
+        with patch.object(HKGAIHTTP,'__call__',side_effect=[delegate,submit,delegate,submit]) as model:
+            self.service._perform(*where,advance)
+            child=next(d for d in self.service.view(sid)['tasks'] if d['task']['parent'])
+            self.service._perform(*where,{'action':'review','task':child['task']['id'],'accept':True,
+                'confirmation':child['confirmation'],'delivery_only':True,'text':'Hand over with known limitations'})
+            BrowserService(self.service.root,self.config)._perform(*where,advance)
+            self.assertIn('Hand over with known limitations',str(model.call_args_list[2]))
+            view=self.service.view(sid)
+            self.assertEqual(len(view['tasks']),2)
+            lead=next(d for d in view['tasks'] if d['task']['id']==root)
+            self.assertEqual(lead['runner']['status'],'awaiting_verification')
+            self.assertEqual(lead['task']['state'],'running')
+
+    def test_classroom_reserve_and_failed_child_are_not_completion(self):
+        from tests.test_completion_lifecycle import reply
+        self.service.attempts=64
+        sid=self.create(mode='role_files',files=list(source(self.base/'protected').iterdir()))
+        where=self.service.location(sid)
+        root=self.service.view(sid)['tasks'][0]['task']['id']
+        advance={'action':'advance','task':root}
+        replies=[reply(('delegate_task',{'assignee':'writer','title':'Inspect evidence'}))]
+        replies.extend(reply(('create_text',{'path':f'part-{i}.md','content':'draft'})) for i in range(55))
+        replies.append(reply(('submit_for_verification',{'summary':'Partial evidence only'})))
+        with patch.object(HKGAIHTTP,'__call__',side_effect=replies) as model:
+            self.service._perform(*where,advance)
+            paused=self.service.view(sid)['paused_tree']
+            self.assertEqual(model.call_count,49)
+            self.service._perform(*where,{'action':'resume-progress','task':paused['resumable'][0],
+                'confirmation':paused['confirmation'],'text':'Collect remaining required evidence'})
+            self.service._perform(*where,advance)
+            self.assertEqual(model.call_count,56)
+            paused=self.service.view(sid)['paused_tree']
+            handoff={'action':'end-child','task':paused['handoff'][0],
+                     'confirmation':paused['confirmation'],'text':'Stop without further testing'}
+            with self.assertRaises(WorkflowError):self.service._perform(*where,{**handoff,'confirmation':'old'})
+            self.service._perform(*where,handoff)
+            self.assertEqual(model.call_count,56)
+            self.service._perform(*where,advance)
+            view=self.service.view(sid)
+            self.assertEqual(model.call_count,57)
+            self.assertEqual(next(d for d in view['tasks'] if d['task']['parent'])['task']['state'],'failed')
+            lead=next(d for d in view['tasks'] if d['task']['id']==root)
+            self.assertEqual(lead['task']['state'],'running')
+            with self.assertRaises(WorkflowError):
+                self.service._perform(*where,{'action':'review','task':root,'confirmation':lead['confirmation'],
+                    'accept':True,'text':'No waiver provided'})
+
+    def test_exhausted_child_extension_requires_review_before_handoff(self):
+        from tests.test_completion_lifecycle import reply
+        from agent_lab.export_report import build_summary
+        self.service.attempts=2
+        sid=self.create(mode='role_files',files=list(source(self.base/'exhausted').iterdir()))
+        where=self.service.location(sid)
+        root=self.service.view(sid)['tasks'][0]['task']['id']
+        with patch.object(HKGAIHTTP,'__call__',side_effect=[
+                reply(('delegate_task',{'assignee':'writer','title':'Check file'})),
+                reply(('list_files',{}))]) as model:
+            self.service._perform(*where,{'action':'advance','task':root})
+            view=self.service.view(sid)
+            report=build_summary(view['tasks'],[],time.time())
+            self.assertEqual(report['tasks'][0]['outcome'],'unfinished at budget boundary')
+            self.assertFalse(view['paused_tree'].get('handoff'))
+            self.service._perform(*where,{'action':'extend-attempts',**view['extra_attempts'],'text':'Review remaining work'})
+            paused=self.service.view(sid)['paused_tree']
+            self.assertEqual(len(paused['resumable']),1)
+            self.assertEqual(paused['resumable'],paused['handoff'])
+            self.service._perform(*where,{'action':'close-unfinished','task':root,
+                'confirmation':paused['confirmation'],'text':'Preserve partial evidence'})
+            self.assertEqual(self.service.view(sid)['tasks'][0]['task']['state'],'failed')
+            self.assertEqual(model.call_count,2)
+
     def test_overnight_import_wait_does_not_exhaust_first_advance(self):
         package=source(self.base/'staged')
         for id in [self.create(),self.create(mode='role_files',files=list(package.iterdir()))]:

@@ -237,6 +237,32 @@ class QualityExecution(unittest.TestCase):
             history = [batch,*rows]
             self.assertEqual(_quality_history(history), history)
 
+    def test_long_file_batch_becomes_receipts_without_losing_human_decision(self):
+        from agent_lab.runner import _quality_history
+        batch=json.loads(reply('create_text',{'path':'a','content':'long'*900}))['choices'][0]['message']
+        outcome={'role':'tool','tool_call_id':'call','content':json.dumps({
+            'ok':True,'result':{'path':'a','sha256':'9'*64}})}
+        decision={'role':'user','content':'Limit work to required behavior'}
+        history=[decision,batch,outcome]+[decision]*32
+        view=_quality_history(history)
+        self.assertEqual(view.count(decision),33)
+        self.assertIn('9'*64,view[1]['content'])
+        self.assertNotIn('long'*900,str(view))
+        self.assertIn('long'*900,str(history))
+        history[2]={**outcome,'tool_call_id':'wrong'}
+        self.assertEqual(_quality_history(history),history)
+
+    def test_failed_sandbox_checkpoint_needs_guidance_and_keeps_counters(self):
+        scheduler=self.build(attempts=256)
+        scheduler.step()
+        for i in range(3):
+            self.w._event(self.root,'writer','tool_result',{'name':'run_python','status':'failed','call_id':str(i)})
+        self.assertEqual(scheduler.run()['needs'][0]['kind'],'progress_review')
+        self.assertEqual(len(self.requests),1)
+        scheduler.runner(self.root).resume_progress('Inspect the missing output contract')
+        self.assertEqual(scheduler.run()['needs'][0]['kind'],'independent_verification')
+        self.assertEqual(len(self.requests),3)
+
     def test_old_reads_projected_without_mutating_history_or_recent_results(self):
         from agent_lab.runner import _quality_history
         message = {'role':'tool', 'content':json.dumps({'ok':True, 'result':{

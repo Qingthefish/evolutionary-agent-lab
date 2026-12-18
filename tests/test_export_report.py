@@ -85,6 +85,13 @@ class DeliveryReportTests(unittest.TestCase):
         self.assertEqual((root['duration_kind'],root['final_duration_seconds']),('final',15))
         self.assertFalse(summary['pending'])  # A cancelled task cannot acquire a new answer/release.
 
+    def test_success_after_explicit_handoff_is_assisted(self):
+        self.w._event(self.root,'operator','operator_delivery_only',{'reason':'Stop testing'})
+        self.w.finish_task(self.root,'lead',checks={'synthetic':True})
+        output,summary=self.export()
+        self.assertEqual(summary['tasks'][0]['outcome'],'completed with operator assistance')
+        self.assertIn('completed with operator assistance',(output/'SUMMARY.md').read_text())
+
     def test_genuine_response_and_release_boundaries_are_not_collapsed(self):
         request=self.w.ask_human(self.root,'lead','operator','Synthetic exact-action request',action={'operation':'fixture'})
         self.w.respond(request,'operator',approve=True)

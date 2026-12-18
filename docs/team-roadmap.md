@@ -933,6 +933,12 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 Classroom 01 review.** The original root remained unfinished
+  at 256 attempts. Local read-back matched all 126 exported files, including
+  the reviewed build and a distinct unfinished repair. Changes cover history
+  projection, operator handoff, work checkpoints, recovery and outcome labels.
+  192 targeted engineering tests passed. No live rerun or new acceptance.
+
 - **2026-12-18 S02 evening clarification.** The owner supplied a completed
   question 10 export. Codex checked 29 files and verified all three inputs
   against the release. All ten numbered packages imported in isolated

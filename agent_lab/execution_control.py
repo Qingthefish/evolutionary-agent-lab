@@ -46,7 +46,7 @@ def _inspected_transport_resends(workflow, tasks):
 
 
 def extend_execution(workflow, root, human, *, tree_limits, roles, reason, expected_sha256,
-                     plan_amendment=None):
+                     plan_amendment=None, review_children=False):
     """Atomically extend a stopped quality run; preserve all counters/history.
 
     `roles` are trusted application records, not model-selected tool arguments.
@@ -132,12 +132,15 @@ def extend_execution(workflow, root, human, *, tree_limits, roles, reason, expec
             # Budget pauses can resume. A stagnation pause requires its own
             # progress decision; an extension alone cannot clear it.
             status = 'ready' if row['status'] == 'budget_paused' else row['status']
+            if review_children and row['task'] != root and row['status']=='budget_paused':
+                status='progress_paused'
             workflow.db.execute('UPDATE runner_sessions SET config=?,status=?,stop_reason=? WHERE task=?',
                 (_json(config), status, None if status == 'ready' else row['stop_reason'], row['task']))
             workflow.db.execute('UPDATE tool_budgets SET maximum=? WHERE task=?',
                                 (new_roles[row['actor']]['tool_calls'], row['task']))
             if row['status'] == 'budget_paused':
-                workflow._event(row['task'], human, 'execution_budget_resumed', {'reason': reason})
+                workflow._event(row['task'], human, 'execution_budget_resumed',
+                                {'reason': reason,'pending_progress_review':status=='progress_paused'})
         workflow._event(root, human, 'execution_limits_extended', {
             'reason': reason, 'old_limits': before['limits'], 'new_limits': after,
             'usage_unchanged': {k: before[k] for k in ('attempts', 'tokens', 'tool_calls')},

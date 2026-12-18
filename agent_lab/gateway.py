@@ -270,6 +270,18 @@ class ToolGateway:
                 raise ToolRequestError("A task's persisted call cap cannot be reset on restart")
             workflow.db.execute("INSERT OR IGNORE INTO tool_budgets VALUES(?,?)", (task, max_calls))
 
+    def delivery_only(self):
+        """Only a recorded operator decision can restrict the receiving parent."""
+        row = self.workflow.db.execute("""
+            SELECT e.kind FROM events e JOIN actors a ON e.actor=a.id
+            WHERE e.task=? AND a.kind='human' AND (e.kind='operator_delivery_only'
+              OR (e.kind='human_review_recorded' AND json_extract(e.detail,'$.decision')='rejected'))
+            ORDER BY e.sequence DESC LIMIT 1
+        """, (self.task,)).fetchone()
+        return bool(row and row[0]=='operator_delivery_only')
+
+    delivery_blocked = frozenset({'delegate_task','delegate_with_inputs','retry_failed_task','run_python'})
+
     def tools(self):
         result = []
         # Finish window: the completion actions, plus (after a human rejection only) last-fix tools, which the gateway
@@ -313,6 +325,9 @@ class ToolGateway:
         name, raw = call["function"]["name"], call["function"]["arguments"]
         if not isinstance(name, str) or name not in self.allowed:
             raise ToolRequestError("Tool is not available to this task")
+        if name in self.delivery_blocked and self.delivery_only():
+            raise ToolRequestError("Operator requested delivery only. Integrate existing evidence, disclose "
+                                   "limitations and submit for review, or report missing required work.")
         if self.restricted is not None and name not in self.restricted and not (
                 self._batch_completes and name not in _OPENS_WORK):
             available = ", ".join(sorted(self.allowed & self.restricted))
@@ -702,8 +717,12 @@ class ToolGateway:
             result = execute()
             state = self.workflow.task(self.task, self.actor)["state"]
             if name == "run_python" and result.get("error"):
+                missing = result.get("export_diagnostics",{}).get("kind") == "missing_output"
                 return {"ok": False, "error": result["error"], "result": result, "task_state": state,
-                        "recovery": "Check execution and partial receipts before retrying. Do not replay unchanged."}, "failed"
+                        "recovery": ("stdout is already in execution. outputs names files your script must write, "
+                                     "not stdout destinations. Use outputs=[] for console checks. Inspect the "
+                                     "record before repeating any work." if missing else
+                                     "Check execution and partial receipts before retrying. Do not replay unchanged.")}, "failed"
             return {"ok": True, "result": result, "task_state": state}, "paused" if state.startswith("waiting_") else "succeeded"
         except (WorkflowError, OSError, UnicodeError) as error:
             # Known workflow errors carry program-authored diagnostics; don't echo OS paths.
