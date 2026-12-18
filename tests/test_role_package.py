@@ -148,6 +148,27 @@ class RolePackageTests(unittest.TestCase):
             c.write(path,{**self.config,'delivery_guidance':'yes'})
             with self.assertRaises(ValueError):c.settings(path)
 
+    def test_delegation_input_check_setting_is_explicit_and_bound_to_the_scene(self):
+        with patch.object(HKGAIHTTP,'__call__',side_effect=AssertionError('No model call during intake')):
+            for enabled in (False, True):
+                config={**self.config,'delegation_input_check':enabled}
+                path=self.base/('check-settings-'+str(enabled)+'.json')
+                c.write(path,config)
+                self.assertEqual(c.settings(path)['delegation_input_check'],enabled)
+                directory=c.import_roles(config,source(self.base/('check-policy-'+str(enabled))))
+                center=ControlCenter(directory/'state',human='operator',live=c.session_live(config,directory))
+                try:
+                    task=c.read(directory/'session.json')['task']
+                    self.assertEqual(center.call(lambda b:b.scheduler(task).named_input_check),enabled)
+                finally:center.close()
+                changed={**config,'delegation_input_check':not enabled}
+                center=ControlCenter(directory/'state',human='operator',live=c.session_live(changed,directory))
+                try:
+                    with self.assertRaises(WorkflowError):center.call(lambda b:b.scheduler(task))
+                finally:center.close()
+            c.write(path,{**self.config,'delegation_input_check':'yes'})
+            with self.assertRaises(ValueError):c.settings(path)
+
     def test_saved_allowance_describes_the_actual_bound_configuration(self):
         from dataclasses import replace
         original=c.live

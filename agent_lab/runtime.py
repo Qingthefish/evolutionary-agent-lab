@@ -66,6 +66,7 @@ class LiveConfig:
     role_prompts: tuple = ()  # Explicit source roles for fresh sessions; no tool authority in input text.
     enable_numerical_review: bool = False  # Explicit fresh-session arithmetic/unit worksheet tool.
     delivery_guidance: bool = False  # Versioned accepted-child integration cue; never acceptance.
+    delegation_input_check: bool = False  # Refuse delegations naming held files they do not pass (named-held-files-v1).
 
     def __post_init__(self):
         if (not isinstance(self.role_prompts, tuple) or len(self.role_prompts) > 16
@@ -82,6 +83,8 @@ class LiveConfig:
             raise RuntimeSetupError("Select numerical review explicitly")
         if type(self.delivery_guidance) is not bool:
             raise RuntimeSetupError("Select delivery guidance explicitly")
+        if type(self.delegation_input_check) is not bool:
+            raise RuntimeSetupError("Select the delegation input check explicitly")
         if self.execution_profile not in {'legacy', 'quality'} or type(self.pause_on_limits) is not bool:
             raise RuntimeSetupError("Select an explicit execution profile and budget pause policy")
         if not isinstance(self.provider, str) or self.provider not in {"deepseek", "hkgai"}:
@@ -534,7 +537,7 @@ def build_live_scheduler(workflow, files, root, *, human, live, policy=None, ser
         retrieval=services.retrieval if services else None, capture_memory=live.enable_memory, child_retries=live.child_retries,
         delegation_rules=tuple((r.assignee, r.title) for r in policy.child_rules) if policy.declared_subtasks_only else None,
         delegation_inputs=policy_delegation_inputs(policy), pause_on_limits=live.pause_on_limits,
-        delivery_guidance=live.delivery_guidance)
+        delivery_guidance=live.delivery_guidance, named_input_check=live.delegation_input_check)
 
 
 def add_live_arguments(parser):
@@ -561,6 +564,7 @@ def add_live_arguments(parser):
     parser.add_argument("--enable-delete", action="store_true", help="Permit task-local exact-version deletion requests; human approval and release are still required")
     parser.add_argument("--enable-numerical-review", action="store_true", help="Enable bounded source-bound arithmetic/unit worksheets; no automatic task acceptance")
     parser.add_argument("--delivery-guidance", action="store_true", help="Prompt a delivery decision after all delegated children are accepted; never bypass verification")
+    parser.add_argument("--delegation-input-check", action="store_true", help="Refuse a delegation whose assignment names held files it does not pass, before any child exists; one notice per delegation")
     parser.add_argument("--enable-collaboration", action="store_true", help="Permit eligible specialists to delegate and read scoped coordination messages without enabling external tools")
     parser.add_argument("--require-tool-actions", action="store_true", help="Opt in to provider-required tool calls and explicit independent-verification proposals; unsupported responses stop without fallback")
     parser.add_argument("--memory-namespace", default="runtime-development")
@@ -576,6 +580,7 @@ def live_config_from_args(args):
                 or args.enable_web or args.enable_memory or args.enable_delete or args.enable_collaboration or args.memory_namespace != "runtime-development"
                 or getattr(args, 'enable_numerical_review', False)
                 or getattr(args, 'delivery_guidance', False)
+                or getattr(args, 'delegation_input_check', False)
                 or getattr(args, 'require_tool_actions', False)
                 or getattr(args, 'enable_python_docs_search', False)
                 or getattr(args, 'execution_profile', 'legacy') != 'legacy'
@@ -603,5 +608,6 @@ def live_config_from_args(args):
         enable_delete=args.enable_delete, enable_collaboration=args.enable_collaboration,
         enable_numerical_review=getattr(args, 'enable_numerical_review', False),
         delivery_guidance=getattr(args, 'delivery_guidance', False),
+        delegation_input_check=getattr(args, 'delegation_input_check', False),
         require_tool_actions=getattr(args, 'require_tool_actions', False),
         enable_python_docs_search=getattr(args, 'enable_python_docs_search', False))

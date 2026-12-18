@@ -22,6 +22,7 @@ MAX_EXPANDED = 128 * 1024 * 1024
 MAX_FILE = 16 * 1024 * 1024
 PRIVATE_PARTS = {'runs', '.git', '.venv', 'venv', '__pycache__', '.pytest_cache', '.codex', '.aws'}
 SECRETS = (
+    re.compile(rb'(?<![A-Za-z0-9])sk-[A-Za-z0-9_-]{30,}'),
     re.compile(rb'github_pat_[A-Za-z0-9_]{40,}'),
     re.compile(rb'gh[pousr]_[A-Za-z0-9]{30,}'),
     re.compile(rb'-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----'),

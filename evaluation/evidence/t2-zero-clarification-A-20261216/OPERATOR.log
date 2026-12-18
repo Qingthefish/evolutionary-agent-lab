@@ -1,0 +1,18 @@
+{"op": "create", "root": "95af1442f3104046abb7d27cf095336d", "inputs": 17, "all_match": true, "at": "2026-12-15T09:10:22+0800"}
+{"op":"authorization","group":"A only","cap_cny":16,"floor_cny":5,"start_balance_cny":21.11,"stop_below_cny":5.11}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "95af1442f3104046abb7d27cf095336d", "kind": "reconciliation", "runner_state": "provider_uncertain"}], "at": "2026-12-15T09:14:06+0800"}
+{"op":"group_end","group":"A","outcome":"infrastructure interruption","detail":"lead request 5: invalid_stream (HTTP 200, stream cut while reading after 39.5 s, 1,092,234 response bytes, no tools released); not resent per rule 4; state preserved","requests":5,"balance_after_cny":21.11}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "95af1442f3104046abb7d27cf095336d", "kind": "reconciliation", "runner_state": "provider_uncertain"}], "at": "2026-12-15T09:24:21+0800"}
+{"op": "resend", "task": "95af1442f3104046abb7d27cf095336d", "failure_number": 5, "kind": "invalid_stream", "retry": 1, "counted_in_budget": true, "at": "2026-12-15T09:24:21+0800"}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "ce648752023e41cb9b7ea7d98e40c2ff", "kind": "independent_verification"}], "at": "2026-12-15T09:35:58+0800"}
+{"op": "review", "task": "ce648752023e41cb9b7ea7d98e40c2ff", "reviewer": "Claude (AI assistant)", "feedback": "Accepted.", "at": "2026-12-15T10:05:09+0800"}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "95af1442f3104046abb7d27cf095336d", "kind": "reconciliation", "runner_state": "provider_uncertain"}], "at": "2026-12-15T10:06:17+0800"}
+{"op": "resend", "task": "95af1442f3104046abb7d27cf095336d", "failure_number": 12, "kind": "connection_closed", "retry": 1, "counted_in_budget": true, "at": "2026-12-15T10:06:17+0800"}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "68858e4893e041f3ad264e3463ab82d3", "kind": "independent_verification"}], "at": "2026-12-15T10:18:22+0800"}
+{"op": "review", "task": "68858e4893e041f3ad264e3463ab82d3", "reviewer": "Claude (AI assistant)", "feedback": "Accepted.", "at": "2026-12-15T10:19:16+0800"}
+{"op":"cap_tracking","note":"balance rose 12.95 -> 17.85 between 10:09 and 10:19 (apparent top-up ~CNY 7). Cap is total spend CNY 16: estimated spend ~10.26 at 83 requests (CNY 0.124/request), so the stop threshold moves to balance < CNY 12.11.","at":"2026-12-15T10:19:40+0800"}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "dd9a6e73003d49f39222b99d7767526e", "kind": "independent_verification"}], "at": "2026-12-15T10:29:16+0800"}
+{"op": "review", "task": "dd9a6e73003d49f39222b99d7767526e", "reviewer": "Claude (AI assistant)", "feedback": "Accepted.", "at": "2026-12-15T10:30:00+0800"}
+{"op":"authorization","note":"owner raised group A total spend cap CNY 16 -> 20 at 110 requests; stop threshold balance < CNY 8.11 (above the CNY 5 floor)","at":"2026-12-15T10:31:37+0800"}
+{"op": "advance_stopped", "state": "blocked", "needs": [{"task": "95af1442f3104046abb7d27cf095336d", "kind": "independent_verification"}], "at": "2026-12-15T10:32:02+0800"}
+{"op": "review", "task": "95af1442f3104046abb7d27cf095336d", "reviewer": "Claude (AI assistant)", "feedback": "Accepted.", "at": "2026-12-15T10:32:28+0800"}

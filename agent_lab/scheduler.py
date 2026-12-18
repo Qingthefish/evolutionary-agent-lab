@@ -23,7 +23,7 @@ from .hkgai import HKGAIClient, HKGAIHTTP
 from .gateway import ToolGateway, _SPECS
 from .runner import Limits, PreparedTurn, RunnerError, TaskRunner
 from .core import WorkflowError
-from .delegation import input_records, normalize_inputs
+from .delegation import NAMED_INPUT_POLICY, input_records, normalize_inputs
 from .model_context import CONTEXT_POLICY, peer_description
 
 
@@ -54,8 +54,10 @@ class MultiAgentScheduler:
                  memory=None, executor=None, git=None, retrieval=None, capture_memory=False, child_retries=0, message_floor=0,
                  delegation_rules=None, delegation_inputs=None, allow_html=False, show_execution_budget=False,
                  finish_policy=None, parallel_model_calls=1, stable_prompt_prefix=False, pause_on_limits=False,
-                 delivery_guidance=False):
+                 delivery_guidance=False, named_input_check=False):
         self.workflow, self.files, self.root = workflow, files, root
+        if type(named_input_check) is not bool:
+            raise RunnerError("Named delegation input check requires an explicit boolean setting")
         if type(delivery_guidance) is not bool:
             raise RunnerError("Delivery guidance requires an explicit boolean setting")
         self.delivery_guidance = delivery_guidance
@@ -156,6 +158,11 @@ class MultiAgentScheduler:
             settings['pause_on_limits'] = True
         if delivery_guidance:
             settings['delivery_guidance'] = 'accepted-children-delivery-v1'
+        # Opt-in and persisted like the other versioned policies (2026-12-13): an absent key keeps every existing
+        # binding byte-identical, and a root bound either way cannot be resumed with the other setting.
+        self.named_input_check = named_input_check
+        if named_input_check:
+            settings['delegation_input_check'] = NAMED_INPUT_POLICY
         if finish_policy is not None:
             settings["finish_policy"] = {"version": "completion-protocol-v2", **asdict(finish_policy)}
         if git is not None:  # Absent key keeps configurations persisted before Git support unchanged.
@@ -212,7 +219,8 @@ class MultiAgentScheduler:
         gateway = ToolGateway(self.workflow, self.files, task_id, actor, human=self.human,
             allowed=role.tools, delegates=role.delegates, memory=self.memory,
             executor=self.executor, max_calls=role.tool_calls, git=self.git, retrieval=self.retrieval, message_floor=self.message_floor,
-            delegation_rules=self.delegation_rules, delegation_inputs=self.delegation_inputs or None)
+            delegation_rules=self.delegation_rules, delegation_inputs=self.delegation_inputs or None,
+            named_input_check=self.named_input_check)
         acceptance = self.verifier_factory(dict(task))
         if acceptance is None:
             verifier, version = None, None
