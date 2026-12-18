@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>%%TITLE%%</title>
+<style>
+:root {
+  color-scheme: light;
+  background: #f4f6f5;
+  color: #172520;
+  font: 16px/1.6 system-ui, sans-serif;
+  --line: #d2dbd4;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main, header > div { width: min(72rem, calc(100% - 2rem)); margin-inline: auto; }
+header { background: #18382d; color: #f4f8f4; padding: 2.5rem 0 2rem; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3, p, td, th { overflow-wrap: anywhere; }
+h1 { font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.15; }
+h2 { font-size: 1.4rem; margin-bottom: .65rem; }
+h3 { font-size: 1rem; }
+header p { margin-top: .6rem; max-width: 65ch; }
+main { padding: 1.75rem 0 3rem; }
+section { margin-bottom: 1.75rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .6rem; }
+article, details { border: 1px solid var(--line); background: white; padding: 1rem; border-radius: 5px; }
+article > p { color: #41594d; font-size: .82rem; }
+dl { margin: .65rem 0 0; display: flex; gap: .95rem; }
+dt { font-size: .85rem; color: #41594d; }
+dd { margin: 0; font-size: 1.5rem; font-weight: 650; }
+details { margin-top: .6rem; }
+summary { font-weight: 700; cursor: pointer; }
+summary:focus-visible { outline: 3px solid #216849; outline-offset: 4px; }
+.table-scroll { overflow: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: .65rem; text-align: left; }
+th, td { vertical-align: top; border-bottom: 1px solid var(--line); padding: .4rem .45rem; }
+tbody th { font-weight: 550; min-width: 8rem; }
+.badge { display: inline-block; padding: .04rem .38rem; border-radius: 4px; white-space: nowrap; }
+.pass { background: #e1f0e5; color: #214d31; }
+.fail { background: #f9e1db; color: #822f25; }
+.blocked { background: #f7ecd0; color: #624609; }
+.fail-note { color: #822f25; }
+</style>
+</head>
+<body>
+<header><div><h1>%%TITLE%%</h1><p>%%METHOD%%</p></div></header>
+<main>%%BODY%%</main>
+</body>
+</html>
