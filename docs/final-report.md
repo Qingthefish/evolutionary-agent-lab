@@ -12,6 +12,8 @@ walkthrough and teammate trials. [Section 36](#36-course-service-and-handoff-che
 covers the replacement course endpoint.
 [Section 37](#37-operator-workflow-18-december) separates the assisted local
 trial from the subsequent interface checks.
+[Section 38](#38-safari-and-booking-checks-18-december) adds a live Safari check
+and an example of a defect caught during review of the published booking task.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -2330,3 +2332,33 @@ activity ordering error was corrected to use event sequence numbers.
 The configured Python 3.12 suite passed 1,130 tests without skips. These
 checks do not establish Safari rendering, a fresh live result on the revised
 interface, independent acceptance or an instructor score.
+
+## 38. Safari and booking checks (18 December)
+
+**Custom task.** On revision `3814a0c`, Codex operated Safari as the requester
+and reviewer. With live HKGAI, the agent asked for a choice between A and B.
+The operator chose B once, continued the run and checked the result before
+acceptance. The exported file contained B followed by a newline and matched
+the recorded SHA-256 digest. We read the ZIP back successfully. The trial
+used four attempts and 15,571 reported tokens. It tested one interaction
+with a simulated preference. Independent usability testing remains open.
+
+**Published software task 1, intermediate checks.** We imported the original
+archive through Safari and continued through the same local web service.
+Codex supplied technical review feedback. The first developer submission
+passed 11 of 16 isolated command-line checks. Reusing a cancelled booking ID
+let an old cancellation remove a replacement booking. The revision passed
+all 16 checks, but the lead still had offers for the earlier files. Review
+continued until the five current file hashes matched the offers. A separate
+check also caught a QA script that removed pre-existing data on import.
+These observations describe individual submissions within a development run.
+They do not establish a six-task result or concurrent booking safety.
+
+**Repeated failures.** The developer repeatedly expected one container to
+retain another container's data. We tested a new check on the saved transcript
+without issuing model requests. It found a third matching failure at reply 28
+and a fifth at reply 51, even with other commands in between. The updated
+quality profile explains how to carry state between runs and pauses for review
+after repeated identical failures. Saving guidance preserves the request count
+and requires a separate decision to continue. The replay cannot predict how a
+live agent would respond to an earlier warning.
