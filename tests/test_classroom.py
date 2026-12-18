@@ -180,6 +180,27 @@ class ClassroomTests(unittest.TestCase):
         try:self.assertEqual(w.db.execute("select count(*) from events where kind='model_attempt_reserved'").fetchone()[0],0)
         finally:w.close()
 
+    def test_new_course_example_and_discovery_use_the_same_fixed_service(self):
+        from agent_lab.hkgai import HKGAIHTTP
+        sample=c.settings(c.PROJECT/'config/platform-settings.example.json')
+        self.assertEqual(sample['model'],'t2_hkgai-v3_fp8_1m_e7')
+        self.assertEqual(sample['key_env'],'HKGAI_FINAL_API_KEY')
+        with patch('urllib.request.build_opener') as factory:
+            client=factory.return_value
+            client.open.return_value.__enter__.return_value.status=200
+            self.assertTrue(c.api_reachable(self.config)['ok'])
+            request=client.open.call_args.args[0]
+            self.assertEqual(request.full_url,'https://test-new-api.hkchat.app/v1/models')
+            self.assertEqual(request.get_header('User-agent'),HKGAIHTTP.user_agent)
+            client.open.assert_called_once()
+
+    def test_old_settings_cannot_forward_previous_course_credentials(self):
+        path=self.base/'legacy.json'
+        for change in [dict(key_env='COURSE_HKGAI_API_KEY'),dict(credential_file='/old/.env.hkgai')]:
+            c.write(path,{**self.config,**change})
+            with self.assertRaisesRegex(ValueError,'旧课程接口'):
+                c.settings(path)
+
     def test_zero_call_doctor_does_not_expose_credential(self):
         report=c.doctor(self.config)
         self.assertTrue(report['course_key_available'])

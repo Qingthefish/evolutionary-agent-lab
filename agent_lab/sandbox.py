@@ -407,6 +407,21 @@ class DockerPythonExecutor:
             receipts.append({key: current[key] for key in ("path", "sha256", "bytes")})
         return {"artifacts": receipts, "effects_replayed": False}
 
+    def check_new_outputs(self, task, actor, paths, *, can_replace):
+        """Read-only gateway preflight. Import still checks existence/version after execution."""
+        self.workflow._task(task, actor, assigned=True)
+        inspector = ArtifactInspector(self.workflow, self.files)
+        for path in paths:
+            data = inspector._read(task, path)
+            if data is not None:
+                hint = ''
+                if can_replace:
+                    digest = hashlib.sha256(data).hexdigest()
+                    hint = (' Or, after checking the current file, explicitly authorize replacement with '
+                            'replace_outputs=' + json.dumps({path: digest}) + '.')
+                raise SandboxError(f'Output {path!r} already exists. No execution started. '
+                                   'Use a new output path and adjust the script to write it.' + hint)
+
     def validate_replacements(self, task, actor, replacements):
         row = self.workflow._task(task, actor, assigned=True)
         if row['state'] != 'running':

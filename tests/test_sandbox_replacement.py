@@ -77,13 +77,31 @@ class SandboxReplacementTests(unittest.TestCase):
             if path == 'other.txt': raise OSError('Synthetic second import interruption')
             return original(task, actor, path, content)
         with patch.object(self.f, 'create_text', side_effect=interrupted):
-            result = json.loads(self.gateway().dispatch(tool('run_python', {
-                **self.job, 'outputs': ['result.txt', 'other.txt']}))['content'])['result']
+            response = json.loads(self.gateway().dispatch(tool('run_python', {
+                **self.job, 'outputs': ['result.txt', 'other.txt']}))['content'])
+        self.assertFalse(response['ok'])
+        self.assertIn('import failed', response['error'])
+        self.assertEqual(self.w.db.execute('SELECT status FROM tool_calls').fetchone()[0], 'failed')
+        result = response['result']
         self.assertIn('import failed', result['error'])
         self.assertEqual([r['path'] for r in result['artifacts']], ['result.txt'])
         self.assertEqual(result['output_delivery']['task_id'], self.task)
         self.assertEqual(self.w.db.execute('SELECT count(*) FROM artifacts').fetchone()[0], 0)
         with self.assertRaises(WorkflowError): self.f.read_text(self.task, 'coder', 'other.txt')
+
+    def test_existing_export_requires_explicit_replacement_before_execution(self):
+        _, old = self.prepare()
+        before = len(self.fake.commands)
+        for update in (True, False):
+            gateway = self.gateway(update)
+            with self.assertRaises(WorkflowError) as error:
+                gateway.validate_batch([tool('run_python', self.job)])
+            message = str(error.exception)
+            self.assertIn('result.txt', message)
+            self.assertEqual('replace_outputs' in message, update)
+            self.assertIn('new output path', message)
+        self.assertEqual(len(self.fake.commands), before)
+        self.assertEqual(self.f.read_text(self.task, 'coder', 'result.txt')['sha256'], old['sha256'])
 
     def test_checked_repair_updates_exact_version_and_binds_a_new_run(self):
         first,old=self.prepare();gateway=self.gateway()

@@ -933,6 +933,33 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 progress review.** Qingthefish with Codex assistance on
+  `fix/S02-mid-test-progress-review`. The live Safari choice, export check,
+  booking review and transcript analysis are recorded in
+  [section 38](final-report.md#38-safari-and-booking-checks-18-december).
+  Added a warning and pause for interleaved failures on unchanged sandbox
+  inputs, plus an explicit reviewed resume in the existing mid-test panel.
+  After integrating `88797ae`, Python 3.14.7 passed 1,136 local tests with
+  no skips. The DOM check used nine scripted responses and zero live calls.
+  Independent acceptance, final assessment and submission remain open.
+
+- **2026-12-18 owner-requested A01/S02 maintenance.** Qingthefish with
+  Codex assistance on [PR #136](https://github.com/Qingthefish/evolutionary-agent-lab/pull/136).
+  Unified the English operator panel after a real clarification was mistaken
+  for chat. Fixed stale chat submissions, scenario export scope and event
+  ordering. The configured suite passed 1,130 tests without skips. Local
+  HTTP and DOM checks covered classroom and mid-test import, approval,
+  review and export. [Section 37](final-report.md#37-operator-workflow-18-december)
+  records the prior live result and its content error separately. Safari
+  and independent evaluation of the new interface remain open.
+
+- **2026-12-17 local integration, Qingthefish with Codex assistance.** A01/S02
+  switched the launcher to the new course host and a separate credential, integrated
+  #130 and the documentation and evidence from #127, #128, #134 and #135.
+  The local configured suite passed 1,128 checks without skips. [Section 36](final-report.md#36-course-service-and-handoff-check-17-december)
+  separates an incomplete trial from a nine-request technical handoff.
+  Independent human use, the instructor assessment and submission remain open.
+
 - **2026-12-12 product and delivery review, owner requested:** Qingthefish,
   Codex-assisted. Rechecked the original formats, local operator flow, exact
   decisions, exported files, source setup and four members' commit history.

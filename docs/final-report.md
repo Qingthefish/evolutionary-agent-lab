@@ -1,14 +1,19 @@
 # Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
-MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-12 (Asia/Hong_Kong).**
+MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-18 (Asia/Hong_Kong).**
 The instructor announcement governs the final assessment. The final task set,
 assessment rules and submission receipt remain open in our records.
 [Course requirements](requirements.md)
 
 Read the overview below first. [Section 31](#31-submission-closeout-and-full-process-evidence-10-december)
 maps the full workflow to retained evidence and the required delivery files.
-[Section 35](#35-product-and-delivery-review-12-december) records the latest
-product walkthrough, source check and teammate trials.
+[Section 35](#35-product-and-delivery-review-12-december) records the December 12
+walkthrough and teammate trials. [Section 36](#36-course-service-and-handoff-check-17-december)
+covers the replacement course endpoint.
+[Section 37](#37-operator-workflow-18-december) separates the assisted local
+trial from the subsequent interface checks.
+[Section 38](#38-safari-and-booking-checks-18-december) adds a live Safari check
+and an example of a defect caught during review of the published booking task.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -111,7 +116,9 @@ sections 20 onward contain the post-presentation evidence behind this overview.
 
 Build a general multi-agent platform that delegates work, uses tools in private workspaces, interacts with humans, retains per-agent experience and automatically records task completion and execution time. Our implementation emphasizes checked execution and bounded recovery. An original research paper, a specific business vertical and an elaborate frontend are not prerequisites.
 
-Minho’s configured WSL reproduction at `950c894` passed **621 engineering checks**, including **19 actual-container integration checks and nine UI checks**, with zero skips. The coordinator independently ran the 16 clean setup steps and recorded 593 core passes with 28 Docker/UI skips. The core and Textual jobs passed on main. [D04 evidence](../evaluation/evidence/d04-setup-reproduction.json) · [Main Actions run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595395085) The earlier opt-in required-action trial at `a52c34a` observed 43 tool-call replies without free-text narration/truncation and two independently audited complete JSONL probe roots. This bounded result does not establish general reliability or an official score. The [architecture](architecture.md) documents the actual contracts and limits; the [Roadmap](team-roadmap.md) remains the sole task/owner register.
+The configured D04 reproduction on WSL at `950c894` passed **621 engineering checks**, including **19 actual-container integration checks and nine UI checks**, with zero skips. The coordinator independently ran the 16 clean setup steps and recorded 593 core passes with 28 Docker/UI skips. [D04 evidence](../evaluation/evidence/d04-setup-reproduction.json)
+
+The earlier opt-in required-action trial at `a52c34a` observed 43 tool-call replies without free-text narration/truncation and two independently audited complete JSONL probe roots. This bounded result does not establish general reliability or an official score. The [architecture](architecture.md) documents the actual contracts and limits; the [Roadmap](team-roadmap.md) remains the sole task/owner register.
 
 Two earlier real HKGAI code/report probes and two current JSONL probes completed their full independently audited contracts. The earlier JSONL failures and the latest exhausted training parent remain preserved. Thus the project has runnable, checked development slices; broad live coverage and official performance remain unresolved.
 
@@ -142,7 +149,22 @@ python3 -m agent_lab.evaluation experience plan --config evaluation/required-act
 
 The demos/evaluation fixtures are scripted and labelled accordingly. Plan inspection makes zero model/engine calls and reports missing credentials/executor configuration. An unconfigured live case is not a success. Actual model runs require the inspected conditions, issued credential, explicitly authorized budget and configured backends. Do not commit credentials or reuse an expired/failed task automatically.
 
-A clean Python 3.12.12 setup passed 16 command checks without Textual or course credentials: six demos, console/evaluation commands, blocked live execution and the core suite. Of 552 discovered core checks, 524 passed and 28 Docker/UI checks were explicitly skipped. Logs distinguish actual skips from passes; automated reproduction is not another member's independent reproduction.
+The [setup reproduction script](../scripts/check_setup.py) runs 16 command
+checks and records the source revision, command output and skip reasons. In a
+clean virtual environment, run
+`python scripts/check_setup.py --output runs/reproduction-check` with a new
+output directory for each run. An earlier Python 3.12.12 baseline passed all 16
+commands without Textual or course credentials, with 524 core tests passed and
+28 Docker/UI tests skipped.
+
+GitHub Actions runs the setup script on pull requests and pushes to `main`.
+The Python 3.12 and 3.14 jobs record optional Docker and UI skips. The separate
+Textual job exercises the terminal UI. The workflow makes zero live model calls.
+
+![GitHub Actions summary with successful Python 3.12, Python 3.14 and Textual UI jobs](figures/i04-main-ci-20261114.jpg)
+
+*First run of the GitHub Actions workflow on `main`, November 14, 2026.
+[GitHub Actions run](https://github.com/Qingthefish/evolutionary-agent-lab/actions/runs/43595176368).*
 
 The public [development evidence summary](../evaluation/evidence/development-summary.json) contains whitelisted outcomes, timing, usage, source/configuration identities and hashes of retained raw records. It omits raw prompts, credentials and host paths. Original requests/responses, SQLite files and read-only audits remain in ignored local evidence directories. Hashes bind records for later comparison; they do not authenticate data or replace an audit. Before final delivery, prepare the required accessible evidence package and genuine history screenshots without exposing secrets.
 
@@ -288,7 +310,7 @@ As of December 10, the remaining final-delivery work is:
 - Assemble and deliver the selected code, architecture, report and contribution
   evidence through the instructor's final submission channel. The presentation
   was delivered according to the owner; this establishes neither a grade nor
-  final submission. The exact final protocol and cutoff time remain unverified.
+  final submission. The final assessment protocol remains open. The December 17 notice confirms the cutoff and channel.
 
 Search/retrieval, file CRUD, genuine clarification, exact-action approval and
 runtime GitHub push now have separate bounded live evidence; section 26 records
@@ -307,7 +329,7 @@ Detailed ownership, acceptance and dependencies remain in the Roadmap; this draf
 
 ## 8. Contributions and AI assistance
 
-Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Minho Joh (aminoacid11) reproduced setup on clean WSL, fixed CLI parsing, tested HKGAI and Docker, and added the GitHub Actions workflow. [D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) · [I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53) Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
+Repository history preserves actual authors and reviews. The accepted contributions include Qingthefish's Codex-assisted backend/integration work and HelloWorld2333666's terminal, Git and evaluation foundations (PRs #7–#9), plus the C07 comparison and coordination audit (PRs #48–#50). Further claims must be checked against actual code and review history; repository access alone does not establish contribution. AI assistance was used for implementation, checks, documentation and review. Automated/Codex-assisted self-review is not independent teammate approval. Final per-member statements remain to be verified.
 
 Jingran (jingran-jupiter) contributed the C06 instructor mid-test adapter, including input parsing, same-group preparation and automated checks. The coordinator adapted it to use a local course archive while keeping his authorship. [C06 source PR #54](https://github.com/Qingthefish/evolutionary-agent-lab/pull/54) · [Review evidence](team-roadmap.md#c06)
 
@@ -316,6 +338,13 @@ and [memory evidence/effect reader, PR #67](https://github.com/Qingthefish/evolu
 Coordinator review retained his commits and added the outer snapshot/accounting
 stop correction. These are evaluation-engineering contributions, not evidence
 of a learning gain or an official task pass.
+
+Minho Joh (aminoacid11) reproduced the setup on clean Ubuntu WSL 2, fixed the
+Python 3.12 `status --task` parsing error, and added a setup verification script.
+He verified the expected output of an HKGAI-generated program running in Docker
+and added the GitHub Actions workflow for core and terminal UI regression checks.
+[D04 PR #52](https://github.com/Qingthefish/evolutionary-agent-lab/pull/52) ·
+[I04 PR #53](https://github.com/Qingthefish/evolutionary-agent-lab/pull/53)
 
 On November 20, actual public GitHub main-branch commit-history pages were
 captured through the author filter. The unedited screenshots below retain
@@ -360,8 +389,7 @@ set up and run then, and show the in-class results during the talk. The first
 three teams receive links before the session begins. All teams share one Zoom
 meeting and present by screen-sharing from their own computer. Format remains
 similar to the mid-test and tasks will not involve web search. DeepSeek or
-HKGAI is allowed; the current runtime remains HKGAI. **Final submission is
-December 19, 2026**, with cutoff time unspecified. See the
+HKGAI is allowed; the current runtime remains HKGAI. The **December 20, 2026, 23:59 Beijing time** deadline now applies on Canvas. See the
 [current requirements](requirements.md#current-presentation-and-submission-requirements)
 and [source record](../evaluation/evidence/presentation-update-20261123.json).
 
@@ -492,7 +520,7 @@ gain or supply a teacher score.
 | Instructor timing, human intervention, memory reset/repeat and scoring rules | Five-minute talk plus 30-second transition, one presenter, normally no Q&A; setup/run may occur in the advance link window. Other intervention/reset/repeat/scoring details remain unverified. |
 | Final revision/configuration and authorized evaluation budget | To freeze for the official run |
 | Official completion rate, execution time and failure/memory analysis | No official results claimed |
-| Presentation/report deadlines and delivery evidence | Method 2 min, Mid-test results 1 min, In-class test results 1 min, Reflection 1 min. Final submission is December 19, 2026; cutoff time and exact presentation slot remain unverified. Retain actual delivery evidence. |
+| Presentation/report deadlines and delivery evidence | Method 2 min, Mid-test results 1 min, In-class test results 1 min, Reflection 1 min. Canvas submission is due December 20, 2026 at 23:59 Beijing time. Retain actual delivery evidence. |
 
 ## 11. Mid-test execution record, 19 November
 
@@ -839,7 +867,7 @@ model, runtime roles or production code were changed in this follow-up.
 | Unknown task-link ingestion | Similar format is announced; the current adapter remains specific to the canonical mid-test package. Preserve the received final files and review the actual mapping before launch; final import is not yet verified. |
 | Submission and review boundaries | Exact snapshot versions, explicit failed-child waivers and labelled partial recovery are checked. Real clarification/critical-action choices still require the actual human. |
 | Remaining original tool evidence | R09's actual Agent-runtime GitHub push still needs a designated test branch, a suitably scoped runtime credential and the genuine action-bound human approval. Coordinator Git pushes and local-remote fixtures do not close that gate. |
-| Timing | Replacement notice: talk is five minutes, with setup/run after receiving the link three slots before our turn. Show actual in-class results in the allocated minute. Final submission is December 19, 2026; no cutoff time or separate late-results rule is given. Assignment-to-final wall time remains separate from local deadline pause/idle exclusions. |
+| Timing | Replacement notice: talk is five minutes, with setup/run after receiving the link three slots before our turn. Show actual in-class results in the allocated minute. The December 17 notice extended the deadline to December 20, 2026 at 23:59 Beijing time. Assignment-to-final wall time remains separate from local deadline pause/idle exclusions. |
 | Frozen presentation machine/configuration | Freeze one reviewed revision, use a fresh state, verify that machine's model key/sandbox and rehearse its Terminal launch. Codex develops the platform; local Python runs it and remote HKGAI supplies inference. Keep optional speed switches off unless separately validated. A different presenter's machine needs its own reproduction. |
 | Mid-test slides and final results | Distinguish contributor reports, locally audited development evidence, engineering checks and actual official results. Obtain raw teammate exports or independently reproduce the required scenarios before claiming acceptance. |
 
@@ -1202,7 +1230,7 @@ The owner requested an actual rehearsal of receiving a ZIP, running tasks,
 handling review, exporting results and presenting them. Re-read the connected
 instructor notification: five minutes plus 30 seconds transition, task link
 three slots in advance, results shown during the talk, similar mid-test data,
-no task web search, and December 19 final submission. Roughly 16.5 minutes is
+no task web search, and the then-current December 19 deadline, later extended. Roughly 16.5 minutes is
 the preparation-window estimate, not a separately stated timeout-failure rule.
 The notice does not require an immediate email/ZIP upload or embedding every
 result in a slide. Later task-specific instructions still take precedence.
@@ -2055,9 +2083,7 @@ The authenticated original specification and replacement presentation notice
 were reread on December 10. The inspected Canvas lists contained seven course
 announcements and three coursework assignments, with no visible final-project
 submission item. This is a bounded observation of those lists, not an assertion
-about all Files, Modules or other channels. December 19 remains the stated
-deadline; exact cutoff, final dataset/protocol and submission channel remain
-unconfirmed. Existing course access returned HTTP 401 at 12:03 Hong Kong time;
+about all Files, Modules or other channels. At that review the December 19 deadline applied. Section 36 updates the cutoff and channel. Existing course access returned HTTP 401 at 12:03 Hong Kong time;
 the team reports that a member has already contacted the instructor. No further
 message was sent by this audit and no new model call was made.
 
@@ -2232,3 +2258,107 @@ inputs and rules are available. The published evidence already includes prior
 live HKGAI runs. The latest separate December 11 service checks returned 401
 for the course credential and 403 for the temporary relay. This review did
 not attempt a new connection or recheck course announcements.
+
+
+## 36. Course service and handoff check, 17 December
+
+The [course update](https://canvas.ust.hk/courses/73253/announcements/663770)
+changed the HKGAI base URL. The first generation request received HTTP 403.
+Its token usage is unknown. After the client identified itself in its HTTP
+headers, model discovery returned 200. All 22 recorded responses in the two
+subsequent trials reported the requested model `t2_hkgai-v3_fp8_1m_e7`.
+
+| Development trial | Model attempts | Reported tokens | Result |
+| --- | ---: | ---: | --- |
+| First file handoff | 13 | 58,833 | The same small assignment travelled through three child levels. The time allowance expired at review. The incomplete tree remains saved. |
+| Fresh handoff with specialist guidance | 9 | 45,412 | A writer offered one three-byte file. The coordinator received and read the exact version. Both copies and the original input matched their receipts in the downloaded ZIP. |
+
+Codex operated the loopback HTTP interface and checked the submissions against
+a predetermined arithmetic and file-format rule. The second goal used different
+numbers and a longer allowance. The trials demonstrate the handoff on one
+small example. They cannot isolate the effect of the guidance or establish a
+six-task score. See the [sanitized run summary](../evaluation/evidence/course-handoff-20261217.json).
+
+The configured local suite passed 1,128 checks, including Docker and Textual.
+In a simulated 24-hour wait before first launch, ordinary and role-file tasks
+initially timed out before the first call. Both now record pre-start controller
+idle time while preserving full assignment-to-result time in the export.
+Synthetic tests exercised a rejected HTTP 400 request, an invalid tool-bearing
+response and explicit closure of a paused first task before posting the second.
+The cause of reported intermittent rejections remains unknown. No automatic
+resend, model switch or fabricated requester answers were used.
+The [separate teammate retest](../evaluation/evidence/t2-zero-clarification-A-20261216/REPORT.md)
+covers one software follow-up from a saved snapshot using DeepSeek.
+
+The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768)
+sets the Canvas deadline at 23:59 Beijing time on December 20, 2026.
+Submission and any instructor evaluation remain unconfirmed.
+
+
+## 37. Operator workflow (18 December)
+
+**Observed issue.** In an assisted practice trial with a fictional campus
+event, the operator twice sent an audience choice as an ordinary chat message.
+The team still needed a response to the original question. Navigation help
+was provided before the operator answered through the request control. This
+was a usability problem even though the workflow eventually completed.
+
+**Earlier interface, live HKGAI.** The saved trial shows one accepted main
+task and three accepted subtasks across four roles. There was one formal
+clarification and four recorded reviews. The run used 69 recorded model
+attempts and 781,830 reported tokens. Elapsed time from assignment was
+2,442 seconds including idle time before the start and waiting for the
+operator. All 19 exported copies matched their recorded SHA-256 hashes.
+That count includes inputs, review files and copies in different workspaces.
+The final notice overstated eligibility for a fee waiver. The source required
+student status and a student ID, while the notice referred to all campus
+card holders. The accepted state therefore overstates content accuracy.
+
+**Revised interface, engineering checks.** An English panel now handles
+the current question, decision or review. The conversation remains readable
+and a stale chat submission is rejected while a decision is pending. A
+granted action still requires explicit release. The operator can inspect
+the task tree, submission files and activity without changing the target
+of an answer.
+
+The unmodified six-task archive retained three scenarios with task 1
+pending and task 2 unposted. The three classroom source files matched
+byte for byte after import. These checks stopped before inference.
+The optional [DOM test](../tests/browser_flow.py) ran the client against
+a temporary local HTTP service and SQLite state with four scripted model
+responses. It exercised the response across views, export during a question,
+review, a separate release, chat, follow-up and read-only export. An initial
+activity ordering error was corrected to use event sequence numbers.
+The configured Python 3.12 suite passed 1,130 tests without skips. These
+checks do not establish Safari rendering, a fresh live result on the revised
+interface, independent acceptance or an instructor score.
+
+## 38. Safari and booking checks (18 December)
+
+**Custom task.** On revision `3814a0c`, Codex operated Safari as the requester
+and reviewer. With live HKGAI, the agent asked for a choice between A and B.
+The operator chose B once, continued the run and checked the result before
+acceptance. The exported file contained B followed by a newline and matched
+the recorded SHA-256 digest. We read the ZIP back successfully. The trial
+used four attempts and 15,571 reported tokens. It tested one interaction
+with a simulated preference. Independent usability testing remains open.
+
+**Published software task 1, intermediate checks.** We imported the original
+archive through Safari and continued through the same local web service.
+Codex supplied technical review feedback. The first developer submission
+passed 11 of 16 isolated command-line checks. Reusing a cancelled booking ID
+let an old cancellation remove a replacement booking. The revision passed
+all 16 checks, but the lead still had offers for the earlier files. Review
+continued until the five current file hashes matched the offers. A separate
+check also caught a QA script that removed pre-existing data on import.
+These observations describe individual submissions within a development run.
+They do not establish a six-task result or concurrent booking safety.
+
+**Repeated failures.** The developer repeatedly expected one container to
+retain another container's data. We tested a new check on the saved transcript
+without issuing model requests. It found a third matching failure at reply 28
+and a fifth at reply 51, even with other commands in between. The updated
+quality profile explains how to carry state between runs and pauses for review
+after repeated identical failures. Saving guidance preserves the request count
+and requires a separate decision to continue. The replay cannot predict how a
+live agent would respond to an earlier warning.
