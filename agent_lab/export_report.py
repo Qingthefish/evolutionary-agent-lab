@@ -35,6 +35,10 @@ def build_summary(details, files, snapshot_time, *, unposted=(), uncertain=()):
         row['duration_kind'] = 'final' if task['ended'] is not None else 'elapsed_so_far'
         row['final_duration_seconds'] = task['elapsed_seconds'] if task['ended'] is not None else None
         row['runner_state'] = runner['status'] if runner else None
+        history = detail.get('events',[])
+        row['operator_stop'] = next((e['detail'] for e in history if e['kind']=='operator_stopped_child'),None)
+        row['recovered_offers'] = [e['detail'] for e in history if e['kind']=='partial_artifact_recovered']
+        row['waived_children'] = [e['detail']['child'] for e in history if e['kind']=='failed_subtask_waived']
         row['operator_interventions'] = [e['kind'] for e in detail.get('events',[]) if e['kind'] in {
             'execution_limits_extended','execution_progress_resumed','operator_delivery_only','failed_subtask_waived'
         } or (e['kind']=='human_review_recorded' and e['detail'].get('decision')=='rejected')]
@@ -137,7 +141,17 @@ def render_markdown(summary):
         lines.append(f'| {_text(task)} | not_posted | not started | not started |')
     if not summary['tasks'] and not summary['not_posted']:
         lines.append('| No main tasks recorded | — | — | — |')
-    lines += ['', summary['scope']['timing'], summary['scope']['human_wait'], '', '## Pending decisions', '']
+    lines += ['', summary['scope']['timing'], summary['scope']['human_wait'], '', '## Child outcomes', '']
+    for task in summary['tasks']:
+        if task['parent']:
+            label = 'stopped by operator / failed' if task.get('operator_stop') else task['state']
+            lines.append(f"- {_text(task['assignee'])} ({_text(task['id'])}) — {_text(label)}")
+        for offer in task.get('recovered_offers',[]):
+            lines.append(f"  - Recovered offer, partial and unreviewed — {_text(offer['path'])} "
+                         f"({offer['sha256']}) to {_text(offer['target_task'])}, authorized by {_text(offer['authorized_by'])}")
+        for child in task.get('waived_children',[]):
+            lines.append(f"- Explicit failure waiver for {_text(child)}")
+    lines += ['', '## Pending decisions', '']
     if not summary['pending'] and not summary['uncertain']:
         lines.append('No pending human/review/allowance or uncertain-action boundary was recorded. A running task may still need work.')
     for item in summary['pending']:

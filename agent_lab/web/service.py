@@ -170,6 +170,7 @@ class BrowserService:
         self.config=config;self.read_only=config is None
         self.attempts=attempts;self.seconds=seconds;self.operator_note=operator_note
         self.jobs={};self.lock=threading.RLock()
+        self.reviewing=set()
 
     def runtime(self):
         self.require_execution()
@@ -359,9 +360,35 @@ class BrowserService:
         if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished','resume-progress','extend-attempts','end-child'}:
             raise WorkflowError('Unknown business action')
         with self.lock:
-            if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
-            # Every write occupies one slot; duplicate clicks do not queue an extra execution.
-            self.jobs[identifier]={'running':True,'action':action,'case':data.get('case'),'started':time.time()}
+            if identifier in self.reviewing:
+                raise WorkflowError('A review is being saved. Refresh before trying again.')
+            job=self.jobs.get(identifier,{})
+            during_run=job.get('running',False)
+            if during_run:
+                if (action!='review' or job['action']!='advance' or meta['mode'] not in ('role_files','text')
+                        or data.get('case')!=job.get('case') or data.get('delivery_only')):
+                    raise WorkflowError('This session is still running; wait for its checkpoint')
+                self.reviewing.add(identifier)
+            else:
+                self.jobs[identifier]={'running':True,'action':action,'task':task,'case':data.get('case'),'started':time.time()}
+        if during_run:
+            # Only settle an existing independent proposal. No second scheduler step, claim or provider call.
+            try:
+                view=snapshot(directory/'state',human)
+                tasks={d['task']['id']:d for d in view['tasks']}
+                candidate=tasks.get(task)
+                if (not candidate or not candidate['task']['parent'] or candidate['task']['state']!='running'
+                        or (candidate.get('runner') or {}).get('status')!='awaiting_verification'):
+                    raise WorkflowError('Only a pending child proposal can be reviewed during execution')
+                root=task
+                while tasks[root]['task']['parent']:
+                    root=tasks[root]['task']['parent']
+                if root!=job['task']:
+                    raise WorkflowError('Review must belong to the active tree')
+                self._perform(directory,meta,human,data)
+                return {'review_saved':True}
+            finally:
+                with self.lock:self.reviewing.discard(identifier)
         def perform():
             try:
                 result=self._perform(directory,meta,human,data)
@@ -479,6 +506,12 @@ class BrowserService:
                 from ..evaluation.official_live import reconcile
                 def resolve(b):
                     scheduler=b.scheduler(paused['task'])
+                    if action=='resume-progress' and data.get('finalize_only') is True:
+                        if meta['mode']!='role_files' or not scheduler.workflow.task(task,human)['parent']:
+                            raise WorkflowError('Select a paused classroom child')
+                        if scheduler.workflow.db.execute('SELECT owner FROM scheduler_runs WHERE root=?',(paused['task'],)).fetchone()[0]:
+                            raise WorkflowError('Wait for the active controller')
+                        return scheduler.runner(task).resume_progress(text,finalize_only=True)
                     if action!='end-child':
                         return reconcile(scheduler,task,action,text,human=human)
                     w=b.workflow
@@ -487,8 +520,8 @@ class BrowserService:
                             or w.db.execute('SELECT owner FROM scheduler_runs WHERE root=?',(paused['task'],)).fetchone()[0]
                             or not budget_remaining(w,paused['task'])):
                         raise WorkflowError('No parent allowance available. Review the limit or export unfinished work.')
-                    w.finish_task(task,w.task(task,human)['assignee'],error=text,delivery_operator=human)
-                    return {'child':'failed','model_requests':0,'parent_accepted':False}
+                    recovered=b.files.stop_with_recovery(task,human,text,data.get('recover',[]))
+                    return {'child':'failed','model_requests':0,'parent_accepted':False,'recovered':recovered}
                 return center.call(resolve)
             if action=='advance':return center.advance(task)
             if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text,

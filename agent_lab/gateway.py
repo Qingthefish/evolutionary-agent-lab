@@ -281,6 +281,14 @@ class ToolGateway:
         return bool(row and row[0]=='operator_delivery_only')
 
     delivery_blocked = frozenset({'delegate_task','delegate_with_inputs','retry_failed_task','run_python'})
+    finalize_tools = frozenset({'read_text','list_files','list_tasks','read_messages','create_text',
+        'append_text','update_text','replace_text','offer_artifact','submit_for_verification','report_blocker','ask_human'})
+
+    def finalize_until(self):
+        row = self.workflow.db.execute(
+            "SELECT e.detail FROM events e JOIN actors a ON e.actor=a.id WHERE e.task=? AND a.kind='human' "
+            "AND e.kind='execution_progress_resumed' ORDER BY e.sequence DESC LIMIT 1",(self.task,)).fetchone()
+        return json.loads(row[0]).get('finalize_until') if row else None
 
     def tools(self):
         result = []
@@ -325,6 +333,9 @@ class ToolGateway:
         name, raw = call["function"]["name"], call["function"]["arguments"]
         if not isinstance(name, str) or name not in self.allowed:
             raise ToolRequestError("Tool is not available to this task")
+        finalizing = self.finalize_until() is not None
+        if finalizing and name not in self.finalize_tools:
+            raise ToolRequestError("Handoff only. Use existing evidence or explain what is missing to the operator.")
         if name in self.delivery_blocked and self.delivery_only():
             raise ToolRequestError("Operator requested delivery only. Integrate existing evidence, disclose "
                                    "limitations and submit for review, or report missing required work.")
@@ -349,6 +360,11 @@ class ToolGateway:
             raise ToolRequestError("Missing or unknown tool arguments")
         for key, value in arguments.items():
             self._validate_value(value, properties[key], key)
+        if finalizing and name=='offer_artifact' and arguments['target_task']!=self.workflow._row('tasks',self.task)['parent']:
+            raise ToolRequestError("During handoff offer only to the direct parent")
+        if finalizing and name in {'create_text','append_text','update_text','replace_text'} and not (
+                arguments['path'].lower().endswith(('.md','.txt'))):
+            raise ToolRequestError("Handoff only permits Markdown or plain text reports")
         if name in {"delegate_task", "delegate_with_inputs"} and arguments["assignee"] not in self.delegates:
             raise ToolRequestError("Assignee is not an eligible delegate")
         if (name in {"delegate_task", "delegate_with_inputs"} and self.delegation_rules is not None

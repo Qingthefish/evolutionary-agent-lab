@@ -644,7 +644,7 @@ class TaskRunner:
             self.workflow.db.execute("UPDATE runner_sessions SET status='stopped' WHERE task=?", (self.task,))
         return self.status()
 
-    def resume_progress(self, reason):
+    def resume_progress(self, reason, *, finalize_only=False):
         """Trusted progress decision; no model request, success or effect replay."""
         if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 4096:
             raise RunnerError('Give a concrete revised approach before continuing')
@@ -652,14 +652,17 @@ class TaskRunner:
             current = self._session()
             if not self.pause_on_limits or current['status'] != 'progress_paused':
                 raise RunnerError('Only a quality-mode progress pause can use this decision')
+            if finalize_only and not self.workflow._row('tasks',self.task)['parent']:
+                raise RunnerError('Handoff only applies to a paused child')
+            window = {'finalize_until':current['attempts']+8} if finalize_only else {}
             transcript = json.loads(current['transcript'])
             transcript.append({'role': 'user', 'content': _json({
-                'kind': 'progress_review', 'instruction': reason,
+                'kind': 'progress_review', 'instruction': reason, **window,
                 'scope': 'Continue the original goal within its existing allowance; no approval or success granted.'})})
             self.workflow.db.execute("UPDATE runner_sessions SET status='ready',stop_reason=NULL,repeats=0,"
                 "last_signature=NULL,transcript=? WHERE task=?", (_json(transcript), self.task))
             self.workflow._event(self.task, self.gateway.human, 'execution_progress_resumed', {
-                'reason': reason, 'attempts_unchanged': current['attempts'], 'model_calls': 0})
+                'reason': reason, 'attempts_unchanged': current['attempts'], 'model_calls': 0, **window})
         return self.status()
 
     def resend_after_transport_failure(self, reason):
@@ -911,6 +914,14 @@ class TaskRunner:
                 "SELECT a.id AS artifact_id,a.sha256,a.bytes,a.consumed,l.path AS source_path FROM artifacts a "
                 "LEFT JOIN artifact_labels l ON l.artifact=a.id WHERE source_task=? AND target_task=? ORDER BY a.rowid",
                 (child["id"], self.task))]
+            if child['state']=='failed':
+                recovered = {d['artifact_id']:d for d in (
+                    json.loads(row[0]) for row in self.workflow.db.execute(
+                        "SELECT detail FROM events WHERE task=? AND kind='partial_artifact_recovered'",(child['id'],)))}
+                for offer in offers:
+                    if offer['artifact_id'] in recovered:
+                        offer.update(recovered[offer['artifact_id']])
+                        offer['receipt_rule']='Partial, unverified. To inspect, accept_artifact with allow_failed_source=true. Never count as success.'
             unavailable = self.workflow.db.execute(
                 "SELECT detail FROM events WHERE task=? AND kind='child_replacement_unavailable' "
                 "AND json_extract(detail,'$.failed_task')=? ORDER BY sequence DESC LIMIT 1",
@@ -1032,6 +1043,9 @@ class TaskRunner:
                 if info and record["entered"] and record["used"] >= info["finish_requests"]:
                     reason = FINISH_EXHAUSTED + "partial artifacts retained"
             checkpoint = None
+            final_until = self.gateway.finalize_until()
+            if reason is None and final_until is not None and session['attempts']>=final_until:
+                checkpoint = reason = 'Handoff allowance used. Inspect and recover partial work or explicitly authorize further work.'
             if self.pause_on_limits and reason is None:
                 scope = budget._scope(self.workflow, self.task)
                 window = self._work_window(scope, session['attempts']) if scope else None
@@ -1057,6 +1071,12 @@ class TaskRunner:
                 if self.pause_on_limits:
                     messages = _quality_history(messages)
                 tools = self.gateway.tools()
+                if final_until is not None:
+                    tools = [t for t in tools if t['function']['name'] in self.gateway.finalize_tools]
+                    messages = [*messages, {'role':'user','content':_json({
+                        'kind':'operator_finalize_only','remaining_after_this_turn':final_until-number,
+                        'instruction':'Use existing evidence only. Write a Markdown or text report, offer needed files '
+                        'to your parent and submit. If required work is missing, ask the operator or report a blocker.'})}]
                 if self.gateway.delivery_only():
                     tools = [t for t in tools if t['function']['name'] not in self.gateway.delivery_blocked]
                     messages = [*messages, {'role':'user','content':_json({

@@ -292,7 +292,8 @@ class Workflow:
             self._event(task["id"], actor, "approval_consumed", {"request": identifier, "digest": digest})
         return json.loads(request["action"])
 
-    def finish_task(self, identifier, actor, *, checks=None, error=None, verifier=None, delivery_operator=None):
+    def finish_task(self, identifier, actor, *, checks=None, error=None, verifier=None, delivery_operator=None,
+                    recover_selected=None):
         """Record trusted-caller checks, not a model's self-reported success.
 
         A trusted verifier may compute checks inside the state transaction.
@@ -320,6 +321,12 @@ class Workflow:
                             "SELECT 1 FROM runner_sessions WHERE task=? AND status IN ('budget_paused','progress_paused')",
                             (identifier,)).fetchone()):
                     raise WorkflowError('Only an idle paused child may be handed back')
+                if self.db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN "
+                                   "('succeeded','failed','cancelled')",(identifier,)).fetchone():
+                    raise WorkflowError('Resolve open descendants before handoff')
+                recovered = recover_selected(row,parent) if recover_selected else []
+                self._event(identifier,delivery_operator,'operator_stopped_child',
+                            {'parent':parent['id'],'reason':error,'recovered':recovered,'verified':False})
                 self._event(parent['id'],delivery_operator,'operator_delivery_only',
                             {'child':identifier,'reason':error,'parent_accepted':False})
                 self.db.execute("UPDATE runner_sessions SET status='stopped',stop_reason=? WHERE task=?",(error,identifier))

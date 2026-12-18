@@ -933,6 +933,12 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 V3 handoff review.** Added opt-in partial offers on child
+  stop, independent reviews during sibling execution and bounded handoff-only
+  turns. Local checks passed (1,155 engineering tests, simulated web flow,
+  six read-only historical re-exports with 289 matching file entries).
+  No new live model requests or benchmark results.
+
 - **2026-12-18 S02 Classroom 01 review.** The original root remained unfinished
   at 256 attempts. Local read-back matched all 126 exported files, including
   the reviewed build and a distinct unfinished repair. Changes cover history

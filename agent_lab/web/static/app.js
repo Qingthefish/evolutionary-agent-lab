@@ -14,8 +14,13 @@ const labels = {
 const terminal = t => ['succeeded','failed','cancelled'].includes(t.state);
 const role = value => value.replaceAll('_',' ');
 const short = (s,n=82) => s.length>n ? s.slice(0,n)+'…' : s;
-const status = d => d.task.state==='succeeded' && d.events?.some(e=>e.kind==='operator_delivery_only') ?
-  'Completed with operator guidance' : labels[!terminal(d.task) && d.runner?.status] || labels[d.task.state] || d.task.state;
+function assisted(d,tasks) {
+  if(d.events?.some(e=>['execution_limits_extended','execution_progress_resumed','operator_delivery_only',
+    'failed_subtask_waived'].includes(e.kind) || (e.kind==='human_review_recorded' && e.detail.decision==='rejected'))) return true;
+  return tasks.some(child=>child.task.parent===d.task.id && assisted(child,tasks));
+}
+const status = d => d.task.state==='succeeded' && assisted(d,view.tasks) ?
+  'Completed with operator assistance' : labels[!terminal(d.task) && d.runner?.status] || labels[d.task.state] || d.task.state;
 const proposal = d => [...d.events].reverse().find(e=>e.kind==='completion_proposed')?.detail || {};
 const waiting = r => !terminal({state:r.task_state}) && ['pending','granted_awaiting_release'].includes(r.status);
 const members = c => c.conversation.members.filter(m=>m.kind==='agent').map(m=>m.id);
@@ -24,6 +29,17 @@ const chatName = c => (c.conversation.kind==='private'?'Private':'Group')+' · '
 
 // Only this queue creates controls that can change a task. Navigation never redirects a decision.
 function stepsFor(state) {
+  if(state.job?.running && state.job.action==='advance' && !state.read_only && !state.ordered) {
+    const index=new Map(state.tasks.map(d=>[d.task.id,d.task]));
+    const ready=state.tasks.filter(d=>{
+      if(!d.task.parent || terminal(d.task) || d.runner?.status!=='awaiting_verification') return false;
+      let root=d.task;
+      while(root?.parent) root=index.get(root.parent);
+      return root?.id===state.job.task;
+    });
+    if(ready.length) return ready.map(d=>({kind:'review',title:'Review a submission',
+      task:d.task.id,confirmation:d.confirmation,d}));
+  }
   if(state.job?.running) return [{kind:'busy', title:state.job.action==='advance'?'Team working':
     state.job.action==='export'?'Preparing ZIP':state.job.action==='other'?'Another scenario is running':'Saving decision'}];
   if(state.read_only) return [{kind:'inspect', title:'Read-only session'}];
@@ -61,8 +77,13 @@ function stepsFor(state) {
   }));
   if(!choices.length && state.ordered?.[1]?.state==='not_posted' && terminal(state.ordered[0]))
     choices.push({kind:'next',title:'Post task 2'});
-  if(!choices.length) choices.push({kind:'done',title:state.tasks.every(d=>d.task.state==='succeeded')?
-    'Work complete':'Run ended with incomplete work'});
+  if(!choices.length) {
+    const roots=state.tasks.filter(d=>!d.task.parent);
+    const complete=roots.length && roots.every(d=>d.task.state==='succeeded');
+    const aided=complete && roots.some(d=>assisted(d,state.tasks));
+    choices.push({kind:'done',title:aided?'Completed with operator assistance':
+      complete?'Work complete':'Run ended with incomplete work'});
+  }
   if(state.conversations.length && (!state.ordered || active.length)) {
     choices.push({kind:'message',title:'Send a message'});
     if(!state.ordered) choices.push({kind:'chat',title:'Create conversation'},{kind:'task',title:'Add a follow-up task'});
@@ -311,6 +332,11 @@ function renderDetail() {
   fileKey=sig;
   const box=$('detail');
   box.replaceChildren(el('h2',role(d.task.assignee)));
+  for(const e of d.events) {
+    if(e.kind==='operator_stopped_child') box.append(el('p','Stopped by operator · failed. '+e.detail.reason));
+    if(e.kind==='partial_artifact_recovered') box.append(el('p','Recovered offer · unreviewed · '+e.detail.path+' · '+e.detail.sha256));
+    if(e.kind==='failed_subtask_waived') box.append(el('p','Failure waived by operator · '+e.detail.child));
+  }
   box.append(fold('Task description',el('p',d.task.title,'verbatim')));
   const summary=proposal(d).summary;
   if(summary) box.append(fold('Submission summary',doc(String(summary))));
@@ -393,7 +419,7 @@ function selectField(label,options,prior) {
 }
 function renderStep() {
   const steps=stepsFor(view);
-  const key=JSON.stringify([current,scenario,choicesKey,...steps.map(s=>[s.kind,s.task,s.request,s.confirmation,s.title])]);
+  const key=JSON.stringify([current,scenario,choicesKey,!!view.job?.running,...steps.map(s=>[s.kind,s.task,s.request,s.confirmation,s.title])]);
   if(key===stepKey) return;  // Never replace text, focus or selection on a polling tick.
   stepKey=key;
   const picker=$('action');
@@ -405,7 +431,9 @@ function renderStep() {
   }));
   $('action-label').hidden=steps.length===1;
   picker.onchange=()=>renderForm(steps[Number(picker.value)]);
-  renderForm(steps[0]);
+  const keep=steps.findIndex(s=>s.kind==='review' && s.task===replyDraft?.task);
+  picker.selectedIndex=Math.max(0,keep);
+  renderForm(steps[picker.selectedIndex]);
 }
 function renderForm(s) {
   const {kind,task,request,confirmation,d,r}=s;
@@ -413,7 +441,7 @@ function renderForm(s) {
   buttons.replaceChildren(); desc.replaceChildren(); $('fields').replaceChildren();
   const target=JSON.stringify([kind,task,request,confirmation]);
   input.value=replyDraft?.target===target?replyDraft.text:'';
-  input.oninput=()=>{replyDraft={target,text:input.value};};
+  input.oninput=()=>{replyDraft={target,task,text:input.value};};
   input.disabled=true; input.maxLength=4096;
   $('response-label').hidden=true;
   $('chat-select').parentNode.hidden=['message','task'].includes(kind);
@@ -456,6 +484,8 @@ function renderForm(s) {
     ask('Why does the remaining work need more attempts?');
     send(`Increase limit to ${s.after}`,()=>({action:kind,task,confirmation,before:s.before,after:s.after}));
   } else if(kind==='review') {
+    say(stepsFor(view).filter(x=>x.kind==='review').length+' pending review(s).'+
+      (view.job?.running?' Other work continues. Returned work can run again in this session.':''));
     const proposed=proposal(d), failed=proposed.unreplaced_failed_subtasks||[];
     desc.append(el('strong',role(d.task.assignee)),doc(String(proposed.summary||d.task.title)));
     say('Check the files for this submission before deciding.');
@@ -470,7 +500,7 @@ function renderForm(s) {
       desc.append(el('pre',JSON.stringify({failed,unoffered:proposed.failed_subtask_unoffered_files},null,2)));
       send('Waive listed failures and accept',()=>({...base,accept:true,waive_failed_subtasks:failed.map(c=>c.id)}),'danger');
     } else send('Accept',()=>({...base,accept:true}));
-    if(view.meta?.mode==='role_files' && d.task.parent && !failed.length &&
+    if(!view.job?.running && view.meta?.mode==='role_files' && d.task.parent && !failed.length &&
        !view.tasks.some(x=>x.task.parent===d.task.parent && x.task.id!==task && !terminal(x.task))) {
       say('Acceptance feedback goes to the parent. Delivery only blocks new delegation and Python runs until a parent revision is requested.');
       send('Accept and request delivery only',()=>({...base,accept:true,delivery_only:true}),'secondary');
@@ -485,11 +515,23 @@ function renderForm(s) {
     say(d.runner.stop_reason||'The agent paused for review.');
     say('Check the files and activity. Saving guidance keeps the current limits. Choose Continue run when ready.');
     ask('What should the agent try next?');
-    send('Save guidance',()=>({action:kind,task,confirmation}));
+    if(view.meta?.mode==='role_files' && d.task.parent) {
+      say('Handoff only allows up to 8 more attempts within existing limits. No new tests or delegation. Normal work restores the original tools.');
+      send('Finalize / handoff only',()=>({action:kind,task,confirmation,finalize_only:true}));
+      send('Authorize normal work',()=>({action:kind,task,confirmation}),'secondary');
+    } else send('Save guidance',()=>({action:kind,task,confirmation}));
   } else if(kind==='end-child') {
+    const picks=[];
+    say('Optional recovery. Only selected versions will be offered to the parent as unreviewed partial work.');
+    for(const f of d.files.filter(f=>f.current && f.matches_receipt && f.versions && !f.error)) {
+      const label=el('label',f.path+' · '+f.current.sha256,'verbatim'), check=el('input');
+      check.type='checkbox';label.prepend(check);$('fields').append(label);
+      picks.push({check,path:f.path,sha256:f.current.sha256});
+    }
     say('This marks the paused child failed and restricts the lead to delivery with existing evidence. The lead still needs review and an explicit failure waiver. Export first.');
     ask('Why stop the child and request handoff?');
-    send('Mark child failed and return to lead',()=>({action:kind,task,confirmation}),'danger');
+    send('Mark child failed and return to lead',()=>({action:kind,task,confirmation,
+      recover:picks.filter(p=>p.check.checked).map(({path,sha256})=>({path,sha256}))}),'danger');
   } else if(kind==='close-unfinished') {
     say('Inspect and export the work first. Ending this task marks it failed and cancels unfinished subtasks. This cannot be undone.');
     ask('Why stop here?');
@@ -624,12 +666,13 @@ async function exclusive(fn) {
 }
 async function action(payload) {
   if(readOnly&&payload.action!=='export') throw Error('Read-only session.');
-  if(view.job?.running) throw Error('Wait for the current operation to finish.');
+  if(view.job?.running && payload.action!=='review') throw Error('Wait for the current operation to finish.');
   await exclusive(async()=>{
     version++;
     $('outcome').textContent='';
-    await api('/api/action',{...identity(),...payload});
-    submitted=payload.action;
+    const result=await api('/api/action',{...identity(),...payload});
+    if(result.review_saved) {replyDraft=null;stepKey='';}
+    else submitted=payload.action;
     await refresh();
   });
 }
