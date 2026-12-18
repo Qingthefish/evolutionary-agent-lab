@@ -13,7 +13,11 @@ for current results and limits; [architecture](docs/architecture.md#current-syst
 for system boundaries. The dated status records below preserve earlier outcomes.
 For an independent check of a handoff package, see the
 [source candidate review guide](docs/source-candidate-review.md).
-Final instructor testing and submission remain open.
+The December 18 clarification requires the final slides, source and the
+assigned question result. [Group 17's question 10](docs/final-report.md#40-assigned-question-10-18-december)
+matches the November classroom package. The other nine are optional.
+For each new dataset question, use **Classroom task** with a single numbered
+folder's three files. Submission and grading remain unconfirmed.
 
 ## Open the local app
 
@@ -35,10 +39,13 @@ the files and save guidance. **Continue run** resumes work under the same limits
 The [December 18 checks](docs/final-report.md#38-safari-and-booking-checks-18-december)
 cover a live Safari trial and findings from the booking exercise.
 
-The [course endpoint update](https://canvas.ust.hk/courses/73253/announcements/663770) uses HKGAI
-`t2_hkgai-v3_fp8_1m_e7` with a new credential. The integrated build completed
-a nine-request live handoff after an earlier incomplete trial. See the
-[scope and evidence](docs/final-report.md#36-course-service-and-handoff-check-17-december).
+The December 18 course notice changed the model to
+`t2_deepseek-v4-1-flash-1017_fp8_1m`. Keep the [December 17 endpoint](https://canvas.ust.hk/courses/73253/announcements/663770)
+and December 16 course key. Update `model` in your local settings, restart the
+server and create a new session. Earlier sessions remain available to inspect
+and export. The [December 17 handoff](docs/final-report.md#36-course-service-and-handoff-check-17-december)
+used the previous model. The [new-model checks](docs/final-report.md#39-course-model-change-18-december)
+include an assisted classroom completion and a securities interruption.
 The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768) sets **December 20, 2026,
 23:59 Beijing time** on Canvas. The earlier December 19 date is superseded.
 
@@ -766,7 +773,7 @@ python3 -m agent_lab.evaluation execute --config evaluation/development-plan.jso
 
 The plan fixes task/tree limits, selected cases and tools; the fingerprint covers case/policy/role/code content. Execution refuses stale fingerprints, missing access, fixture/held-out substitution, unknown fields and unsupported memory-on labels. Limits bound reserved attempts and reported usage, **not exact billing**. The selected provider is retained rather than silently replaced. Human pauses stay real. A fresh empty database is used per case, and blocked/failed outcomes remain in the evaluation report. The inspected plan is saved with each actual run.
 
-For the issued HKGAI service, [hkgai-smoke-plan.json](evaluation/hkgai-smoke-plan.json) fixes model `t2_hkgai-v3_fp8_1m_e7`, credential variable `COURSE_HKGAI_API_KEY`, one [connection case](evaluation/smoke/hkgai-tool-cycle.json), at most four reserved model attempts and 512 output tokens per request. Inspect with `python3 -m agent_lab.evaluation plan --config evaluation/hkgai-smoke-plan.json`; only after authorizing that small budget, execute with the same plan path, `--allow-model-calls` and its current fingerprint. This does not authorize memory/topology comparisons or further runs. A successful connection is not a multi-agent capability or official-test result. Never put the course key in a command argument, source file or report; set only the named local environment variable. HTTP failures/unknown effects are not retried automatically.
+The [historical HKGAI smoke plan](evaluation/hkgai-smoke-plan.json) preserves the earlier model, variable and request limits. Inspect it with `python3 -m agent_lab.evaluation plan --config evaluation/hkgai-smoke-plan.json`. For current course access use the [local app setup](docs/platform-operation.md#本地网页入口). Keep the course key out of command arguments, source and reports.
 
 The version-2 [collaboration plan](evaluation/collaboration-plan.json) independently enables that capability for a self-contained [order-summary task](evaluation/collaboration/a03-handover.json), with at most 24 shared requests, 1024 output tokens per request and an explicit 90-second socket-operation timeout. Inspect it with `python3 -m agent_lab.evaluation plan --config evaluation/collaboration-plan.json`. The model chooses roles and task titles; no exact child criteria are preassigned, so a child's final proposal pauses for actual trusted review. The batch evaluator records a pause as blocked rather than scripting acceptance; the existing console/TUI workflow can retain interactive review state. Minimum task count and formatting checks do not establish autonomous negotiation or full report accuracy. A03 records actual observations separately; this plan is not a single/multi comparison or the official test set. Version-1 plans keep their existing fields and 30-second default; adding collaboration/timeout fields to version 1 is rejected. The shared live CLI also accepts `--socket-timeout` (at most 120 seconds). A socket timeout is not a task deadline, proof of non-billing or permission to retry; uncertain attempts stay recorded and no automatic POST retry occurs.
 

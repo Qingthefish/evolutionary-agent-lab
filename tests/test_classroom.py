@@ -183,7 +183,7 @@ class ClassroomTests(unittest.TestCase):
     def test_new_course_example_and_discovery_use_the_same_fixed_service(self):
         from agent_lab.hkgai import HKGAIHTTP
         sample=c.settings(c.PROJECT/'config/platform-settings.example.json')
-        self.assertEqual(sample['model'],'t2_hkgai-v3_fp8_1m_e7')
+        self.assertEqual(sample['model'],'t2_deepseek-v4-1-flash-1017_fp8_1m')
         self.assertEqual(sample['key_env'],'HKGAI_FINAL_API_KEY')
         with patch('urllib.request.build_opener') as factory:
             client=factory.return_value

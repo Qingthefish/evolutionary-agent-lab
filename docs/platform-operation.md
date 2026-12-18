@@ -16,6 +16,11 @@ Open `打开网页平台.command` on the configured Mac. A new launch opens the
 format chooser. A refresh within a run restores the selected session and
 scenario. **Saved sessions** opens existing work.
 
+For the December 18 model update, set `model` in `runs/web-local/settings.json`
+to `t2_deepseek-v4-1-flash-1017_fp8_1m`. Keep the existing course key and
+endpoint. Stop the previous server at a checkpoint, relaunch and start a new
+task. You can still inspect and export sessions saved under other models.
+
 | Choose | Supply |
 | --- | --- |
 | Mid-test | Original six-task ZIP. Pick one scenario. Post task 2 after task 1 ends. |
@@ -42,7 +47,9 @@ Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平�
 网页地址是 http://127.0.0.1:8766，现场保存在独立的 runs/web-local/，原课堂现场不变。
 
 [12 月 17 日课程公告](https://canvas.ust.hk/courses/73253/announcements/663770)更新了 HKGAI 地址。网页入口只读
-`runs/web-local/settings.json`，不会从旧演示目录复制凭证。已有新版配置的电脑可以直接双击。
+`runs/web-local/settings.json`，不会从旧演示目录复制凭证。12 月 18 日 16:08 的公告
+只更换型号。已有配置请把 `model` 改成 `t2_deepseek-v4-1-flash-1017_fp8_1m`，
+在检查点停止旧服务，重新双击入口并新建任务。下面的 `cp -n` 不会覆盖旧配置。
 新电脑请先在项目根目录用 Python 3.12+ 准备设置。下面的复制命令保留已有设置。
 检查 `docker_host` 对应本机的 Unix socket，运行代码题前按 [Docker 说明](sandbox.md) 准备固定镜像。
 用同一终端隐藏输入课程新密钥并启动网页。结束后关闭终端即可。
@@ -143,7 +150,7 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 2. 按 [sandbox.md](sandbox.md) 配好本机 Docker 和固定镜像。把上面本地配置中的
    `docker_host` 改成这台机器的实际 Unix socket；示例中的路径适用于常见 Linux
    配置，macOS/Colima 的路径不同。保留镜像 digest，不改成浮动 `latest`。
-   示例型号是最新公告指定的 `t2_hkgai-v3_fp8_1m_e7`。旧现场请单独保存，
+   示例型号是最新公告指定的 `t2_deepseek-v4-1-flash-1017_fp8_1m`。旧现场请单独保存，
    不要直接改其绑定的型号或角色。新的设置另开新现场。
 
 3. 在本机终端隐藏输入自己的课程密钥，再启动平台。输入不会显示在终端，也不需要

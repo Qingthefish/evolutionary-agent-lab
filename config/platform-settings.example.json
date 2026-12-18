@@ -1,5 +1,5 @@
 {
-  "model": "t2_hkgai-v3_fp8_1m_e7",
+  "model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
   "key_env": "HKGAI_FINAL_API_KEY",
   "credential_file": "runs/hkgai-final.env",
   "delivery_guidance": true,

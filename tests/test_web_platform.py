@@ -145,6 +145,27 @@ class WebPlatformTests(unittest.TestCase):
         self.assertEqual(reopened.view(id)['meta']['attempts'],24)
         self.assertEqual(reopened.view(id)['tasks'][0]['task']['state'],'pending')
 
+    def test_model_change_keeps_old_work_inspectable_and_exportable_without_execution(self):
+        old=self.create()
+        mid=self.mid_test_archive()
+        self.service.config={**self.config,'model':'new-model'}
+        for sid,case in ((old,None),(mid,'newsroom')):
+            view=self.service.view(sid,case)
+            self.assertTrue(view['model_changed'])
+            self.assertEqual(view['meta']['model'],'synthetic')
+            for action in ('advance','next','review','resend'):
+                with self.assertRaisesRegex(WorkflowError,'different model'):
+                    self.service._perform(*self.service.location(sid,case),{'action':action})
+            self.service.mutate(sid,{'action':'export','case':case})
+            self.assertIn('download',self.finish(sid)['result'])
+            after=self.service.view(sid,case)
+            self.assertEqual([d['confirmation'] for d in view['tasks']],
+                             [d['confirmation'] for d in after['tasks']])
+            self.assertEqual([d['events'] for d in view['tasks']],[d['events'] for d in after['tasks']])
+        fresh=self.service.view(self.create())
+        self.assertFalse(fresh['model_changed'])
+        self.assertEqual(fresh['meta']['model'],'new-model')
+
     def mid_test_archive(self):
         archive=self.base/'mid.zip';write_archive(archive)
         def local_session(module,args,directory,config,**kwargs):
@@ -235,7 +256,8 @@ class WebPlatformTests(unittest.TestCase):
         from scripts.classroom import write
         id=secrets.token_hex(16);directory=self.service.root/id
         with closing_center(directory/'state') as center:center.run_scenario(kind)
-        write(directory/'web.json',{'mode':'text','title':'Synthetic fixture','attempts':24,'seconds':600,'operator_note':'Synthetic, not real human approval'})
+        write(directory/'web.json',{'mode':'text','title':'Synthetic fixture','attempts':24,'seconds':600,
+              'model':self.config['model'],'operator_note':'Synthetic, not real human approval'})
         return id
 
     def test_exact_approval_is_separate_from_execution_and_stale_or_repeated_release_is_refused(self):

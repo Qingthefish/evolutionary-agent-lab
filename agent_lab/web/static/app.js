@@ -27,6 +27,7 @@ function stepsFor(state) {
     state.job.action==='export'?'Preparing ZIP':state.job.action==='other'?'Another scenario is running':'Saving decision'}];
   if(state.read_only) return [{kind:'inspect', title:'Read-only session'}];
   if(state.cases.length && !state.ordered) return [{kind:'choose', title:'Select a scenario'}];
+  if(state.model_changed) return [{kind:'archived', title:'Saved with a different model'}];
   const decisions = state.requests.filter(waiting).map(r=>({
     kind:r.kind==='clarification'?'answer':r.status==='pending'?'approve':'release',
     title:r.kind==='clarification'?'Answer a question':r.status==='pending'?'Review an action':'Release an approved action',
@@ -519,6 +520,7 @@ function renderForm(s) {
   } else {
     const hints={
       inspect:'Open files, read conversations or export a ZIP. All decisions remain on hold.',
+      archived:'You can inspect these files and export a ZIP. Start a new task to use the current model.',
       busy:'Progress updates here automatically. You can inspect the saved records while you wait.',
       choose:'Each scenario keeps its own team and two tasks in order.',
       paused:'Inspect Activity and export the current files. No request will be resent automatically.',

@@ -148,6 +148,9 @@ class BrowserService:
     def require_execution(self):
         if self.read_only:raise WorkflowError('Read-only mode. Configure the course model and reopen the launcher.')
 
+    def model_changed(self, meta):
+        return not self.read_only and meta.get('model') != self.config.get('model')
+
     def scene(self, identifier):
         if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
             raise WorkflowError('Unknown session')
@@ -243,7 +246,8 @@ class BrowserService:
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
             value['paused_tree']=paused_tree(value)
-        return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
+        return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,
+                'model_changed':self.model_changed(meta),**value}
 
     @contextmanager
     def center(self, directory, meta):
@@ -313,7 +317,10 @@ class BrowserService:
         return {'queued':True}
 
     def _perform(self, directory, meta, human, data):
-        if data.get('action')!='export':self.require_execution()
+        if data.get('action')!='export':
+            self.require_execution()
+            if self.model_changed(meta):
+                raise WorkflowError('This session uses a different model. Export it or start a new session.')
         action=data['action'];task=data.get('task');request=data.get('request')
         text=data.get('text','')
         if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')

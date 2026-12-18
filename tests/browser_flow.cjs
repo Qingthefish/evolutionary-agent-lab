@@ -110,6 +110,9 @@ async function test(){
  cases.value=[...cases.options].find(o=>o.value&&o.value!=='newsroom').value;
  cases.dispatchEvent(new w.Event('change'));
  await step('Ready to start');assert($('download-area').hidden);
+ await saved('Older model fixture');await step('Saved with a different model');
+ assert(!$('home').hidden);assert($('response').disabled);assert.equal($('buttons').children.length,0);
+ await exportZip();await step('Saved with a different model');
  console.log('OK submissions',posts.map(p=>p.action||p.mode).join(', '));
  w.close();
 }

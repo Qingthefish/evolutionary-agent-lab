@@ -933,6 +933,20 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 evening clarification.** The owner supplied a completed
+  question 10 export. Codex checked 29 files and verified all three inputs
+  against the release. All ten numbered packages imported in isolated
+  sessions without model calls. [Owner run](final-report.md#40-assigned-question-10-18-december)
+  is separate from the earlier assisted trial. Canvas submission is pending.
+
+- **2026-12-18 S02 course model change.** Qingthefish with Codex assistance
+  updated the launcher example and protected older sessions from continuing
+  under another model. Verification passed 1,144 local Python tests with
+  no skips and the DOM check with nine scripted responses. The assisted
+  live classroom rehearsal finished after two revisions and two recorded
+  allowance increases. The new securities check stopped on HTTP 500.
+  [Results and limits](final-report.md#39-course-model-change-18-december)
+
 - **2026-12-18 S02 live interruption review.** Qingthefish with Codex
   assistance on `fix/S02-rejected-tools-and-source-preview`. In the
   newsroom exercise, a provider decision blocked the scheduler but
