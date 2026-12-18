@@ -79,6 +79,7 @@ let readOnly=false, writing=false, polling=false, version=0, stepKey='', submitt
 let replyDraft=null, preferredChat=null;
 let fileKey='', exportKey='', taskKey='', feedKey='', choicesKey='';
 const previews=new Map();
+let savedSessions=[];
 
 function el(tag,text,cls) {
   const x=document.createElement(tag);
@@ -107,8 +108,11 @@ async function api(path,data) {
     options.body=JSON.stringify(data);
   }
   const r=await fetch(path,options);
-  const d=await r.json();
-  if(!r.ok) throw Error(d.error||'Unable to complete this action.');
+  let d;
+  try { d=await r.json(); }
+  catch { throw Error(`The local service returned an unreadable response (HTTP ${r.status}). Reopen Agent Lab and try again.`); }
+  if(!r.ok) throw Error(d?.error||`Unable to complete this action (HTTP ${r.status}).`);
+  if(!d||typeof d!=='object'||Array.isArray(d)) throw Error('The local service returned an invalid record.');
   return d;
 }
 function identity() {return {id:current,...(scenario?{case:scenario}:{})};}
@@ -143,7 +147,7 @@ function doc(text){
 function page(id) {
   for(const section of ['start','saved','intake','workspace']) $(section).hidden=section!==id;
   $('home').hidden=id==='start'||id==='intake'||readOnly;
-  $('history').hidden=id==='saved'||!$('sessions').querySelector('button');
+  $('history').hidden=id==='saved'||!savedSessions.length;
 }
 function reset() {
   version++; current=scenario=view=selected=submitted=null;
@@ -159,7 +163,7 @@ function reset() {
   $('chat-select').replaceChildren();
   $('intake-form').reset();
   $('raw').open=false;
-  $('record-json').textContent='';
+  $('record-json').textContent=$('copy-record-status').textContent='';
   tab('work');
 }
 function choose(format) {
@@ -176,19 +180,25 @@ function choose(format) {
   if(mode==='text') $('goal').focus();
 }
 function sessionName(s) {return s.mode==='mid_test'?'Mid-test':s.title;}
-async function list() {
-  const data=await api('/api/sessions');
-  readOnly=data.read_only===true;
-  $('inspection').hidden=!readOnly;
+function renderSessions() {
+  const term=$('scene-filter').value.trim().toLowerCase();
+  const filtered=savedSessions.filter(s=>sessionName(s).toLowerCase().includes(term));
   $('sessions').replaceChildren();
-  for(const s of data.sessions.sort((a,b)=>b.created-a.created)) {
+  for(const s of filtered) {
     const item=button('',()=>openScene(s.id),'session');
     item.append(el('strong',sessionName(s)),el('small',formats[s.mode][0]+' · '+
       new Date(s.created*1000).toLocaleString('en-GB')));
     $('sessions').append(item);
   }
-  if(!data.sessions.length) $('sessions').append(el('p','No sessions saved here yet.'));
-  return data.sessions;
+  if(!filtered.length) $('sessions').append(el('p',term?'No saved sessions match this title.':'No sessions saved here yet.'));
+}
+async function list() {
+  const data=await api('/api/sessions');
+  readOnly=data.read_only===true;
+  $('inspection').hidden=!readOnly;
+  savedSessions=data.sessions.sort((a,b)=>b.created-a.created);
+  renderSessions();
+  return savedSessions;
 }
 async function openScene(id,which=null) {
   reset(); current=id; scenario=which;
@@ -197,13 +207,14 @@ async function openScene(id,which=null) {
   try {await refresh();} catch(e) {reset(); page('saved'); throw e;}
 }
 async function create() {
+  const intakeMode=mode;
   const files=[];
   const inputs=[...$('uploads').files];
-  const goal=mode==='text'?$('goal').value:'';
+  const goal=intakeMode==='text'?$('goal').value:'';
   if(!goal.trim()&&!inputs.length) throw Error('Enter a goal or choose a task file.');
   if(new TextEncoder().encode(goal).length>65536) throw Error('Keep the goal within 64 KiB. Use attachments for longer material.');
   if(inputs.length>16) throw Error('Select at most 16 files.');
-  if(mode==='role_files' && !(inputs.length===1 && /\.zip$/i.test(inputs[0].name)) &&
+  if(intakeMode==='role_files' && !(inputs.length===1 && /\.zip$/i.test(inputs[0].name)) &&
       inputs.map(x=>x.name).sort().join('|')!=='01_role_initialization.md|02_task.md|README.md')
     throw Error(formats.role_files[2]);
   for(const file of inputs) {
@@ -213,7 +224,7 @@ async function create() {
     for(let i=0;i<bytes.length;i+=8192) binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
     files.push({name:file.name,base64:btoa(binary)});
   }
-  const result=await api('/api/create',{mode,goal,files});
+  const result=await api('/api/create',{mode:intakeMode,goal,files});
   await list(); await openScene(result.id);
 }
 
@@ -605,10 +616,20 @@ async function action(payload) {
 for(const b of document.querySelectorAll('[data-mode]')) b.onclick=()=>choose(b.dataset.mode);
 for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.dataset.tab);
 $('home').onclick=$('back').onclick=()=>{reset();page('start');};
+$('scene-filter').oninput=renderSessions;
 $('history').onclick=()=>guard(async()=>{reset();await list();page('saved');});
 $('refresh').onclick=()=>guard(refresh);
 $('chat-select').onchange=renderFeed;
 $('raw').ontoggle=()=>{if($('raw').open) renderEvents();};
+$('copy-record').onclick=()=>guard(async()=>{
+  const status=$('copy-record-status');
+  status.textContent='';
+  const record=$('record-json').textContent;
+  if(!record) throw Error('Open a saved activity record before copying.');
+  if(!navigator.clipboard?.writeText) throw Error('Copy is unavailable here. Select the activity text to copy it manually.');
+  await navigator.clipboard.writeText(record);
+  status.textContent='Activity record copied.';
+});
 $('export').onclick=()=>guard(()=>action({action:'export'}));
 $('intake-form').onsubmit=e=>{e.preventDefault();guard(()=>exclusive(create));};
 guard(async()=>{
@@ -617,6 +638,7 @@ guard(async()=>{
   let last;
   try {last=JSON.parse(sessionStorage.getItem('agent-lab-scene'));} catch { /* Old tab. */ }
   if(sessions.some(s=>s.id===last?.id)) await openScene(last.id,last.case);
+  else sessionStorage.removeItem('agent-lab-scene');
 });
 setInterval(()=>{
   if(!current||polling||writing) return;
