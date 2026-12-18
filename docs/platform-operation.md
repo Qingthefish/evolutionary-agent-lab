@@ -440,6 +440,18 @@ python scripts/package_release.py build --revision HEAD --output runs/source-can
 python scripts/package_release.py verify --bundle runs/source-candidate
 ```
 
+接收人可以用本地可信 checkout 和提前确认的完整提交 SHA 做独立比对。先获取该提交，
+然后执行：
+
+```bash
+python scripts/package_release.py verify --bundle /path/to/received-candidate \
+  --repo /path/to/trusted-checkout --revision EXPECTED_COMMIT_SHA
+```
+
+`verified_against_git` 表示包的 Git tree、文件路径、大小、哈希和可执行标记都与重建的
+归档一致。`archive_bytes_match` 表示 ZIP 容器字节也一致。ZIP 元数据可以不同，文件级
+比较仍可通过。命令读取本机 Git 对象和收到的包，输出核对结果到终端。
+
 包内只有 `source.zip`、`manifest.json`、`SHA256SUMS.txt` 和
 `README-FIRST.txt`。清单记录确切 commit、tree 和每份文件的 SHA-256。
 工具只取指定的已提交版本，本机未提交演讲稿和未跟踪文件不会打进去，也不会被修改。

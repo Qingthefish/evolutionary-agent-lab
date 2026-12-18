@@ -123,10 +123,8 @@ archive and its manifest. Verify the revision against the trusted repository.
 '''
 
 
-def build(repo, revision, output):
-    repo, output = Path(repo).resolve(), Path(output).absolute()
-    if output.exists() or output.is_symlink():
-        raise ValueError('Choose a new output directory; existing evidence is never overwritten.')
+def committed_archive(repo, revision):
+    repo = Path(repo).resolve()
     commit = git(repo, 'rev-parse', '--verify', '--end-of-options', revision+'^{commit}').decode().strip()
     if not re.fullmatch(r'[a-f0-9]{40}|[a-f0-9]{64}', commit):
         raise ValueError('Unexpected Git commit identity.')
@@ -142,10 +140,19 @@ def build(repo, revision, output):
             raise ValueError('Cannot archive the selected Git snapshot.')
         archive_file.seek(0)
         data = archive_file.read(MAX_ARCHIVE+1)
+    identity = git(repo, 'rev-parse', commit+'^{tree}').decode().strip()
+    return commit, identity, data
+
+
+def build(repo, revision, output):
+    output = Path(output).absolute()
+    if output.exists() or output.is_symlink():
+        raise ValueError('Choose a new output directory; existing evidence is never overwritten.')
+    commit, tree, data = committed_archive(repo, revision)
     records = validate_archive(data)
     manifest = {'format': 'agent-lab-source-candidate-v1', 'kind': 'development source candidate',
                 'repository': REPOSITORY_URL, 'revision': commit,
-                'tree': git(repo, 'rev-parse', commit+'^{tree}').decode().strip(),
+                'tree': tree,
                 'archive': 'source.zip', 'prefix': PREFIX, 'archive_sha256': digest(data),
                 'files': records, 'model_generation_calls': 0,
                 'excludes': ['Git history (available in repository)', 'uncommitted edits',
@@ -164,7 +171,7 @@ def build(repo, revision, output):
     return verify(output)
 
 
-def verify(bundle):
+def read_verified_bundle(bundle):
     bundle = Path(bundle)
     expected = {'source.zip', 'manifest.json', 'README-FIRST.txt', 'SHA256SUMS.txt'}
     if not bundle.is_dir() or bundle.is_symlink() or {p.name for p in bundle.iterdir()} != expected:
@@ -190,9 +197,41 @@ def verify(bundle):
             or manifest.get('files') != validate_archive(values['source.zip'])
             or values['README-FIRST.txt'] != instructions(manifest['revision']).encode()):
         raise ValueError('Archive, identity or file manifest does not match.')
-    return {'verified': True, 'revision': manifest['revision'], 'files': len(manifest['files']),
+    return manifest, values['source.zip']
+
+
+def executable_members(data):
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        return {item.filename for item in archive.infolist()
+                if not item.is_dir() and (item.external_attr >> 16) & 0o111}
+
+
+def verify(bundle, *, repo=None, revision=None):
+    """Verify a candidate's internal checksums and, optionally, its Git provenance."""
+    if (repo is None) != (revision is None):
+        raise ValueError('Provide both the trusted repository and the expected revision.')
+    manifest, archive = read_verified_bundle(bundle)
+    result = {'verified': True, 'revision': manifest['revision'], 'files': len(manifest['files']),
             'archive_sha256': manifest['archive_sha256'], 'model_generation_calls': 0,
             'scope': 'Local packaging integrity; not a signed attestation or official acceptance.'}
+    if revision is None:
+        return result
+
+    commit, tree, rebuilt = committed_archive(repo, revision)
+    if manifest.get('repository') != REPOSITORY_URL:
+        raise ValueError('Candidate repository does not match the project repository.')
+    if manifest['revision'] != commit:
+        raise ValueError('Candidate revision differs from the expected Git revision.')
+    if manifest.get('tree') != tree:
+        raise ValueError('Candidate tree differs from the expected Git tree.')
+    if manifest['files'] != validate_archive(rebuilt):
+        raise ValueError('Candidate file paths, sizes or hashes differ from the Git archive.')
+    if executable_members(archive) != executable_members(rebuilt):
+        raise ValueError('Candidate executable flags differ from the Git archive.')
+    result.update(verified_against_git=True, tree=tree,
+                  archive_bytes_match=archive == rebuilt,
+                  scope='Local Git snapshot and packaging integrity; review task results separately.')
+    return result
 
 
 def main(argv=None):
@@ -204,9 +243,17 @@ def main(argv=None):
     create.add_argument('--output', required=True, help='New candidate directory; never overwritten')
     inspect = sub.add_parser('verify')
     inspect.add_argument('--bundle', required=True)
+    inspect.add_argument('--repo', help='Trusted checkout to use with --revision; defaults to this checkout')
+    inspect.add_argument('--revision', help='Expected Git revision to verify against the trusted checkout')
     args = parser.parse_args(argv)
     try:
-        result = build(args.repo, args.revision, args.output) if args.command == 'build' else verify(args.bundle)
+        if args.command == 'build':
+            result = build(args.repo, args.revision, args.output)
+        elif args.revision is not None:
+            repo = args.repo or Path(__file__).resolve().parents[1]
+            result = verify(args.bundle, repo=repo, revision=args.revision)
+        else:
+            result = verify(args.bundle, repo=args.repo)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         parser.exit(1, f'Candidate check failed: {error}\n')
     print(json.dumps(result, indent=2))
