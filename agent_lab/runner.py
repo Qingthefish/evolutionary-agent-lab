@@ -146,6 +146,53 @@ def _script_churn(history):
     return len(executed), warned
 
 
+def _sandbox_cycle(history):
+    """Count the latest failed job across intervening checks on unchanged inputs.
+
+    Consecutive repeats already have their own guard. A successful edit, handoff,
+    export or requester response starts a new series. Compare the whole job,
+    including input hashes, rather than just the name of the script.
+    """
+    calls, failures = {}, {}
+    latest = None
+    position = 0
+    for message in history[-64:]:
+        if message['role'] == 'assistant':
+            calls = {c['id']: c['function'] for c in message.get('tool_calls') or ()}
+            continue
+        if message['role'] == 'user':
+            try:
+                notice = json.loads(message['content'])
+            except (TypeError, ValueError):
+                notice = None
+            if isinstance(notice, dict) and notice.get('kind') == 'sandbox_cycle_notice':
+                continue
+        call = calls.get(message.get('tool_call_id')) if message['role'] == 'tool' else None
+        outcome = json.loads(message['content']) if call else {}
+        if call and (not outcome.get('ok') or call['name'] in ('read_text', 'list_files')):
+            continue
+        latest = None
+        result = outcome.get('result') or {}
+        if not call or call['name'] != 'run_python' or result.get('artifacts'):
+            failures.clear()
+            continue
+        position += 1
+        job = _json(json.loads(call['arguments']))
+        execution = result.get('execution') or {}
+        if not execution.get('exit_code'):
+            failures.pop(job, None)
+            continue
+        failure = (execution['exit_code'], execution.get('stdout'), execution.get('stderr'))
+        prior, first, count = failures.get(job, (None, position, 0))
+        if failure != prior:
+            first, count = position, 0
+        latest = failures[job] = (failure, first, count + 1)
+    if latest is None:
+        return 0
+    _, first, count = latest
+    return count if position - first + 1 > count else 0
+
+
 def _progress_signature(signature):
     """Ignore changing sandbox run IDs and timings for identical failed jobs."""
     if isinstance(signature, list) and len(signature) == 1 and signature[0].get('name') == 'run_python':
@@ -602,6 +649,10 @@ class TaskRunner:
                 'seconds_left': max(0, limits['duration_seconds'] - budget.tree_elapsed(self.workflow, scope, now))}
             if self.show_execution_budget:
                 self._shared_view(data, limits['model_attempts'])
+        if self.pause_on_limits and 'run_python' in self.gateway.allowed:
+            data['sandbox'] = ('Each run_python call starts a fresh container. Only the listed input snapshots '
+                               'are present. Test stateful operations together in one script, or export the '
+                               'state and pass its exact version as an input to the next run.')
         if 'submit_for_verification' in self.gateway.allowed:
             remaining = min(data['task']['model_attempts_left_after_current'],
                             data['shared']['model_attempts_left_after_current'] if data['shared'] is not None
@@ -1058,6 +1109,8 @@ class TaskRunner:
         return self._finish_turn(number, outcomes, signature)
 
     def _finish_turn(self, number, messages, signature, *, state=None):
+        check_cycle = (self.pause_on_limits and isinstance(signature, list)
+                       and any(item.get('name') == 'run_python' for item in signature))
         if self.pause_on_limits:
             signature = _progress_signature(signature)
         digest = hashlib.sha256(_json(signature).encode()).hexdigest()
@@ -1077,6 +1130,14 @@ class TaskRunner:
                     {"kind": "repeated_outcome_notice", "repeats": repeats, "instruction": REPEAT_NOTICE})}]
                 self.workflow._event(self.task, self.actor, "repeated_outcome_warned", {"repeats": repeats})
             transcript = json.loads(session["transcript"]) + messages
+            cycle = _sandbox_cycle(transcript) if check_cycle and state == 'ready' else 0
+            if cycle == self.limits.repeated_outcomes:
+                transcript.append({'role':'user','content':_json({
+                    'kind':'sandbox_cycle_notice', 'repeats':cycle,
+                    'instruction':'The same sandbox job keeps failing between other checks. Separate calls '
+                                  'do not share state. Use one script for a sequence or explicitly pass exported '
+                                  'files. Inspect the failure before testing again.'})})
+                self.workflow._event(self.task, self.actor, 'sandbox_cycle_warned', {'repeats':cycle})
             review_scripts = False
             if (self.pause_on_limits and state == 'ready' and isinstance(signature, list)
                     and any(item['name'] == 'run_python' for item in signature)):
@@ -1095,6 +1156,9 @@ class TaskRunner:
                 (state, _json(transcript), digest, repeats, self.task),
             )
             self.workflow.db.execute("UPDATE runner_turns SET status='settled' WHERE task=? AND number=?", (self.task, number))
+        if cycle >= self.limits.repeated_outcomes + REPEAT_GRACE:
+            return self._pause('The same isolated Python check keeps failing between other checks. '
+                               'Review the inputs and test sequence before continuing.', 'progress_paused')
         if review_scripts:
             return self._pause(f"Ran {count} distinct new scripts without an export or an edit to existing work. "
                                "Review whether the checks are advancing the deliverable.", 'progress_paused')

@@ -188,6 +188,8 @@ class WebPlatformTests(unittest.TestCase):
             self.assertTrue(view['paused_tree'],view['uncertain'])
             self.assertEqual(len(view['tasks'][0]['files']),2)
             stop={'action':'close-unfinished',**view['paused_tree'],'text':'Preserve these incomplete drafts'}
+            with self.assertRaises(WorkflowError):
+                self.service._perform(*where, {**stop,'action':'resume-progress'})
             for edit in ({'confirmation':'stale'},{'task':'someone else'},{'text':' '}):
                 with self.assertRaises(WorkflowError):self.service._perform(*where,{**stop,**edit})
             self.service._perform(*where,stop)
@@ -197,6 +199,36 @@ class WebPlatformTests(unittest.TestCase):
             self.service._perform(*where,{'action':'next'})
             self.assertEqual([r['state'] for r in statuses()['ordered']],['failed','pending'])
             self.assertEqual(provider.call_count,2)
+
+    def test_mid_test_progress_review_saves_guidance_without_spending_or_waiving(self):
+        sid=self.mid_test_archive()
+        case='newsroom'
+        where=self.service.location(sid,case)
+        def repeat(n):
+            call={'id':str(n),'type':'function','function':{'name':'list_files','arguments':'{}'}}
+            return json.dumps({'id':'synthetic','model':'synthetic','usage':{
+                'prompt_tokens':1,'completion_tokens':2,'total_tokens':3},'choices':[{
+                'finish_reason':'tool_calls','message':{'role':'assistant','content':None,'tool_calls':[call]}}]}).encode()
+        with patch.object(HKGAIHTTP,'__call__',side_effect=[repeat(i) for i in range(6)]) as provider:
+            self.service._perform(*where,{'action':'advance'})
+            view=self.service.view(sid,case)
+            paused=view['paused_tree']
+            self.assertEqual(paused['resumable'],[view['ordered'][0]['root']])
+            action={'id':sid,'case':case,'action':'resume-progress','text':'Use the saved sources to write the report.',
+                    'task':paused['task'],'confirmation':paused['confirmation']}
+            for bad in ({'confirmation':'old'}, {'task':'wrong'}, {'text':' '}):
+                with self.assertRaises(WorkflowError):
+                    self.service._perform(*where,{**action,**bad})
+            before=provider.call_count
+            self.assertEqual(self.request('POST','/api/action',action)[0],202)
+            self.assertNotIn('error',self.finish(sid))
+            after=self.service.view(sid,case)
+            self.assertIsNone(after['paused_tree'])
+            self.assertEqual([t['state'] for t in after['ordered']],['running','not_posted'])
+            self.assertEqual(after['tasks'][0]['runner']['status'],'ready')
+            self.assertEqual(after['tasks'][0]['runner']['attempts'],before)
+            with self.assertRaises(WorkflowError):self.service._perform(*where,action)
+            self.assertEqual(provider.call_count,before)
 
     def fixture(self,kind):
         import secrets

@@ -82,7 +82,11 @@ def paused_tree(view):
     states = {(tasks[t].get('runner') or {}).get('status') for t in tree}
     if not states & {'progress_paused','budget_paused'} or states & {'calling','processing','provider_uncertain'}:
         return None
-    return {'task':active['root'],'confirmation':fingerprint({t:tasks[t]['confirmation'] for t in tree})}
+    paused={'task':active['root'],'confirmation':fingerprint({t:tasks[t]['confirmation'] for t in tree})}
+    if 'budget_paused' not in states:
+        paused['resumable'] = sorted(t for t in tree if tasks[t]['task']['state'] not in c.TERMINAL
+                                     and (tasks[t].get('runner') or {}).get('status') == 'progress_paused')
+    return paused
 
 
 def snapshot(state, human):
@@ -293,7 +297,7 @@ class BrowserService:
         if data.get('action')!='export':self.require_execution()
         directory,meta,human=self.location(identifier,data.get('case'))
         action=data.get('action');task=data.get('task');request=data.get('request')
-        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished'}:
+        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished','resume-progress'}:
             raise WorkflowError('Unknown business action')
         with self.lock:
             if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
@@ -327,14 +331,19 @@ class BrowserService:
                 row=next((r for r in view['requests'] if r['id']==request),None)
             if row is None or data.get('confirmation')!=row['confirmation']:
                 raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
-        if action=='close-unfinished':
+        if action in {'close-unfinished','resume-progress'}:
             if meta['mode']!='mid_test' or not text.strip():
-                raise WorkflowError('Only paused mid-test goals can be closed with a reason')
+                raise WorkflowError('A paused mid-test goal and a written decision are required')
             current=snapshot(directory/'state',human)
             with self.canonical(directory,False) as (session,_,_):
                 current['ordered']=session.status()['tasks']
-            if paused_tree(current)!={'task':task,'confirmation':data.get('confirmation')}:
+            paused=paused_tree(current)
+            if not paused or paused['confirmation']!=data.get('confirmation'):
                 raise WorkflowError('No matching paused task tree. Refresh and inspect the current files.')
+            if action=='resume-progress' and task not in paused.get('resumable',[]):
+                raise WorkflowError('Only a task paused for progress review can receive guidance')
+            if action=='close-unfinished' and task!=paused['task']:
+                raise WorkflowError('Only the paused root can be closed')
         if action=='export':
             target=directory/('web-export-'+c.stamp())
             if meta['mode']=='mid_test':
@@ -376,7 +385,7 @@ class BrowserService:
                 if action=='release':
                     row=session.workflow.request(request,human)
                     return scheduler.runner(row['task']).gateway.release_approved(request)
-                if action in {'resend','close-unfinished'}:return reconcile(scheduler,task,action,text,human=human)
+                if action in {'resend','close-unfinished','resume-progress'}:return reconcile(scheduler,task,action,text,human=human)
                 if action=='message':return session.workflow.post_message(data['chat'],human,text)
                 raise WorkflowError('Original scenario roles and task order cannot be replaced')
         with self.center(directory,meta) as center:

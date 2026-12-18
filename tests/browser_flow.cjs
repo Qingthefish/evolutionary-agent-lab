@@ -98,6 +98,13 @@ async function test(){
  await saved('Mid-test');await wait(()=>q('#cases select'),'selector');
  {let picker=q('#cases select');picker.value='newsroom';picker.dispatchEvent(new w.Event('change'));}
  await step('Ready to start');assert(!$('buttons').textContent.includes('Post task 2'));
+ await submit('Start run');await step('Review progress');
+ assert.equal($('buttons').textContent,'Save guidance');
+ assert.equal($('response').disabled,false);
+ change('action','1');assert.equal($('buttons').textContent,'End task as failed');
+ change('action','0');assert.equal($('buttons').textContent,'Save guidance');
+ await submit('Save guidance','Use the files already inspected.');await step('Ready to continue');
+ assert.equal(posts.at(-1).action,'resume-progress');
  await exportZip();
  const cases=q('#cases select');
  cases.value=[...cases.options].find(o=>o.value&&o.value!=='newsroom').value;

@@ -30,8 +30,10 @@ in the panel. Select **Continue run** when ready. **Export ZIP** saves the
 results and records. Check `SUMMARY.md` and the actual files before relying on
 the result. **Saved sessions** reopens earlier work.
 
-[December 18 check](docs/final-report.md#37-operator-workflow-18-december)
-covers the revised interface and the limits of a previous assisted trial.
+If repeated checks stall a mid-test task, **Review progress** lets you inspect
+the files and save guidance. **Continue run** resumes work under the same limits.
+The [December 18 checks](docs/final-report.md#38-safari-and-booking-checks-18-december)
+cover a live Safari trial and findings from the booking exercise.
 
 The [course endpoint update](https://canvas.ust.hk/courses/73253/announcements/663770) uses HKGAI
 `t2_hkgai-v3_fp8_1m_e7` with a new credential. The integrated build completed
