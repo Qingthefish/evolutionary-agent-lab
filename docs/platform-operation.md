@@ -10,18 +10,62 @@ HKGAI / DeepSeek 完成分工、工具调用和文件交接。页面会提示下
 
 ## 本地网页入口
 
+### Browser quick start
+
+Open `打开网页平台.command` on the configured Mac. A new launch opens the
+format chooser. A refresh within a run restores the selected session and
+scenario. **Saved sessions** opens existing work.
+
+| Choose | Supply |
+| --- | --- |
+| Mid-test | Original six-task ZIP. Pick one scenario. Post task 2 after task 1 ends. |
+| Classroom task | `README.md`, `01_role_initialization.md` and `02_task.md` together, or one ZIP containing them. |
+| Custom task | Write a goal or attach UTF-8 MD/TXT. A blank goal uses the first file. |
+
+Choose **Save task**, then **Start run**. The panel beside the task tree
+appears above it on narrow screens. Use this panel for each decision.
+A pending question displays **Send answer** even when viewing **Conversation**.
+Check files and give reasons before **Accept** or **Return for revision**.
+**Approve only** records permission. Verify the arguments again before
+**Release and execute**. Use **Continue run** to advance to the next checkpoint.
+
+When no decision is pending, the panel's **Action** menu provides messaging,
+private or group conversations and follow-up tasks where the task format allows.
+**Export ZIP** creates a snapshot. Use **Download ZIP** to save it, then
+check `SUMMARY.md` and the files. Exporting makes no model calls.
+
+### 本机设置
+
 Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平台.command”。
 网页只需要标准库；入口优先使用项目环境，也可使用可用的系统/Homebrew Python，
 不要求保留旧演示环境，也不需要安装 Open WebUI 或 Textual。
 网页地址是 http://127.0.0.1:8766，现场保存在独立的 runs/web-local/，原课堂现场不变。
 
-有可用的本机设置时，入口沿用其凭证引用，进入运行模式。没有旧演示设置时，
-先打开明确标注的 **仅查看与导出**：可看保存的文件、对话及过程，并导出记录；
-不能新建、运行、回答、授权、释放、验收或重发。后端同样拒绝这些操作。
-要处理新题，再按下文配置 Python、课程凭证和本机容器；把
-config/platform-settings.example.json 复制到 runs/web-local/settings.json，
-填写本机设置后，先关闭原服务窗口，再从运行入口重新打开。
-配置缺失或格式无法读取时也只打开查看入口，不会自动选择另一服务或模型。
+[12 月 17 日课程公告](https://canvas.ust.hk/courses/73253/announcements/663770)更新了 HKGAI 地址。网页入口只读
+`runs/web-local/settings.json`，不会从旧演示目录复制凭证。已有新版配置的电脑可以直接双击。
+新电脑请先在项目根目录用 Python 3.12+ 准备设置。下面的复制命令保留已有设置。
+检查 `docker_host` 对应本机的 Unix socket，运行代码题前按 [Docker 说明](sandbox.md) 准备固定镜像。
+用同一终端隐藏输入课程新密钥并启动网页。结束后关闭终端即可。
+
+```bash
+mkdir -p runs/web-local
+cp -n config/platform-settings.example.json runs/web-local/settings.json
+read -s HKGAI_FINAL_API_KEY
+export HKGAI_FINAL_API_KEY
+python3 -m agent_lab.web.server --root runs/web-local --settings runs/web-local/settings.json --open-browser
+```
+
+上面的输入仅对当前终端生效。双击入口需要本机预先配置的私有凭证文件。
+填写示例引用的 `runs/hkgai-final.env` 时，用单独一行 `HKGAI_FINAL_API_KEY=你的新密钥`，
+仅允许本人读写，勿分享或随源码提交。旧现场与旧配置请单独保存。
+
+设置文件缺失或格式无效时，平台进入 **仅查看与导出** 模式。可查看文件、对话和记录，
+无法新建、运行、回答、授权、释放、验收或重发。配置完成后关闭原服务窗口并重新打开。
+如有多个标签页，请使用最近一次启动打开的页面。设置文件有效仍需课程密钥可用。
+
+普通题和三文件题可提前保存。质量模式下首次点 **Start run** 时，平台记录最后一次
+任务事件后超过两分钟的空闲时段，计算执行时限时扣除该时段。导出保留从交题开始的
+真实耗时。运行后等你答复或验收的时间仍计入时限。
 
 其他支持的 Linux/macOS 环境在项目根目录运行：
 
@@ -40,25 +84,32 @@ python -m agent_lab.web.server --root runs/web-local --inspect-only --open-brows
 时会明确拒绝切换；先停止原服务再重开。服务重启后请从入口重新打开网页，以取得
 本机访问钥匙。切换模式不会改变任务的待回答、待验收或批准状态。
 
-在网页选择原题形式：普通文本及 MD/TXT 附件、老师三份原角色文件/单题 ZIP，
-或原中期六题 ZIP。普通任务留空时，第一份 MD/TXT 文件作为原题。
-保存任务不调用模型；点击“开始 / 继续运行”才执行。页面在执行期间仍可查看记录。
-同一个现场不能重复排队执行或同时提交另一个决定。
-
-任务页显示待回答问题、精确操作和文件；“同意”与“释放并执行”是独立按钮。
-检查提交时写明实际依据或修改意见。页面不会自动回答、通过、释放、重发或增加额度。
-对话页可私聊、群聊和提交新任务；消息本身不会启动任务。中期题包按原场景和同组
-连续两题处理，第一题结束后才能发布第二题，并按原适配器转交已检查的文件。
+首页按题型选择 **Mid-test**、**Classroom task** 或 **Custom task**。**Save task** 只保存原题。
+选好场景后点 **Start run** 才开始运行。所有问题、放行、验收和继续操作都在同一个面板。
+查看对话、任务树、文件或时间记录时，正在等待的决定仍留在面板上。
+中期第一题完成后，**Post task 2** 在同组发布第二题。只有第一题成功时，
+网页才会把与记录一致的第一题根任务文件交给第二题。
 
 模型服务失败时，任务页保留原因和后续操作说明。HTTP 401/403 表示认证或访问权限
 未通过，应检查本机课程密钥/权限；网页入口钥匙和 GitHub 凭证不能替代课程密钥。
 HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未知，不能算作零。
-已经失败的任务不能点击“继续运行”重发；先导出失败记录，恢复服务后如需重试则
-新建独立任务。若任务显示“服务中断待检查”，先检查旧请求，再明确申请一次新的
+已经失败的任务不能点击**Continue run**重发；先导出失败记录，恢复服务后如需重试则
+新建独立任务。若任务显示**Inspect an interrupted request**，先检查旧请求，再明确申请一次新的
 计数请求。查看、导出和重启网页都不会自行重发。
 
-“导出结果与过程”生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
-关闭或刷新网页后从左侧现场列表恢复。网页仅供当前电脑的一个可信使用者操作，
+课程质量模式下，HTTP 400 或结束标记无效且携带工具调用的回复会暂停，本轮不会执行工具。
+先导出并检查，确有必要时在操作区填写原因，点 **Allow one new attempt**。
+随后点 **Continue run**才会发起新请求。不要用循环重发或额外请求预热。
+中期原题出现 **Review progress** 时，先检查对应角色最近的操作和文件。在同一面板写下调整建议，
+点 **Save guidance** 保存。只有点 **Continue run** 才会继续消耗原来的额度。
+每次 Python 执行都使用新容器。需要连续读写同一份数据时，可要求 agent 在一个测试脚本中完成整组操作，
+或显式导出数据，在下一次执行时按版本传入。额度耗尽时无法通过填写建议增加额度。
+
+若决定放弃暂停的中期题，在操作区选择 **End unfinished task**，核对根任务并点 **End task as failed**。
+操作会记录失败并取消该题尚未结束的子任务，无法撤销。第二题仍需手动发布。
+
+**Export ZIP**生成 SUMMARY.md、机器记录和文件，并提供 ZIP 下载。
+关闭网页后从 **Saved sessions** 恢复。网页仅供当前电脑的一个可信使用者操作，
 不提供远程登录或多人权限；不要做公网转发。入口会传递仅在本机有效的访问钥匙，
 浏览器将其保存在当前页面会话中并从地址栏移除；重启服务后请从启动入口重新打开。
 同一现场根目录仅允许一项网页服务。请保留 runs/web-local/.browser-access.json 为本机私有文件。生成内容作为文本/安全排版显示，
@@ -69,6 +120,8 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 实际检查结果以 Roadmap/报告为准；界面可打开不等于题目答对。
 
 ## 准备和启动
+
+以下为可选的终端入口。使用网页无需操作终端菜单。
 
 1. 按 [README](../README.md#supported-environment-and-clean-setup) 克隆代码并建立
    Python 3.12+ 环境。Windows 使用 WSL 2；在项目目录激活环境后安装可选界面：
@@ -82,15 +135,15 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 2. 按 [sandbox.md](sandbox.md) 配好本机 Docker 和固定镜像。把上面本地配置中的
    `docker_host` 改成这台机器的实际 Unix socket；示例中的路径适用于常见 Linux
    配置，macOS/Colima 的路径不同。保留镜像 digest，不改成浮动 `latest`。
-   示例型号是 12 月 2 日课程服务实际公布并完成实测的 `e10`；已有现场应沿用原配置，
+   示例型号是最新公告指定的 `t2_hkgai-v3_fp8_1m_e7`。旧现场请单独保存，
    不要直接改其绑定的型号或角色。新的设置另开新现场。
 
 3. 在本机终端隐藏输入自己的课程密钥，再启动平台。输入不会显示在终端，也不需要
    把密钥放进项目文件或聊天。此方式优先读取环境变量，示例 `credential_file` 可以不存在。
 
    ```bash
-   read -s COURSE_HKGAI_API_KEY
-   export COURSE_HKGAI_API_KEY
+   read -s HKGAI_FINAL_API_KEY
+   export HKGAI_FINAL_API_KEY
    python scripts/classroom.py --session-root runs/local-platform --settings runs/local-platform/settings.json menu
    ```
 
@@ -128,6 +181,7 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 文件保留原名；不要把目录里每个文件都当成最终成果。
 
 `summary.json` 保存同一份机器可读统计；原始记录和 `files.json` 仍保留。
+[交付前核对结果 ZIP](verify-result-export.md)记录了如何检查清单、文件哈希和省略项。
 文件分为已复制、已有删除记录、因缺失/改动/读取失败而不可用。已完成的任务可能
 仍有无法复制的文件，两项事实会分别显示。模型用量区分已记录请求预留、已知上报
 token 与缺少用量的回合；它们不是账户余额或账单。这些比率是保存状态的描述，
@@ -199,8 +253,9 @@ HKGAI 认证失败期间，已有现场仍可查看、导出，离线工程检�
 
 源码归档排除本机运行数据、虚拟环境和凭证。原题包的 `source/` 与运行导出要一起
 保留在私有证据位置；对外分享前检查材料范围。最终贡献说明由各成员确认，
-四张历史截图不能替他们证明工时或承诺个人成绩。当前未确认截止时刻和最终上传入口，
-以老师后续材料为准；已确认的日期是 12 月 19 日。
+四张历史截图不能替他们证明工时或承诺个人成绩。[12 月 17 日通知](https://canvas.ust.hk/courses/73253/announcements/663768)将截止时间延至北京时间 2026 年 12 月 20 日 23:59。
+通过 Canvas 交 `GroupName-StudentName-StudentID-finalproj.zip`。超限时上传 OneDrive，
+为助教开放访问和下载权限，然后在 Canvas 提交含共享链接的文档。
 
 ## 第一次亲自试用
 
@@ -211,19 +266,16 @@ HKGAI 认证失败期间，已有现场仍可查看、导出，离线工程检�
 > 帮我写一份短的项目介绍。先问我给谁看、使用什么语言和希望多长，等我回答后再写。
 > 请团队分工起草和检查，最后给出 Markdown 文件。不要联系外部人员或执行外部操作。
 
-1. 打开“打开网页平台.command”，在浏览器点 **新建任务**，交入原题及支持的材料，
-   点 **保存任务，进入工作台**。此时页面显示“任务已保存，尚未开始”，不会调用模型。
-2. 点 **开始 / 继续运行**。团队推进到一个检查点后，按页面顶部的下一步提示操作。
-3. 看到 **需要你回答**，点 **回答这个问题**，用自己的话给出真实信息。保存回答后，
-   再点 **开始 / 继续运行**；普通聊天不替代这个待回答事项。
-4. 看到 **有提交待检查**，在任务树选中“待检查”的任务，打开文件再决定检查通过或
-   退回修改。系统可能先让你检查子任务，再由主任务继续整合。关键操作显示目标、
-   版本及全部参数；同意和释放仍是两步。自己作决定，不照抄预设“通过”理由。
-5. 显示 **主任务已完成** 后，仍要检查题目要求的文件；失败或未完成也可以保存结果。
-   点 **导出结果与过程**，查看结果总览并 **下载结果 ZIP**。不用手工抄日志或打开数据库。
-6. 刷新或重新进入网页，从左侧 **保存的现场** 恢复原任务。卡住时保留错误提示和导出，
-   不要盲目反复新建或重发。模型认证未恢复时，可以查看和导出旧现场，完整新题试用仍需
-   有效的课程模型服务。
+1. 双击 `打开网页平台.command`，选 **Custom task**，填入自己的题目，点 **Save task**。
+2. 点 **Start run**。任务树显示实际参与分工的角色、已完成数、耗时和请求次数。
+3. 看到 **Answer a question** 时，直接在操作区回答，点 **Send answer**。看到已记录后，
+   再点 **Continue run**。这时无需去对话页另外发消息。
+4. 看到 **Review a submission**，点 **Inspect submission**，展开文件名核对内容，
+   在同一操作区写下依据，选 **Accept** 或 **Return for revision**。关键操作先核对再
+   **Approve only**，另行确认后才可 **Release and execute**。
+5. **Work complete** 表示流程完成。用 **Export ZIP** 和 **Download ZIP** 保存结果，
+   检查文件内容、计数和未完成项。失败或中断也可导出，不要反复重发。
+6. 刷新保留当前现场。重新启动后可点 **Saved sessions** 回看。
 
 可以把试用与原课堂记录完全分开。下面命令使用独立设置和独立的“继续上次”记录：
 
@@ -232,7 +284,7 @@ python scripts/classroom.py --session-root runs/my-trial --settings runs/my-tria
 ```
 
 先按本页准备步骤为这个目录创建设置。省略 `--settings` 时，会读取这个试用目录中的
-`settings.json`；不加 `--session-root` 则保持原来的默认目录。
+`settings.json`；不加 `--session-root` 时默认使用 `runs/local-platform`，没有设置则读取网页配置。
 Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼容旧演示环境。
 它接受同样的设置/目录参数，不会自动安装依赖或替你开始任务。
 
@@ -246,12 +298,99 @@ Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼
 已经验收后，提醒主 agent 读取需要的精确交付版本、补完原题要求，并自行提出验收。
 它不会自动通过主任务、限制可用工具、增加调用额度或替真人回答和授权。
 旧配置缺省关闭；已有现场保留原绑定，改成新策略时应另建现场。
-普通实时 CLI 可明确加 `--delivery-guidance`。原六题专用入口
-（`agent_lab.evaluation.official_live`）现在也可以对**新建的根任务**明确加
-`--delivery-guidance`，每条命令都要一致地带上。它默认关闭，所以已有的六题现场和
-冻结的复刻设置保持原样；已绑定的根任务改变这项设置会被拒绝。加入原因：
-2026-12-11 的 relay8 复刻里，软件 Task 2 的三个子任务都已验收，主 agent 却继续做
-重复检查，在提出完成之前用完了 256 次共享额度。
+普通实时 CLI 可明确加 `--delivery-guidance`。
+
+**六题专用入口**（`agent_lab.evaluation.official_live`）从 2026-12-14 起，**新建的根任务默认开启**这项提示。
+已经绑定的根任务恢复运行时，沿用它创建时的设置，前提是服务地址、型号和其他绑定仍然匹配。要严格复刻旧设置时，从第一条命令开始就加
+`--no-delivery-guidance`。已绑定的根任务改变这项设置会被拒绝。
+
+加入原因有两次：
+- 2026-12-11 的 relay8 复刻里，软件 Task 2 的三个子任务都已验收，主 agent 却继续做重复检查，
+  在提出完成之前用完了 256 次共享额度；
+- 2026-12-13 的新闻试跑忘了打开这项提示，同样的问题又出现了。
+
+## 派任务时漏交了点名的文件
+
+**怎么启用：**
+
+- **六题专用入口 `official_live`：** 新建的根任务**默认开启**。已绑定的根任务沿用它创建时的设置。
+  要严格复刻旧设置时，从第一条命令开始就加 `--no-delegation-input-check`。
+- **本机设置 JSON：** 加 `"delegation_input_check": true`（示例设置里已经写好）。
+- **普通实时 CLI：** 加 `--delegation-input-check`。
+
+开启后，配置里会记录 `delegation_input_check: named-held-files-v1`。关闭时，现场的绑定和行为与改动前完全一样。
+已有现场改变这项设置会被拒绝，要改的话请另建现场。
+
+**检查什么：** agent 派子任务时，如果任务说明里点名了自己手里的文件（写完整路径，或写一个在它手里唯一的文件名），
+但这个文件既没有放进 `input_files`，也没有列进 `withheld_files`，这次委派会在**创建子任务之前**被拒绝：
+
+- 只有这一个调用失败，同一批里的其他操作照常执行。
+- 拒绝会作为这次工具调用的失败结果保存下来，包括缺少的文件列表 `named_files_not_in_inputs` 和它们当前的哈希值。在 TUI 的任务工具表、网页导出的过程记录里都能看到。
+- agent 可以补上这些文件后重发。如果是故意不给的（比如让子任务重新写一份），可以把文件列进 `withheld_files`。
+- 如果 agent 在**看到拒绝之后的下一轮**原样再发一次，而且点名的文件版本没变，委派会直接进行，结果里会注明 `proceeded_without_named_files`。以下两种情况都会重新提醒：同一批里重复发两次相同的委派；点名的文件已经被修改。所以每个委派最多多花一次请求，不会反复被拒绝。
+
+**子任务提交时：** 如果子任务的总结里点名了它手里的文件，但它**一个文件都还没交给上级**，这次提交会被拦下一次，
+提醒它先用 `offer_artifact` 把交付文件交给上级。任务一旦结束就不能再交文件了。
+同一批里先交文件再提交，或者看到提醒后原样再提交一次，都会直接通过。只交了一部分文件的不会被拦。
+
+**子任务发消息时：** 子任务在运行期间发消息，返回结果里会注明上级要等它结束后才会读到，
+提醒它在结束时写清楚还缺什么。
+
+**这项检查的边界：**
+
+- 只能拦住"点了名却没交"的情况。子任务需要、但任务说明里没写出来的文件，它查不出来。
+- 子任务仍然无法在运行中唤醒正在等待的上级。如果它反复查消息、得到相同结果，现有的"重复结果提醒和暂停"机制会叫停。
+- 真正的恢复要靠子任务结束时写清楚缺什么，再由上级重新委派或者带文件重试。
+- 真实运行记录（2026-12-13 至 12-15，官方 DeepSeek `deepseek-v4-pro`，本地测试分支）：这项检查拦截过 3 次，
+  每次上级都补交了文件后重发；子任务交接提醒触发过 2 次，之后都交了文件。这只是少量运行的观察，不能证明交接失败率下降。
+
+## 额度用完后，正式结束 Task 1
+
+质量模式下，额度用完时任务会**暂停**而不是结束，方便操作员检查后决定是追加还是停下。
+以前没有"停下"的命令：Task 1 一直不算结束，同一组的 Task 2 也就发布不了。
+
+现在如果决定不追加，可以对 **Task 1 的根任务** 执行：
+
+    official_live ... --sequence 1 reconcile --task <根任务ID> --action close-unfinished \
+        --reason "检查过保留的文件，不再追加额度" --confirm-stopped
+
+执行后会：
+
+- 把根任务记为失败（未完成），并保留它已有的文件；
+- 取消树里还没结束的子任务；
+- 不发出任何模型请求，并把这次操作记进审计日志。
+
+之后可以发布 Task 2。网页保留失败记录，不会自动转交失败根任务的文件。
+
+这个命令只对根任务有效，而且只有在树里确实有任务停在额度或进度暂停时才能用。它不会把任务记成成功，也不改变额度。
+
+## 反复新建测试脚本时的进度检查
+
+在质量模式下，系统检查最近 64 条消息。如果任务连续新建并执行 5 个不同的 Python 脚本，
+期间没有导出文件、修改已有文件或交接成果，系统会先提醒它复用已有测试。
+提醒后如果继续到 8 个，任务会暂停，等待 `progress_review`。
+独立测试也可能触发检查。请对照任务要求和已保存的结果判断是否继续，恢复方式见下节。
+这项检查只识别上述行为，不能判定成果正确与否。
+
+## 子任务占用大部分额度时如何处理
+
+质量模式下，如果整组的请求上限至少为 16 次，单个子任务用到整组请求额度或报告 Token 上限的 75%，
+且仍准备继续执行，系统会为这个子任务暂停一次，显示 `progress_review`。
+这次检查不会自动提交、增加额度或预留固定份额。其他任务也可能已经消耗了部分额度。
+
+先检查最近的工具结果、已写入文件和剩余额度。如果决定继续，确认原操作进程已停止，
+再用实际题号和**暂停的子任务 ID** 恢复。下例适用于第二题的文件写回冲突。
+
+    official_live ... --sequence 2 reconcile --task <子任务ID> --action resume-progress \
+        --reason "检查当前文件版本，确认写回后再运行现有测试并交接" --confirm-stopped
+
+恢复理由会传给模型。评测时请遵守当轮允许的人工协助范围，并记录操作。
+恢复本身不调用模型。若决定结束整组，使用根任务的 `close-unfinished` 操作（见上文“额度用完后，正式结束 Task 1”）。
+
+沙箱输出路径已存在时，先检查文件内容。有更新权限时可以用 `replace_outputs` 指定当前版本的 SHA-256，
+也可以改用新路径并同步调整脚本。导入失败时，检查已写入文件的回执，避免重复执行相同操作。
+质量模式会忽略失败运行中变化的运行编号和耗时，识别连续相同的失败。
+较早的大文件读取和长日志在发给模型时会缩短，最近 24 条消息、原始会话和沙箱记录保留。
 
 ## 对数字结果启用内部复核
 

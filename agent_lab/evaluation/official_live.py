@@ -187,7 +187,10 @@ def with_completion_tools(tools):
 
 
 def make_scheduler(session, root, files, live, services, *, show_execution_budget=False, finish_policy=None,
-                   parallel_model_calls=1, stable_prompt_prefix=False, delivery_guidance=False):
+                   parallel_model_calls=1, stable_prompt_prefix=False, delivery_guidance=False,
+                   delegation_input_check=False):
+    delivery_guidance = _safeguard(session.workflow, root, delivery_guidance, "delivery_guidance")
+    delegation_input_check = _safeguard(session.workflow, root, delegation_input_check, "delegation_input_check")
     policy = scenario_policy(session)
     second = session._root(2)
     allow_html = session.scenario["id"] == "securities-fund" and second is not None and second["root"] == root
@@ -218,7 +221,25 @@ def make_scheduler(session, root, files, live, services, *, show_execution_budge
         show_execution_budget=show_execution_budget, child_retries=getattr(live, 'child_retries', CHILD_REPLACEMENTS),
         pause_on_limits=getattr(live, 'pause_on_limits', False),
         finish_policy=finish_policy, parallel_model_calls=parallel_model_calls,
-        stable_prompt_prefix=stable_prompt_prefix, delivery_guidance=delivery_guidance)
+        stable_prompt_prefix=stable_prompt_prefix, delivery_guidance=delivery_guidance,
+        named_input_check=delegation_input_check)
+
+
+def _safeguard(workflow, root, explicit, key):
+    """Resolve an official coordination safeguard (proposed 2026-12-14).
+
+    Fresh roots get delivery guidance and the named-input check unless the operator passes --no-...: a 2026-12-13
+    trial forgot both opt-in flags and hit exactly the two failures they address. A root already bound keeps its
+    stored setting, so older runs and frozen replications resume unchanged; an explicit flag that contradicts a
+    stored binding is still refused by the scheduler.
+    """
+    if explicit is not None:
+        return explicit
+    if workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='scheduler_runs' AND type='table'").fetchone():
+        stored = workflow.db.execute("SELECT config FROM scheduler_runs WHERE root=?", (root,)).fetchone()
+        if stored is not None:
+            return key in json.loads(stored["config"])
+    return True
 
 
 def _review_boundaries(scheduler):
@@ -372,7 +393,31 @@ RECONCILE = {"release-claim": {"ready", "paused", "awaiting_verification", "budg
              # attempt. This command itself sends nothing; the next advance does.
              # 2026-11-29: also after the controlling process stopped while awaiting the provider
              # ('calling'; no tool of that reply was released). Requires --confirm-stopped.
-             "resend": {"provider_uncertain", "calling"}}
+             "resend": {"provider_uncertain", "calling"},
+             # Proposed 2026-12-13: end a root paused at a limit as unfinished, without new requests. Root only;
+             # see close_unfinished_boundary.
+             "close-unfinished": {"ready", "paused", "awaiting_verification", "budget_paused", "progress_paused"}}
+
+LIMIT_PAUSES = frozenset({"budget_paused", "progress_paused"})
+
+
+def close_unfinished_boundary(scheduler, task_id):
+    """Why `close-unfinished` may not end this root now, or None (proposed 2026-12-13).
+
+    Quality runs pause at an allowance or stagnation boundary so the operator can inspect and either extend or
+    stop. Stopping had no command: in a 2026-12-13 newsroom trial the Task 1 tree used all 256 shared requests,
+    one child paused, the root waited on it, and Task 2 could not be posted because Task 1 never became terminal.
+    """
+    if task_id != scheduler.root:
+        return "close-unfinished applies only to the root task of this tree"
+    workflow = scheduler.workflow
+    tree = [task["id"] for task in descendants(workflow, scheduler.root)]
+    paused = workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='runner_sessions'").fetchone() and workflow.db.execute(
+        f"SELECT 1 FROM runner_sessions WHERE status IN ('budget_paused','progress_paused') "
+        f"AND task IN ({','.join('?' * len(tree))}) LIMIT 1", tree).fetchone()
+    if not paused:
+        return "close-unfinished needs a task in this tree paused at a budget or progress boundary"
+    return None
 
 
 def reconcile(scheduler, task_id, action, reason, *, human):
@@ -390,6 +435,10 @@ def reconcile(scheduler, task_id, action, reason, *, human):
     workflow = scheduler.workflow
     if task_id not in {task["id"] for task in descendants(workflow, scheduler.root)}:
         raise WorkflowError("Select a task from this task tree")
+    if action == "close-unfinished":
+        refusal = close_unfinished_boundary(scheduler, task_id)
+        if refusal:
+            raise WorkflowError(refusal)
     has_sessions = workflow.db.execute("SELECT 1 FROM sqlite_master WHERE name='runner_sessions'").fetchone()
     session = has_sessions and workflow.db.execute(
         "SELECT status FROM runner_sessions WHERE task=?", (task_id,)).fetchone()
@@ -403,6 +452,9 @@ def reconcile(scheduler, task_id, action, reason, *, human):
         scheduler.recover_controller()
     if action == "abort":
         scheduler.runner(task_id).abort("Operator reconciliation without replay: " + reason)
+    elif action == "close-unfinished":
+        # Ends the root failed with its partial record and cancels its open descendants; no model request.
+        scheduler.runner(task_id).abort("Operator closed this task tree as unfinished at a limit boundary: " + reason)
     elif action == "recover-tools":
         scheduler.runner(task_id).recover_tools()
     elif action == "resend":
@@ -447,10 +499,14 @@ def main(argv=None):
         command.add_argument("--finish-protocol", action="store_true",
                              help="Completion protocol: hierarchical finish reserves, Finish Mode and report_blocker; "
                                   "requires --show-execution-budget")
-        command.add_argument("--delivery-guidance", action="store_true",
-                             help="Opt-in: once every delegated subtask is accepted, ask the parent to integrate and "
-                                  "propose completion instead of repeating optional checks; never accepts, adds "
-                                  "requests or skips review. Select consistently for every command of a fresh run")
+        command.add_argument("--delivery-guidance", action=argparse.BooleanOptionalAction, default=None,
+                             help="Once every delegated subtask is accepted, ask the parent to integrate and propose "
+                                  "completion instead of repeating optional checks; never accepts, adds requests or "
+                                  "skips review. Default: on for a fresh root, the stored setting for a bound root")
+        command.add_argument("--delegation-input-check", action=argparse.BooleanOptionalAction, default=None,
+                             help="Refuse a delegation whose assignment names held files it does not pass, before any "
+                                  "child exists (one notice per delegation). Default: on for a fresh root, the stored "
+                                  "setting for a bound root")
         command.add_argument("--finish-requests", type=int, default=FINISH_POLICY.finish_requests,
                              help="Last requests of every open task kept as its finish window (completion only)")
         command.add_argument("--min-child-requests", type=int, default=FINISH_POLICY.min_child,
@@ -528,7 +584,8 @@ def main(argv=None):
                                                finish_policy=finish_policy,
                                                parallel_model_calls=getattr(args, "parallel_model_calls", 1),
                                                stable_prompt_prefix=getattr(args, "stable_prompt_prefix", False),
-                                               delivery_guidance=args.delivery_guidance)
+                                               delivery_guidance=args.delivery_guidance,
+                                               delegation_input_check=args.delegation_input_check)
                     if args.command == "preflight":
                         from ..execution_control import configuration_sha256
                         policy = scenario_policy(session)
@@ -538,7 +595,8 @@ def main(argv=None):
                                                        "role_tools": {actor: list(role.tools) for actor, role in scheduler.roles.items()},
                                                        "show_execution_budget": args.show_execution_budget,
                                                        "finish_policy": asdict(finish_policy) if finish_policy else None,
-                                                       "delivery_guidance": args.delivery_guidance,
+                                                       "delivery_guidance": scheduler.delivery_guidance,
+                                                       "delegation_input_check": scheduler.named_input_check,
                                                        "execution_profile": live.execution_profile,
                                                        "pause_on_limits": live.pause_on_limits,
                                                        "configuration_sha256": configuration_sha256(workflow, root),

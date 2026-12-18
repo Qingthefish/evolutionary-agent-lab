@@ -62,7 +62,8 @@ class HKGAITests(unittest.TestCase):
         with patch('urllib.request.build_opener',return_value=opener):
             self.assertEqual(HKGAIHTTP('test-secret',allow_network=True,timeout=9)(b'{}'),b'{}')
         request=opener.open.call_args.args[0]
-        self.assertEqual(request.full_url,'https://api1.hkgai.net/v1/chat/completions')
+        self.assertEqual(request.full_url,'https://test-new-api.hkchat.app/v1/chat/completions')
+        self.assertEqual(request.get_header('User-agent'),HKGAIHTTP.user_agent)
         self.assertEqual(request.get_header('Authorization'),'Bearer test-secret')
         self.assertEqual(opener.open.call_args.kwargs['timeout'],9)
         response.read.assert_called_once_with(HKGAIHTTP.max_bytes+1)

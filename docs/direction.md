@@ -4,6 +4,12 @@ Status: implementation recommendation, not an instructor-issued rubric or an app
 
 ## Primary authority
 
+**December 18 operator workflow.** The owner requested an English web client
+with three input choices and one action panel. Keep the conversation, task tree,
+file previews and activity available for inspection while an answer or decision
+is pending. Critical actions retain separate permission and release steps.
+The language and layout are product choices. The final test format is unknown.
+
 **December 8 owner-requested browser integration:** provide a small loopback-only
 browser client over the existing control center, intake adapters and canonical
 scenario services. Keep the native interface available. Reuse the teammate
@@ -120,7 +126,7 @@ ARIN 5203 evidence-audit work and the ARIN 5305 AttnCompress reading may inform 
 ## Open administrative decisions
 
 - Repository: `Qingthefish/evolutionary-agent-lab`; public visibility was explicitly confirmed by the owner on 2026-10-15.
-- Final submission is December 19, 2026 under the replacement notice supplied November 23; cutoff time/timezone and the original conflicting test-release wording remain unresolved. Presentation is five minutes, with setup/run after receiving the task link three slots before our turn; see the current requirements rather than the superseded ten-minute live-start plan.
+- The [December 17 notice](https://canvas.ust.hk/courses/73253/announcements/663768) specifies Canvas by December 20, 2026 at 23:59 Beijing time. Use the corrected course host for new HKGAI runs and keep old sessions separate. See [course requirements](requirements.md).
 - Evaluation rules for human waiting, repeated runs, and memory persistence.
 - HKGAI address/model/key are issued and the small A01 tool cycle is verified. Quota, provider latency/limits, official intervention/reset rules and required sandbox interpretation still need confirmation. Two larger A03 requests failed at transport before a completion; they establish neither a cause nor autonomous-model performance.
 
