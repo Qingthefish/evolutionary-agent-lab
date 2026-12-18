@@ -85,6 +85,15 @@ class SourceCandidateTests(unittest.TestCase):
         self.assertNotIn(synthetic, str(caught.exception))
         self.assertFalse((self.base/'candidate').exists())
 
+    def test_provider_key_in_tracked_text_blocks_packaging_without_echo(self):
+        synthetic = 'sk-' + 'x'*48
+        (self.repo/'notes.txt').write_text('key=' + synthetic)
+        self.commit()
+        with self.assertRaisesRegex(ValueError, 'credential-shaped') as caught:
+            self.bundle()
+        self.assertNotIn(synthetic, str(caught.exception))
+        self.assertFalse((self.base/'candidate').exists())
+
     def test_tracked_symlink_and_candidate_file_link_are_refused(self):
         a = self.bundle()
         (a/'README-FIRST.txt').unlink()

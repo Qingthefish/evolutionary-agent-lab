@@ -1,0 +1,145 @@
+{
+ "root": "a7e7145125684be2bf927ab83d32ae2f",
+ "root_state": "succeeded",
+ "count": 17,
+ "mismatches": 0,
+ "workspace_files_without_receipt": [],
+ "files": [
+  {
+   "path": "CHANGES.md",
+   "receipt_sha256": "d43142c6a86786e238239d170afe1d87bff413e1e04c8ad7853595bbe6b18901",
+   "disk_sha256": "d43142c6a86786e238239d170afe1d87bff413e1e04c8ad7853595bbe6b18901",
+   "bytes": 10028,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "HANDOVER.md",
+   "receipt_sha256": "ca25c0d4420fceecc640336ec79e794ebb4da9220ba274b02de91711a1340719",
+   "disk_sha256": "ca25c0d4420fceecc640336ec79e794ebb4da9220ba274b02de91711a1340719",
+   "bytes": 7518,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "README.md",
+   "receipt_sha256": "17435764f7844e74e170363b1753b0d93d18af18b80fa9a8abadd50e3b771743",
+   "disk_sha256": "17435764f7844e74e170363b1753b0d93d18af18b80fa9a8abadd50e3b771743",
+   "bytes": 11418,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "booking.py",
+   "receipt_sha256": "89f671ceab6d19b134d2847b629cfddba8f325eab747d93f2733b8a5035a1107",
+   "disk_sha256": "89f671ceab6d19b134d2847b629cfddba8f325eab747d93f2733b8a5035a1107",
+   "bytes": 14754,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "booking_core.py",
+   "receipt_sha256": "3e4893b23ccfb1f7b60111f41105fa9fa167e20e6992b38d1cf6fc4090a3795c",
+   "disk_sha256": "3e4893b23ccfb1f7b60111f41105fa9fa167e20e6992b38d1cf6fc4090a3795c",
+   "bytes": 32572,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "debug_web.py",
+   "receipt_sha256": "102a617bc19370d33058c76a67553c8679091e3b216b81bc31e70129d963888e",
+   "disk_sha256": "102a617bc19370d33058c76a67553c8679091e3b216b81bc31e70129d963888e",
+   "bytes": 516,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "examples/legacy_bookings.csv",
+   "receipt_sha256": "21e70c71bf50303e3b8fb56a1272a3a6fddffd19026b9078e211199f33fa998c",
+   "disk_sha256": "21e70c71bf50303e3b8fb56a1272a3a6fddffd19026b9078e211199f33fa998c",
+   "bytes": 446,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "lead_debug_script_check.py",
+   "receipt_sha256": "c176c620decc3a81528394c45c63fd432f49da1c80ce693dd5ee6694bb53757a",
+   "disk_sha256": "c176c620decc3a81528394c45c63fd432f49da1c80ce693dd5ee6694bb53757a",
+   "bytes": 505,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "lead_docs_check.py",
+   "receipt_sha256": "75d4e951848d11a054567ade8c55293064bd1d542abf607fea29f2bb32c4c516",
+   "disk_sha256": "75d4e951848d11a054567ade8c55293064bd1d542abf607fea29f2bb32c4c516",
+   "bytes": 1896,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "lead_postfix_check.py",
+   "receipt_sha256": "a70ad444177acb94c47d61d96c014dabb3567a0c35e75a3a151e2041d506580a",
+   "disk_sha256": "a70ad444177acb94c47d61d96c014dabb3567a0c35e75a3a151e2041d506580a",
+   "bytes": 13854,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "lead_spotcheck.py",
+   "receipt_sha256": "c42ca12cd0532bf4970d28588adf7f95bc085691d67ea6216ec23999c7b6f8e1",
+   "disk_sha256": "c42ca12cd0532bf4970d28588adf7f95bc085691d67ea6216ec23999c7b6f8e1",
+   "bytes": 11027,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "lead_verify.py",
+   "receipt_sha256": "bb1884bd1dfae691bb8576878ae489cd0596d055a3c152e334e1542081800252",
+   "disk_sha256": "bb1884bd1dfae691bb8576878ae489cd0596d055a3c152e334e1542081800252",
+   "bytes": 1206,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "qa_report.md",
+   "receipt_sha256": "e08e3497fac29ccc807847af8cd94575980d816f6be67cb2bfe137124876705d",
+   "disk_sha256": "e08e3497fac29ccc807847af8cd94575980d816f6be67cb2bfe137124876705d",
+   "bytes": 34976,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "rooms.json",
+   "receipt_sha256": "85f3e1d7ca80bdac2c8e6073ffee025766d471780b474ec54747d61e0fee40b2",
+   "disk_sha256": "85f3e1d7ca80bdac2c8e6073ffee025766d471780b474ec54747d61e0fee40b2",
+   "bytes": 1158,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "smoke_e2e.py",
+   "receipt_sha256": "a59cd52dcc28e817ce2d024e59e7b382961763ce487a6d064f51b50a4fa31769",
+   "disk_sha256": "a59cd52dcc28e817ce2d024e59e7b382961763ce487a6d064f51b50a4fa31769",
+   "bytes": 6297,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "test_booking.py",
+   "receipt_sha256": "b1f26ee00cd2a4f1b31506c5b41a94887f912c6ab31e97e0b2ed9c289cbd7421",
+   "disk_sha256": "b1f26ee00cd2a4f1b31506c5b41a94887f912c6ab31e97e0b2ed9c289cbd7421",
+   "bytes": 25378,
+   "utf8": true,
+   "match": true
+  },
+  {
+   "path": "web.py",
+   "receipt_sha256": "39991f836545b28cb69a0a2a9dd73799a7ad14f4e26e5de28a26734d26e0f8f1",
+   "disk_sha256": "39991f836545b28cb69a0a2a9dd73799a7ad14f4e26e5de28a26734d26e0f8f1",
+   "bytes": 17191,
+   "utf8": true,
+   "match": true
+  }
+ ]
+}

@@ -94,23 +94,76 @@ class OfficialQualityControl(unittest.TestCase):
         with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
             return json.loads(workflow.db.execute('SELECT config FROM scheduler_runs WHERE root=?',(self.root,)).fetchone()['config'])
 
-    def test_delivery_guidance_is_opt_in_and_bound_to_the_fresh_root(self):
-        """Proposed 2026-12-11: relay8 software Task 2 accepted all three subtasks, then the lead spent its last
-        requests repeating checks and exhausted the shared allowance before proposing completion. The versioned
-        accepted-children cue already existed for ordinary tasks; the official entry could not select it."""
-        chosen=self.command('preflight','--delivery-guidance')
-        self.assertIs(chosen['delivery_guidance'],True)
-        self.assertEqual(self._bound_config()['delivery_guidance'],'accepted-children-delivery-v1')
+    def test_fresh_root_gets_both_safeguards_by_default(self):
+        """Proposed 2026-12-14: a 2026-12-13 trial forgot both opt-in flags and hit the two failures they address."""
+        fresh=self.command('preflight')
+        self.assertIs(fresh['delivery_guidance'],True)
+        self.assertIs(fresh['delegation_input_check'],True)
+        bound=self._bound_config()
+        self.assertEqual(bound['delivery_guidance'],'accepted-children-delivery-v1')
+        self.assertEqual(bound['delegation_input_check'],'named-held-files-v1')
+        self.assertEqual(self.command('preflight')['configuration_sha256'],fresh['configuration_sha256'])
+        self.assertIn('differ',self.command('preflight','--no-delivery-guidance',fails=True))
+        self.assertIn('differ',self.command('preflight','--no-delegation-input-check',fails=True))
         self.assertEqual(self.http.call_count,0)
-        # A root bound with the cue cannot silently resume without it, and vice versa.
-        self.assertIn('differ',self.command('preflight',fails=True))
-        self.assertEqual(self.command('preflight','--delivery-guidance')['configuration_sha256'],chosen['configuration_sha256'])
 
-    def test_default_official_binding_is_unchanged_without_the_cue(self):
-        default=self.command('preflight')
-        self.assertIs(default['delivery_guidance'],False)
-        self.assertNotIn('delivery_guidance',self._bound_config())
+    def test_explicit_opt_out_keeps_the_original_binding_and_resumes_without_flags(self):
+        old=self.command('preflight','--no-delivery-guidance','--no-delegation-input-check')
+        self.assertIs(old['delivery_guidance'],False)
+        self.assertIs(old['delegation_input_check'],False)
+        bound=self._bound_config()
+        self.assertNotIn('delivery_guidance',bound)
+        self.assertNotIn('delegation_input_check',bound)
+        # A root bound before the new default (or deliberately without it) resumes on its stored setting.
+        resumed=self.command('preflight')
+        self.assertEqual((resumed['delivery_guidance'],resumed['delegation_input_check']),(False,False))
+        self.assertEqual(resumed['configuration_sha256'],old['configuration_sha256'])
         self.assertIn('differ',self.command('preflight','--delivery-guidance',fails=True))
+        self.assertIn('differ',self.command('preflight','--delegation-input-check',fails=True))
+
+    def test_each_safeguard_can_be_selected_alone(self):
+        only=self.command('preflight','--delivery-guidance','--no-delegation-input-check')
+        self.assertEqual((only['delivery_guidance'],only['delegation_input_check']),(True,False))
+        bound=self._bound_config()
+        self.assertIn('delivery_guidance',bound)
+        self.assertNotIn('delegation_input_check',bound)
+
+    def test_operator_can_close_a_root_paused_at_its_limit_and_post_task_two(self):
+        """Proposed 2026-12-13: a tree paused at its allowance could be extended but never ended, so Task 2 of the
+        same group could not be posted. close-unfinished ends the root failed with no model request."""
+        self.command('preflight')
+        self.assertEqual(self.command('run','--allow-model-requests')['needs'][0]['kind'],'execution_budget')
+        calls=self.http.call_count
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            session=OfficialScenarioSession.open(workflow,OfficialMidTestPlan(self.old))
+            with self.assertRaisesRegex(Exception,'Task 1 must finish'):
+                session.post(2,'chief_editor')
+        reason='Operator inspected the retained partial files and will not extend the allowance'
+        closed=self.command('reconcile','--task',self.root,'--action','close-unfinished','--reason',reason,'--confirm-stopped')
+        self.assertEqual((closed['task_state'],closed['action'],self.http.call_count),('failed','close-unfinished',calls))
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            root=workflow.task(self.root,'requester')
+            self.assertEqual(root['state'],'failed')
+            self.assertIn('unfinished at a limit boundary',json.loads(root['evidence'])['error'])
+            recorded=workflow.db.execute("SELECT detail FROM events WHERE task=? AND kind='official_reconciliation_recorded'",
+                                         (self.root,)).fetchone()
+            self.assertEqual(json.loads(recorded['detail'])['action'],'close-unfinished')
+            session=OfficialScenarioSession.open(workflow,OfficialMidTestPlan(self.old))
+            self.assertEqual(session.post(2,'chief_editor')['sequence'],2)
+
+    def test_close_unfinished_needs_the_root_and_a_limit_boundary(self):
+        self.command('preflight')
+        error=self.command('reconcile','--task',self.root,'--action','close-unfinished','--reason','Not at a limit',
+                           '--confirm-stopped',fails=True)
+        self.assertIn('paused at a budget or progress boundary',error)
+        self.command('run','--allow-model-requests')
+        with closing(Workflow(self.state/'workflow.sqlite3')) as workflow:
+            chat=workflow.task(self.root,'requester')['chat']
+            child=workflow.create_task(chat,'chief_editor','reporter','Synthetic child',parent=self.root)
+        error=self.command('reconcile','--task',child,'--action','close-unfinished','--reason','Wrong target',
+                           '--confirm-stopped',fails=True)
+        self.assertIn('only to the root task',error)
+        self.assertEqual(self.http.call_count,2)
 
 
 if __name__=='__main__':unittest.main()

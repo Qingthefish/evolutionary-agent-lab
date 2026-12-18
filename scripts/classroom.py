@@ -32,7 +32,7 @@ from agent_lab.evaluation.official import OfficialMidTestPlan
 from agent_lab.evaluation.official_dataset import load_mid_test
 from agent_lab.role_package import load_role_package
 
-LOCAL = PROJECT / 'runs/presentation-local'
+LOCAL = PROJECT / 'runs/local-platform'
 TERMINAL = {'succeeded', 'failed', 'cancelled'}
 POLICIES = {'software-engineering':'software-files-coordination-python-v1',
             'newsroom':'newsroom-files-coordination-web-v1',
@@ -63,11 +63,15 @@ def settings(path):
     value=read(path)
     required={'model','key_env','credential_file','docker_host','python_image'}
     if (not isinstance(value,dict) or not required <= set(value)
-            or set(value)-required-{'enable_numerical_review','delivery_guidance'}
+            or set(value)-required-{'enable_numerical_review','delivery_guidance','delegation_input_check'}
             or not all(isinstance(value[k],str) and value[k] for k in required)
             or any(name in value and type(value[name]) is not bool
-                   for name in ('enable_numerical_review','delivery_guidance'))):
+                   for name in ('enable_numerical_review','delivery_guidance','delegation_input_check'))):
         raise ValueError('本机设置尚未准备好；不要在命令行或截图中粘贴密钥。')
+    # The old launcher could automatically inherit the October credential.
+    # Never send that local setting to the replacement course host.
+    if value['key_env']=='COURSE_HKGAI_API_KEY' or Path(value['credential_file']).name=='.env.hkgai':
+        raise ValueError('旧课程接口设置已停用。请使用新版示例和 12 月 16 日发放的密钥。')
     return value
 
 def credential(config, *, required=True):
@@ -95,6 +99,7 @@ def live(config):
         tool_calls=1000,child_retries=8,enable_collaboration=True,require_tool_actions=True,
         enable_numerical_review=config.get('enable_numerical_review',False),
         delivery_guidance=config.get('delivery_guidance',False),
+        delegation_input_check=config.get('delegation_input_check',False),
         docker_host=config['docker_host'],python_image=config['python_image'])
 
 def fresh(kind):
@@ -252,6 +257,8 @@ def official(config,directory):
     common=['--config',d/'plan.json','--state-dir',d/'state']
     backend=['--execution-profile','quality','--output-token-ceiling',8192,'--socket-timeout',180,'--show-execution-budget',
              '--stream-responses']
+    for flag in ('delivery_guidance','delegation_input_check'):
+        if flag in config:backend.append(('--' if config[flag] else '--no-')+flag.replace('_','-'))
     if case!='newsroom':backend+=['--docker-host',config['docker_host'],'--image',config['python_image']]
     with (d/'operator.lock').open('a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -352,7 +359,9 @@ def official_decision(config,d,sequence,root,request,action):
             environ={config['key_env']:'offline-human-decision'},output_token_ceiling=8192,
             execution_profile='quality',socket_timeout=180,stream_responses=True)
         services=runtime_services(w,files,live_settings)
-        scheduler=make_scheduler(session,root,files,live_settings,services,show_execution_budget=True)
+        scheduler=make_scheduler(session,root,files,live_settings,services,show_execution_budget=True,
+            delivery_guidance=config.get('delivery_guidance',False),
+            delegation_input_check=config.get('delegation_input_check',False))
         req=w.request(request,session.human)
         runner=scheduler.runner(req['task'])  # Also verifies membership in this goal.
         if action=='release':result=runner.gateway.release_approved(request)
@@ -363,9 +372,10 @@ def official_decision(config,d,sequence,root,request,action):
         if services:services.close()
         files.close();w.close()
 
-def export_text(config,directory):
+def export_text(config,directory,*,output=None):
     from agent_lab.tui.export import export_session
-    return export_session(directory/'state',directory/('export-'+stamp()),human='operator')
+    destination=output if output is not None else directory/('export-'+stamp())
+    return export_session(directory/'state',destination,human='operator')
 
 def api_reachable(config,*,timeout=10):
     """Reach the course HKGAI service without a model request (proposed 2026-11-29).
@@ -385,7 +395,8 @@ def api_reachable(config,*,timeout=10):
     client=urllib.request.build_opener(NoRedirect(),
         urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     try:
-        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key}),
+        with client.open(urllib.request.Request(url,headers={'Authorization':'Bearer '+key,
+                'User-Agent':HKGAIHTTP.user_agent,'Accept':'application/json'}),
                          timeout=timeout) as response:
             status=response.status
     except urllib.error.HTTPError as error:status=error.code
@@ -477,7 +488,9 @@ def main(argv=None):
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
     p.add_argument('--archive',type=Path);p.add_argument('--directory',type=Path)
     p.add_argument('--package',type=Path)
+    p.add_argument('--output',type=Path,help='New result directory for an ordinary or classroom role-file export')
     a=p.parse_args(argv)
+    if a.output is not None and a.action!='export':p.error('--output 仅用于 export')
     previous_local=LOCAL
     if a.session_root:LOCAL=a.session_root.expanduser().resolve()
     try:return dispatch(a,p)
@@ -487,8 +500,12 @@ def dispatch(a,p):
     if a.action=='export':
         if not a.directory:p.error('需要 --directory，避免打开错误现场')
         if read(a.directory/'session.json')['kind']!='roles':
-            print(export_text(None,a.directory));return
-    config=settings(a.settings or LOCAL/'settings.json')
+            print(export_text(None,a.directory,output=a.output));return
+        if a.output is not None:p.error('原六题现场请用专用 official_export 命令指定 --output')
+    default_path=LOCAL/'settings.json'
+    if not a.session_root and not default_path.exists():
+        default_path=PROJECT/'runs/web-local/settings.json'
+    config=settings(a.settings or default_path)
     if a.action=='menu':menu(config)
     elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
     elif a.action=='text':

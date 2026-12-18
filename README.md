@@ -11,7 +11,38 @@ execution limits, human decisions and task state.
 for task import, review and export; [report overview](docs/final-report.md#current-report-overview)
 for current results and limits; [architecture](docs/architecture.md#current-system-at-a-glance)
 for system boundaries. The dated status records below preserve earlier outcomes.
+For an independent check of a handoff package, see the
+[source candidate review guide](docs/source-candidate-review.md).
 Final instructor testing and submission remain open.
+
+## Open the local app
+
+On the configured Mac, open [打开网页平台.command](打开网页平台.command).
+On a clean computer, start with the [browser setup](docs/platform-operation.md#本地网页入口).
+Choose **Mid-test** for the original six-task ZIP, **Classroom task** for
+the three role and task files or their ZIP, or **Custom task** for a goal
+and optional Markdown or plain text. **Save task** imports without making a
+model request. Choose a scenario if needed and select **Start run**.
+
+Use the same **Next step** panel throughout the run. It changes to **Your turn**
+when a question or decision arrives. Read files in **Team & files** and reply
+in the panel. Select **Continue run** when ready. **Export ZIP** saves the
+results and records. Check `SUMMARY.md` and the actual files before relying on
+the result. **Saved sessions** reopens earlier work.
+
+If repeated checks stall a mid-test task, **Review progress** lets you inspect
+the files and save guidance. **Continue run** resumes work under the same limits.
+The [December 18 checks](docs/final-report.md#38-safari-and-booking-checks-18-december)
+cover a live Safari trial and findings from the booking exercise.
+
+The [course endpoint update](https://canvas.ust.hk/courses/73253/announcements/663770) uses HKGAI
+`t2_hkgai-v3_fp8_1m_e7` with a new credential. The integrated build completed
+a nine-request live handoff after an earlier incomplete trial. See the
+[scope and evidence](docs/final-report.md#36-course-service-and-handoff-check-17-december).
+The [submission notice](https://canvas.ust.hk/courses/73253/announcements/663768) sets **December 20, 2026,
+23:59 Beijing time** on Canvas. The earlier December 19 date is superseded.
+
+## Dated development records
 
 **December 12 product and delivery review.** Import and export were checked with
 the original classroom files and the unchanged six-task mid-test ZIP. All 1081 configured tests passed,
@@ -22,7 +53,7 @@ passed 16 setup commands and 1038 core tests, with 43 optional tests skipped.
 The [closeout record](docs/final-report.md#35-product-and-delivery-review-12-december)
 distinguishes these zero-model engineering checks from live development results.
 [PR #121](https://github.com/Qingthefish/evolutionary-agent-lab/pull/121) adds an
-opt-in completion prompt to the six-task CLI; it is off by default.
+opt-in completion prompt to the six-task CLI; the December 14 update enables it for fresh official CLI roots.
 
 **December 10 startup/recovery follow-up.** Missing or unreadable model settings
 now open a clearly marked inspection/export-only browser. The backend refuses
@@ -35,7 +66,7 @@ Mac users can double-click [查看已保存结果.command](查看已保存结果
 The owner's later TA-permission source allows temporary alternative-service
 development. Separate probes recorded one campus-relay timeout and two HTTP400
 generation attempts at the supplied HTTPS relay, with unknown usage and no
-accepted platform task. Further live probes are paused at the owner's request.
+accepted platform task. The owner paused relay probes at that point.
 [Separate service observations](evaluation/evidence/temporary-api-permission-20261210.json)
 
 **December 10 human-operated browser follow-up.** The page now explains the
@@ -110,7 +141,7 @@ skipped. It did not inherit a parent repository's identity.
 
 ## Supported environment and clean setup
 
-Use **Python 3.12 or newer and Git on Linux or macOS**. The controlled file broker requires POSIX directory descriptors, no-follow opens and private file permissions. Native Windows Python cannot enforce this boundary and is not supported. The core commands and tests use only the Python standard library; Textual is optional and Docker is needed only for actual isolated code execution.
+Use **Python 3.12 or newer and Git on Linux or macOS**. The controlled file broker requires POSIX directory descriptors, no-follow opens and private file permissions. Native Windows Python cannot enforce this boundary and is not supported. The core commands use the Python standard library. Textual is optional. Some offline integration tests require the Docker CLI on `PATH` and use a temporary fixture socket. Actual isolated code execution requires a configured Docker engine.
 
 On Windows, use a normal Linux distribution in WSL 2. For example, follow Microsoft's [WSL installation guide](https://learn.microsoft.com/en-us/windows/wsl/install) and run this from PowerShell, completing any requested restart and Linux user setup:
 
@@ -192,6 +223,16 @@ explicitly enable version-bound accepted-child delivery guidance. It prompts a
 completion decision without forced tool restrictions, automatic acceptance or
 new permissions. Old scenes retain their original binding. Saved intake metadata
 now reports the actual configured request allowance.
+
+**December 13–15 coordination safeguards.** A delegation whose assignment names files
+the parent holds but does not pass is refused before any child exists, once per
+delegation; a child that submits without offering its parent anything gets one
+reminder. Fresh official roots (`official_live`) now bind this check and delivery
+guidance by default; old scenes keep their original binding, and `--no-...` flags
+reproduce the old settings. `close-unfinished` ends a paused Task 1 as failed so Task 2
+can still be posted. In a few live official-DeepSeek runs the check fired three times,
+each followed by a corrected resend; this is an observation, not a measured reduction
+in handoff failures. [Design and limits](docs/architecture.md)
 
 One new fictional energy-review task reached independent technical acceptance
 in **40 HKGAI requests / 537,692 reported tokens**. The numerical reviewer retained
@@ -480,8 +521,7 @@ presentation slots before our turn**, set up and run then, and show the results
 during the talk. Use the same Zoom meeting and screen-share from our own
 computer. Skip background introductions: Method 2 minutes, Mid-test results
 1 minute, In-class test results 1 minute, Reflection 1 minute. Tasks will not
-require web search; DeepSeek or HKGAI is permitted. **Final submission is
-December 19, 2026**; the cutoff time is not stated. This replaces the previous
+require web search; DeepSeek or HKGAI is permitted. The original December 19 deadline was extended on December 17. This replaces the previous
 ten-minute/live-start arrangement. November 25 remains the week-13 planning
 target; the exact group slot is unconfirmed. A separate five-slide presentation
 draft and [speaking notes](docs/presentation-speaking-notes.txt) are prepared;
@@ -700,7 +740,7 @@ Optional live capabilities share the console, TUI and evaluator configuration:
 - `--enable-collaboration`: allow present specialists to delegate to eligible peers and read scoped coordination messages without enabling web, memory, Docker or Git. Task ownership, file handoff, human review and shared limits remain in force. The default retains existing roles; changing this option cannot reinterpret an existing task.
 - `--enable-delete`: allow an agent to request deletion of its own task-local text by exact SHA-256. The request pauses before deletion. Use the existing human `decide REQUEST_ID approve` and separate `release REQUEST_ID` controls, then advance the task; approving alone changes no file. Keep the same flag when reopening that task. Default is disabled, and changing the flag cannot reinterpret an existing run. This shared option works in the console, TUI and evaluation `run`; version-1 development/experience plan JSON keeps deletion disabled and rejects an added `delete` field.
 - `--docker-host unix:///EXPLICIT_SOCKET --python-image python@sha256:PINNED_DIGEST`: use the existing Docker backend. No VM startup, image pull or host execution fallback occurs in the application.
-- `--git-config repos.json`: explicitly allowlisted repositories/branches/paths. An optional `credential_env` names a separately provisioned, repository-scoped GitHub credential. Credentials are never discovered from the developer's Git setup; the project has not performed an actual GitHub runtime push.
+- `--git-config repos.json` selects explicitly allowlisted repositories, branches and paths. An optional `credential_env` names a separately provisioned, repository-scoped GitHub credential. The runtime uses that configured source. The December 4 check verified one approved push to a designated branch and independently matched the remote SHA. See the [bounded runtime proof](evaluation/evidence/runtime-github-proof-20261204.json).
 
 A trusted repository configuration contains references and permissions, never the token value:
 

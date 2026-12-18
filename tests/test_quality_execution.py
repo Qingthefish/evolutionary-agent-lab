@@ -170,6 +170,52 @@ class QualityExecution(unittest.TestCase):
         with self.assertRaisesRegex(WorkflowError, 'uncertain effects'):
             self.extend()
 
+    def test_dominant_child_pauses_once_and_preserves_parent_allowance(self):
+        self.check_child_review(16, 128000)
+
+    def test_child_token_share_can_trigger_before_request_share(self):
+        self.check_child_review(32, 80)
+
+    def check_child_review(self, attempts, tokens):
+        self.replies = [reply('delegate_task', {'assignee': 'other', 'title': 'Write report'})]
+        self.replies += [reply('create_text', {'path': f'part-{n}.md', 'content': 'x'}, identifier=f'c{n}')
+                         for n in range(13)] + [reply()]
+        roles = {'writer': Role('Lead', ('delegate_task',), delegates=('other',), limits=Limits(model_attempts=16)),
+                 'other': Role('Write', ('create_text',), limits=Limits(model_attempts=16))}
+        scheduler = MultiAgentScheduler(self.w, self.files, self.root, human='user', roles=roles,
+            clients={actor:self.client for actor in roles}, mode='offline_fixture', constraints=[],
+            verifier_factory=lambda task: None, acceptance_id='fixture-review',
+            limits=budget.TreeLimits(model_attempts=attempts, reported_tokens=tokens), pause_on_limits=True)
+        state = scheduler.run()
+        self.assertEqual(state['needs'][0]['kind'], 'progress_review')
+        self.assertEqual(len(self.requests), 13)
+        child = self.w.db.execute('SELECT id FROM tasks WHERE parent=?', (self.root,)).fetchone()[0]
+        runner = scheduler.runner(child)
+        self.assertIn('75%', runner.status()['stop_reason'])
+        scheduler.run()
+        self.assertEqual(len(self.requests), 13)
+        runner.resume_progress('Finish the remaining section and submit')
+        self.assertEqual(scheduler.run()['needs'][0]['kind'], 'independent_verification')
+        self.assertEqual(len(self.requests), 15)
+
+    def test_old_reads_projected_without_mutating_history_or_recent_results(self):
+        from agent_lab.runner import _quality_history
+        message = {'role':'tool', 'content':json.dumps({'ok':True, 'result':{
+            'path':'test.py', 'sha256':'a'*64, 'content':'x'*10000}})}
+        original = [message] * 40
+        view = _quality_history(original)
+        self.assertIn('read_text', view[0]['content'])
+        self.assertEqual(view[-24:], original[-24:])
+        self.assertGreater(len(original[0]['content']), 10000)
+
+    def test_failed_sandbox_signatures_ignore_run_metadata_but_keep_diagnostics(self):
+        from agent_lab.runner import _progress_signature
+        def failed(run, error):
+            return _progress_signature([{'name':'run_python','arguments':'{}','result':{'result':{
+                'run_id':run, 'execution':{'exit_code':1,'stderr':error}}}}])
+        self.assertEqual(failed('a','bad'), failed('b','bad'))
+        self.assertNotEqual(failed('a','bad'), failed('b','other'))
+
     def test_stagnation_pauses_without_failure_and_needs_a_new_approach(self):
         self.replies = [reply('read_text', {'path':'missing.md'}, identifier=f'read-{n}') for n in range(5)]
         s = self.build(10)

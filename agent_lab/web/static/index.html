@@ -1,36 +1,127 @@
 <!doctype html>
-<html lang="zh-Hans"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="agent-lab-token" content="__CSRF__"><title>Agent Lab · 本地协作平台</title>
-<link rel="stylesheet" href="/style.css"><script src="/app.js" defer></script></head>
-<body><header><div class="brand"><img src="/icons/agent.svg" alt="">Agent Lab <span>本地协作平台</span></div><span class="local">仅限本机 · HKGAI / DeepSeek</span></header>
-<div id="notice" role="status" aria-live="polite"></div>
-<div id="inspection-note" class="mode-note" role="status" hidden>当前仅查看与导出：不会调用模型，也不能新建、运行、回答或授权。保存的任务和文件仍可检查、导出。需要处理新题时，请从配置好的运行入口重新打开。</div>
-<main><aside><button id="new-session" class="primary">＋ 新建任务</button><h3>保存的现场</h3><div id="sessions"></div>
-<p class="muted">关闭网页后记录保留。未完成任务会如实保存，不会自动通过或重发。</p></aside>
-<article>
-<section id="inspection-empty" hidden><h1>查看保存的任务</h1><p>从左侧选择一个现场，查看文件和过程，再导出结果。</p><p class="muted">如果还没有保存的现场，请先按项目 README 配好本机课程模型，再重新打开运行入口。</p></section>
-<section id="intake"><p class="eyebrow">从一个任务开始</p><h1>把任务交给团队</h1><p>团队会分工处理；需要信息或授权时停下来等你。先保存题目，再由你开始运行。</p>
-<form id="intake-form"><label>题目形式<select id="mode"><option value="text">普通任务 · 自己描述或附加 MD / TXT</option><option value="role_files">老师指定角色 · 三份原始文件或其 ZIP</option><option value="mid_test">原中期题包 · 三个场景、同组连续两题</option></select></label>
-<label id="goal-label">原始任务<textarea id="goal" rows="7" placeholder="说明目标、交付文件和限制；保留原题内容"></textarea></label>
-<label>题目文件 / 文本附件<input id="uploads" type="file" multiple accept=".md,.txt,.zip"></label>
-<p id="upload-help" class="muted">普通附件限 UTF-8 MD/TXT，每份不超过 1 MiB。创建时不会调用模型。</p>
-<button class="primary" type="submit">保存任务，进入工作台</button></form></section>
-<section id="workspace" hidden><div class="heading"><div><p class="eyebrow">当前现场</p><h1 id="scene-title"></h1></div><button id="refresh">刷新</button></div>
-<p id="operator-note" class="muted"></p><div id="cases"></div><div id="job" role="status" aria-live="polite"></div><div id="attention" role="status" aria-live="polite"></div>
-<div id="guidance" class="card guidance" role="status" aria-live="polite" hidden><strong id="guidance-title"></strong><p id="guidance-text"></p></div>
-<nav id="tabs"><button data-tab="work" class="active">任务与结果</button><button data-tab="chat">对话</button><button data-tab="records">过程记录</button></nav>
-<div id="work"><div class="toolbar"><button id="advance" class="primary">开始 / 继续运行</button><button id="export">导出结果与过程</button><button id="next" hidden>发布同组第二题</button></div>
-<div id="requests"></div><div class="split"><div><h2>任务树</h2><div id="tasks"></div></div><div><h2>提交与文件</h2><div id="detail"></div></div></div></div>
-<div id="chat" hidden><label>对话<select id="chat-select"></select></label><div id="feed"></div><form id="message-form"><label>给当前对话发送消息<textarea id="message" rows="3" maxlength="4096"></textarea></label><button type="submit">发送消息</button><span class="muted">发消息不会新建或启动任务。</span></form>
-<details><summary>新建私聊 / 群聊</summary><form id="chat-form"><label>类型<select id="chat-kind"><option value="private">私聊 · 你与一位 agent</option><option value="group">群聊 · 你与多位 agent</option></select></label><div id="people"></div><button type="submit">建立对话</button></form></details>
-<details><summary>在当前对话提交新任务</summary><form id="task-form"><label>负责人<select id="assignee"></select></label><label>完整任务<textarea id="new-goal" rows="4"></textarea></label><button type="submit">保存新任务</button></form></details></div>
-<div id="records" hidden><h2>状态、用量和事件</h2><pre id="record-json"></pre></div>
-<section id="export-result" hidden><h2>本次导出</h2><button id="download">下载结果 ZIP</button><div id="summary" class="result-overview"></div></section></section>
-</article></main>
-<dialog id="decision"><form id="decision-form"><h2 id="decision-title"></h2><div id="decision-context"></div>
-<details id="decision-record"><summary>查看完整精确记录</summary><pre id="decision-body"></pre></details>
-<label id="decision-label">回答或检查依据<textarea id="decision-text" rows="5" maxlength="4096"></textarea></label>
-<p class="muted">只对本次显示的提交或精确操作作决定。批准不会自动执行；关键操作仍需单独释放。</p>
-<div class="toolbar"><button id="decision-submit" class="primary" type="submit">确认</button><button id="decision-cancel" type="button">取消</button></div></form></dialog>
-<footer>文件内容与模型回复是待检查的材料。任务完成、内容正确和官方评分是不同的判断。</footer>
-</body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="agent-lab-token" content="__CSRF__">
+  <title>Agent Lab</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/icons/agent.svg" alt="" width="34" height="34">Agent Lab</div>
+  <nav aria-label="Sessions">
+    <button id="home" hidden>New task</button>
+    <button id="history" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>
+      Saved sessions
+    </button>
+  </nav>
+</header>
+<main>
+  <div id="notice" role="alert"></div>
+  <div id="inspection" class="note" hidden>Read-only mode. You can inspect and export saved work. To run tasks, reopen the launcher with the course model configured.</div>
+  <section id="start" class="center" hidden>
+    <h1>How would you like to start?</h1>
+    <div class="choices">
+      <button data-mode="mid_test">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path class="paper" d="M8 17q0-4 4-4h14l6 6h20q4 0 4 4v25q0 4-4 4H12q-4 0-4-4z"/>
+          <path d="M8 26h48M29 26v5h5v5h-5v5h5m-5 0h6v5h-6z"/>
+        </svg>
+        <span>Mid-test</span><small>Original ZIP · 3 scenarios, 6 tasks</small>
+      </button>
+      <button data-mode="role_files">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path d="M11 42V12h30M17 48V18h30"/><path class="paper" d="M23 24h22l9 9v22H23z"/>
+          <path d="M45 24v9h9M30 37h9m-9 6h17m-17 6h12"/>
+        </svg>
+        <span>Classroom task</span><small>Three Markdown files or their ZIP</small>
+      </button>
+      <button data-mode="text">
+        <svg viewBox="0 0 64 64" aria-hidden="true">
+          <path class="paper" d="M12 49l4-13 28-28q2-2 4 0l6 6q2 2 0 4L26 46z"/>
+          <path d="M16 36l10 10m12-32 10 10M32 52h22"/>
+        </svg>
+        <span>Custom task</span><small>Write a goal or add MD / TXT files</small>
+      </button>
+    </div>
+  </section>
+
+  <section id="intake" class="center narrow" hidden>
+    <button id="back" class="plain">← Change format</button>
+    <h1 id="format"></h1>
+    <form id="intake-form" class="panel">
+      <label id="goal-label">What should the team deliver?
+        <textarea id="goal" rows="6" placeholder="Describe the goal, deliverables and constraints."></textarea>
+      </label>
+      <label><span id="files-label"></span><input id="uploads" type="file" aria-describedby="upload-help"></label>
+      <p id="upload-help" class="muted"></p>
+      <div class="row"><button type="submit" class="primary">Save task</button><small>You'll start the run in the next step.</small></div>
+    </form>
+  </section>
+
+  <section id="saved" class="center narrow" hidden>
+    <h1>Saved sessions</h1>
+    <label>Filter by title <input id="scene-filter" type="search" placeholder="Search saved sessions"></label>
+    <div id="sessions"></div>
+  </section>
+
+  <section id="workspace" hidden>
+    <div class="row between">
+      <div class="eyebrow" id="context"></div>
+      <div class="row"><button id="refresh" class="plain">Refresh</button><button id="export">Export ZIP</button></div>
+    </div>
+    <h1 id="scene-title"></h1>
+    <p class="muted" id="operator-note"></p>
+    <div id="cases"></div>
+    <div id="download-area" class="note" hidden>
+      <a id="download">Download ZIP</a>
+      <details><summary>Export summary</summary><div id="summary"></div></details>
+    </div>
+    <div id="metrics" class="row"></div>
+    <div id="board">
+      <aside class="panel" aria-labelledby="step">
+        <div class="eyebrow" id="step-label">Next step</div>
+        <h2 id="step" role="status"></h2>
+        <div id="attention"></div>
+        <form id="action-form">
+          <label id="action-label">Action<select id="action"></select></label>
+          <div id="description"></div>
+          <div id="fields"></div>
+          <label id="response-label"><span id="prompt"></span><textarea id="response" maxlength="4096" rows="4" required></textarea></label>
+          <div class="row" id="buttons"></div>
+        </form>
+        <p id="outcome" role="status"></p>
+      </aside>
+      <article>
+        <nav id="tabs" aria-label="Inspect work">
+          <button type="button" data-tab="work" aria-controls="work" aria-pressed="true">Team &amp; files</button>
+          <button type="button" data-tab="chat" aria-controls="chat" aria-pressed="false">Conversation</button>
+          <button type="button" data-tab="records" aria-controls="records" aria-pressed="false">Activity</button>
+        </nav>
+        <section id="work">
+          <div id="tasks" aria-label="Task tree"></div>
+          <div id="detail" class="panel"></div>
+        </section>
+        <section id="chat" class="panel" hidden>
+          <label>Conversation<select id="chat-select"></select></label>
+          <div id="feed"></div>
+        </section>
+        <section id="records" class="panel" hidden>
+          <h2>Latest events</h2><div id="events"></div>
+          <details id="raw">
+            <summary>Full activity record</summary>
+            <button type="button" id="copy-record">Copy activity record</button>
+            <p id="copy-record-status" role="status"></p>
+            <pre id="record-json"></pre>
+          </details>
+        </section>
+      </article>
+    </div>
+  </section>
+  <noscript>Enable JavaScript to use Agent Lab.</noscript>
+</main>
+</body>
+</html>

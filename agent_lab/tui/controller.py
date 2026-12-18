@@ -419,6 +419,12 @@ class ControlCenter:
             scheduler = b.scheduler(root)
             if scheduler is None:
                 raise ControllerError("This task has no scheduler; offline mode cannot execute arbitrary tasks")
+            if self.live and self.live.pause_on_limits and b.workflow.task(root,b.human)["state"] == "pending":
+                # Saving a prompt can precede the first Start by a day. Use the
+                # same idle record as the original scenario entry. Keep elapsed
+                # wall time, human review waits and every counter intact.
+                from ..evaluation.official_live import record_controller_idle
+                record_controller_idle(scheduler)
             return scheduler.run()
         return self._action(f"Advanced scheduler for {task[:8]}", run)
 
