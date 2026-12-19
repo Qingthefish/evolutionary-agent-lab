@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'sha256-%%HASH%%'; base-uri 'none'; form-action 'none'">
+<title>Agent Lab · 运行时间线</title>
+<style>%%STYLE%%</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到运行时间线</a>
+<header><div class="shell intro">
+  <p class="brand">Agent Lab</p>
+  <h1>运行时间线</h1>
+  <p id="source"></p>
+</div></header>
+<main class="shell" id="main">
+  <section aria-label="记录概览" id="metrics" class="metrics"></section>
+  <section aria-labelledby="coverage-title" class="coverage">
+    <h2 id="coverage-title">记录覆盖</h2>
+    <p id="coverage"></p>
+    <details><summary>输入文件哈希</summary><dl id="fingerprints"></dl></details>
+  </section>
+  <div class="workspace">
+    <section aria-labelledby="timeline-title">
+      <h2 id="timeline-title">事件</h2>
+      <div class="filters">
+        <label>搜索文字<input id="search" type="search" placeholder="事件、操作者、任务或文件"></label>
+        <label>类型<select id="category"></select></label>
+        <label>任务<select id="task"></select></label>
+        <label class="check"><input id="descendants" type="checkbox" checked>包括子任务</label>
+      </div>
+      <form class="event-jump" id="event-jump">
+        <label for="event-number">事件原始序号</label>
+        <div>
+          <input id="event-number" type="text" inputmode="numeric" maxlength="16" required>
+          <button type="submit">跳到事件</button>
+        </div>
+        <p id="event-jump-status" class="muted" role="status"></p>
+      </form>
+      <p id="count" class="muted" role="status"></p>
+      <ol id="events" class="events"></ol>
+      <nav class="pager" aria-label="事件分页">
+        <button id="previous" type="button">上一页</button>
+        <span id="page" class="muted"></span>
+        <button id="next" type="button">下一页</button>
+      </nav>
+    </section>
+    <aside aria-labelledby="detail-title">
+      <div class="detail" id="detail"><h2 id="detail-title">事件详情</h2><p>选中一个事件，查看原始序号和任务记录。</p></div>
+    </aside>
+  </div>
+</main>
+<script type="application/json" id="timeline-data">%%DATA%%</script>
+<script>%%SCRIPT%%</script>
+</body>
+</html>
