@@ -1071,6 +1071,12 @@ class TaskRunner:
                 if self.pause_on_limits:
                     messages = _quality_history(messages)
                 tools = self.gateway.tools()
+                if self.gateway.recovery_boundary():
+                    tools = [t for t in tools if t['function']['name'] in self.gateway.recovery_tools]
+                    messages = [*messages, {'role':'user','content':_json({
+                        'kind':'delivery_recovery','instruction':'Use existing evidence only. Accept relevant offers, '
+                        'check the exact reviewed versions, assemble with existing scripts, disclose gaps and submit. '
+                        'No new research, delegation or code. The recovery allowance cannot be renewed.'})}]
                 if final_until is not None:
                     tools = [t for t in tools if t['function']['name'] in self.gateway.finalize_tools]
                     messages = [*messages, {'role':'user','content':_json({

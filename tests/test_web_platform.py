@@ -414,6 +414,13 @@ class WebPlatformTests(unittest.TestCase):
         with patch('scripts.classroom.call',side_effect=local_session):
             return self.create(mode='mid_test',files=[archive])
 
+    def test_mid_stage_budget_512(self):
+        self.service.attempts=512
+        directory,meta,_=self.service.location(self.mid_test_archive(),'newsroom')
+        self.assertEqual(meta['attempts'],512)
+        plan=json.loads((directory/'plan.json').read_text())
+        self.assertEqual(plan['runtime']['per_scenario_model_attempts'],1024)
+
     def test_mid_test_zip_keeps_original_order_and_exports_unposted_second_task(self):
         id=self.mid_test_archive()
         v=self.service.view(id,'newsroom')

@@ -284,6 +284,18 @@ class ToolGateway:
     finalize_tools = frozenset({'read_text','list_files','list_tasks','read_messages','create_text',
         'append_text','update_text','replace_text','offer_artifact','submit_for_verification','report_blocker','ask_human'})
 
+    recovery_tools = finalize_tools | {'accept_artifact','run_python'}
+
+    def recovery_boundary(self):
+        from .budget import _scope
+        scope = _scope(self.workflow, self.task)
+        if scope:
+            row = self.workflow.db.execute(
+                "SELECT sequence FROM events WHERE task=? AND kind='execution_limits_extended' "
+                "AND json_extract(detail,'$.delivery_recovery')=1",(scope['root'],)).fetchone()
+            if row:
+                return row[0]
+
     def finalize_until(self):
         row = self.workflow.db.execute(
             "SELECT e.detail FROM events e JOIN actors a ON e.actor=a.id WHERE e.task=? AND a.kind='human' "
@@ -333,6 +345,9 @@ class ToolGateway:
         name, raw = call["function"]["name"], call["function"]["arguments"]
         if not isinstance(name, str) or name not in self.allowed:
             raise ToolRequestError("Tool is not available to this task")
+        boundary = self.recovery_boundary()
+        if boundary and name not in self.recovery_tools:
+            raise ToolRequestError("Delivery recovery forbids new research, external actions and delegation")
         finalizing = self.finalize_until() is not None
         if finalizing and name not in self.finalize_tools:
             raise ToolRequestError("Handoff only. Use existing evidence or explain what is missing to the operator.")
@@ -360,6 +375,20 @@ class ToolGateway:
             raise ToolRequestError("Missing or unknown tool arguments")
         for key, value in arguments.items():
             self._validate_value(value, properties[key], key)
+        if boundary and name == 'run_python':
+            # Only pre-grant scripts, pinned by the broker. No new executable outputs.
+            script = arguments['entrypoint']
+            digest = arguments['input_files'].get(script)
+            if not digest or not self.workflow.db.execute(
+                    "SELECT 1 FROM events WHERE task=? AND sequence<? AND kind IN "
+                    "('file_created','file_updated','file_read') AND json_extract(detail,'$.path')=? "
+                    "AND json_extract(detail,'$.sha256')=?", (self.task,boundary,script,digest)).fetchone():
+                raise ToolRequestError("Run only a previously recorded assembly or verification script")
+            if any(not path.lower().endswith(('.md','.txt','.html','.csv','.json')) for path in arguments['outputs']):
+                raise ToolRequestError("Only delivery documents and data may be exported")
+        if boundary and name in {'create_text','append_text','update_text','replace_text','accept_artifact'}:
+            if arguments.get('path') and not arguments['path'].lower().endswith(('.md','.txt','.html','.csv','.json')):
+                raise ToolRequestError("Only delivery documents and data may be written")
         if finalizing and name=='offer_artifact' and arguments['target_task']!=self.workflow._row('tasks',self.task)['parent']:
             raise ToolRequestError("During handoff offer only to the direct parent")
         if finalizing and name in {'create_text','append_text','update_text','replace_text'} and not (

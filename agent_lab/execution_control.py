@@ -46,7 +46,7 @@ def _inspected_transport_resends(workflow, tasks):
 
 
 def extend_execution(workflow, root, human, *, tree_limits, roles, reason, expected_sha256,
-                     plan_amendment=None, review_children=False):
+                     plan_amendment=None, review_children=False, delivery_recovery=False):
     """Atomically extend a stopped quality run; preserve all counters/history.
 
     `roles` are trusted application records, not model-selected tool arguments.
@@ -88,6 +88,17 @@ def extend_execution(workflow, root, human, *, tree_limits, roles, reason, expec
                     raise WorkflowError('Resolve outstanding or uncertain effects before extending execution')
         before = budget.status(workflow, root)
         after = asdict(tree_limits)
+        prior = workflow.db.execute(
+            "SELECT detail FROM events WHERE task=? AND kind='execution_limits_extended'", (root,)).fetchall()
+        if any(json.loads(r[0]).get('delivery_recovery') for r in prior):
+            raise WorkflowError('Delivery recovery cannot be renewed')
+        if delivery_recovery:
+            cap = before['limits']['model_attempts']
+            if (prior or before['attempts'] != cap or not 1 <= after['model_attempts']-cap <= 32
+                    or after != dict(before['limits'], model_attempts=after['model_attempts'])
+                    or not workflow.db.execute(
+                        f"SELECT 1 FROM runner_sessions WHERE task IN ({marks}) AND status='budget_paused'", ids).fetchone()):
+                raise WorkflowError('One bounded recovery requires a fully spent attempt budget')
         if any(after[k] < v for k, v in before['limits'].items()) or after == before['limits']:
             raise WorkflowError('Extend capacities without reducing or resetting the original allowance')
         if set(roles) != set(settings['roles']):
@@ -142,6 +153,7 @@ def extend_execution(workflow, root, human, *, tree_limits, roles, reason, expec
                 workflow._event(row['task'], human, 'execution_budget_resumed',
                                 {'reason': reason,'pending_progress_review':status=='progress_paused'})
         workflow._event(root, human, 'execution_limits_extended', {
+            **({'delivery_recovery': True} if delivery_recovery else {}),
             'reason': reason, 'old_limits': before['limits'], 'new_limits': after,
             'usage_unchanged': {k: before[k] for k in ('attempts', 'tokens', 'tool_calls')},
             'old_roles': previous_roles, 'new_roles': new_roles, 'plan_amendment': plan_amendment,

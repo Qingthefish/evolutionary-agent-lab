@@ -101,7 +101,7 @@ if(entry) {
 if(location.hash) history.replaceState(null,'',location.pathname);
 const access = sessionStorage.getItem('agent-lab-access') || '';
 let current=null, scenario=null, view=null, selected=null, mode=null;
-let readOnly=false, writing=false, polling=false, version=0, stepKey='', submitted=null;
+let readOnly=false, writing=false, pendingRead=null, version=0, stepKey='', submitted=null;
 let replyDraft=null, preferredChat=null;
 let fileKey='', exportKey='', taskKey='', feedKey='', choicesKey='';
 const previews=new Map();
@@ -121,7 +121,8 @@ function fold(title,child) {
   const node=el('details');
   node.append(el('summary',title),child); return node;
 }
-function error(e) {
+function error(e,source='action') {
+  $('notice').dataset.source=source;
   $('notice').textContent=e.message||String(e);
 }
 async function guard(fn) {
@@ -359,7 +360,12 @@ function renderDetail() {
         if(previews.has(key)) return;
         const scope=query();
         content.textContent='Loading…';
-        const result=await api('/api/file?'+query({task:d.task.id,path:f.path}));
+        let result;
+        try { result=await api('/api/file?'+query({task:d.task.id,path:f.path})); }
+        catch(e) {
+          if(scope!==query()||!details.open||!details.isConnected) return;
+          throw e;
+        }
         if(scope!==query()||!details.open||!details.isConnected) return;
         if(result.sha256!==f.current.sha256) {content.textContent='File changed. Refresh before reviewing.';return;}
         previews.set(key,result.content); render(result.content);
@@ -480,7 +486,7 @@ function renderForm(s) {
       send('Release and execute',()=>({action:'release',...bound}),'danger');
     }
   } else if(kind==='extend-attempts') {
-    say(`The current limit is ${s.before}. Some attempts may be reserved for delivery. Export now or increase once to ${s.after}. Review paused children before continuing. No automatic requests.`);
+    say(`The current limit is ${s.before}. Delivery recovery allows existing evidence, assembly, targeted checks and submission only. Export now or increase once to ${s.after}. Review paused children before continuing. No automatic requests.`);
     ask('Why does the remaining work need more attempts?');
     send(`Increase limit to ${s.after}`,()=>({action:kind,task,confirmation,before:s.before,after:s.after}));
   } else if(kind==='review') {
@@ -500,7 +506,7 @@ function renderForm(s) {
       desc.append(el('pre',JSON.stringify({failed,unoffered:proposed.failed_subtask_unoffered_files},null,2)));
       send('Waive listed failures and accept',()=>({...base,accept:true,waive_failed_subtasks:failed.map(c=>c.id)}),'danger');
     } else send('Accept',()=>({...base,accept:true}));
-    if(!view.job?.running && view.meta?.mode==='role_files' && d.task.parent && !failed.length &&
+    if(!view.job?.running && ['role_files','mid_test'].includes(view.meta?.mode) && d.task.parent && !failed.length &&
        !view.tasks.some(x=>x.task.parent===d.task.parent && x.task.id!==task && !terminal(x.task))) {
       say('Acceptance feedback goes to the parent. Delivery only blocks new delegation and Python runs until a parent revision is requested.');
       send('Accept and request delivery only',()=>({...base,accept:true,delivery_only:true}),'secondary');
@@ -515,7 +521,7 @@ function renderForm(s) {
     say(d.runner.stop_reason||'The agent paused for review.');
     say('Check the files and activity. Saving guidance keeps the current limits. Choose Continue run when ready.');
     ask('What should the agent try next?');
-    if(view.meta?.mode==='role_files' && d.task.parent) {
+    if(['role_files','mid_test'].includes(view.meta?.mode) && d.task.parent) {
       say('Handoff only allows up to 8 more attempts within existing limits. No new tests or delegation. Normal work restores the original tools.');
       send('Finalize / handoff only',()=>({action:kind,task,confirmation,finalize_only:true}));
       send('Authorize normal work',()=>({action:kind,task,confirmation}),'secondary');
@@ -624,11 +630,23 @@ function showJob(job) {
     attention.append(card);
   }
 }
-async function refresh() {
+async function refresh(automatic=false) {
   if(!current) return;
   const epoch=++version;
-  const state=await api('/api/view?'+query());
+  pendingRead={epoch,automatic};
+  let state;
+  try { state=await api('/api/view?'+query()); }
+  catch(e) {
+    if(epoch!==version) return;
+    if(!view) throw e; // Initial open still needs openScene's failure handling.
+    const notice=$('notice');
+    if(!notice.textContent||notice.dataset.source==='refresh') error(e,'refresh');
+    return;
+  } finally {
+    if(pendingRead?.epoch===epoch) pendingRead=null;
+  }
   if(epoch!==version) return;
+  if($('notice').dataset.source==='refresh') $('notice').textContent='';
   view=state;
   readOnly=view.read_only;
   const job=view.job||{};
@@ -703,8 +721,14 @@ guard(async()=>{
   if(sessions.some(s=>s.id===last?.id)) await openScene(last.id,last.case);
   else sessionStorage.removeItem('agent-lab-scene');
 });
-setInterval(()=>{
-  if(!current||polling||writing) return;
-  polling=true;
-  refresh().catch(error).finally(()=>{polling=false;});
-},2500);
+function poll() {
+  if(!current||!view||pendingRead?.epoch===version||writing||document.visibilityState==='hidden') return;
+  refresh(true).catch(error);
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden') {
+    // Invalidate only an automatic read, never an action or a manual refresh.
+    if(pendingRead?.automatic && pendingRead.epoch===version) version++;
+  } else poll();
+});
+setInterval(poll,2500);
