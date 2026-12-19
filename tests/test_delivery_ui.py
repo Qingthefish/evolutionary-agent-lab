@@ -4,7 +4,6 @@ from pathlib import Path
 import tempfile
 import hashlib
 import os
-import socket
 import subprocess
 import sys
 import threading
@@ -15,6 +14,7 @@ from agent_lab.document_checks import document_counts
 from agent_lab.hkgai import HKGAIHTTP
 from agent_lab.runtime import LiveConfig
 from agent_lab.tui.controller import ControlCenter
+from tests.docker_cli_fixture import offline_docker
 
 try:
     import textual
@@ -77,15 +77,14 @@ class OfflineExportTests(unittest.TestCase):
         from tests.test_role_package import source
         with tempfile.TemporaryDirectory() as temporary:
             base=Path(temporary)
-            sock=socket.socket(socket.AF_UNIX);sock.bind(str(base/'docker.sock'))
-            self.addCleanup(sock.close)
-            config={'model':'synthetic','key_env':'DELIVERY_EXPORT_TEST_KEY', 'credential_file':'absent',
-                'docker_host':'unix://'+str(base/'docker.sock'),'python_image':'python@sha256:'+'a'*64}
             goal=base/'goal.txt';goal.write_bytes(b'Keep this original\r\n')
-            with patch.dict(os.environ,{'DELIVERY_EXPORT_TEST_KEY':'synthetic-key'}),patch.object(c,'LOCAL',base/'local'):
+            with offline_docker(base) as docker, \
+                    patch.dict(os.environ,{'DELIVERY_EXPORT_TEST_KEY':'synthetic-key'}), \
+                    patch.object(c,'LOCAL',base/'local'):
+                config = {'model':'synthetic','key_env':'DELIVERY_EXPORT_TEST_KEY',
+                          'credential_file':'absent', **docker}
                 plain=c.import_text(config,goal)
                 roles=c.import_roles(config,source(base/'roles'))
-            sock.close();(base/'docker.sock').unlink()
             for directory in (plain,roles):
                 with self.subTest(kind=c.read(directory/'session.json')['kind']):
                     database=directory/'state/workflow.sqlite3'

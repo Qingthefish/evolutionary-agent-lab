@@ -7,7 +7,6 @@ import json
 import io
 from contextlib import redirect_stdout
 from pathlib import Path
-import socket
 import tempfile
 import threading
 import time
@@ -22,6 +21,7 @@ from agent_lab.tui.controller import ControlCenter
 from agent_lab.hkgai import HKGAIHTTP
 from agent_lab.deepseek import ProviderError
 from agent_lab.web.service import task_attention
+from tests.docker_cli_fixture import offline_docker
 from tests.test_role_package import source
 from tests.official_mid_fixture import write_archive, README_SHA256
 
@@ -33,9 +33,9 @@ def uploaded(path):
 class WebPlatformTests(unittest.TestCase):
     def setUp(self):
         temp=tempfile.TemporaryDirectory();self.addCleanup(temp.cleanup);self.base=Path(temp.name)
-        sock=socket.socket(socket.AF_UNIX);sock.bind(str(self.base/'docker.sock'));self.addCleanup(sock.close)
+        docker = self.enterContext(offline_docker(self.base))
         self.config={'model':'synthetic','key_env':'WEB_TEST_KEY','credential_file':'absent',
-            'docker_host':'unix://'+str(self.base/'docker.sock'),'python_image':'python@sha256:'+'a'*64}
+            **docker}
         env=patch.dict('os.environ',{'WEB_TEST_KEY':'synthetic-key'});env.start();self.addCleanup(env.stop)
         provider=patch.object(HKGAIHTTP,'__call__',side_effect=AssertionError('No live model in engineering test'))
         provider.start();self.addCleanup(provider.stop)

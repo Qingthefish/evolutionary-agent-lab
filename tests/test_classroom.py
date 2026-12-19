@@ -1,7 +1,6 @@
 """Presentation entry-point input custody, freshness and zero-call boundaries."""
 import json
 from pathlib import Path
-import socket
 import tempfile
 import unittest
 import io
@@ -13,6 +12,7 @@ from agent_lab import Workflow
 from agent_lab.files import FileTools
 from agent_lab.inspection import ArtifactInspector
 from agent_lab.core import WorkflowError
+from tests.docker_cli_fixture import offline_docker
 
 
 class ClassroomTests(unittest.TestCase):
@@ -20,12 +20,9 @@ class ClassroomTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.base=Path(self.tmp.name)
-        self.sock=socket.socket(socket.AF_UNIX)
-        self.sock.bind(str(self.base/'docker.sock'))
-        self.addCleanup(self.sock.close)
+        docker = self.enterContext(offline_docker(self.base))
         self.config={'model':'test-no-real-provider','key_env':'CLASSROOM_TEST_KEY',
-            'credential_file':'not-used','docker_host':'unix://'+str(self.base/'docker.sock'),
-            'python_image':'python@sha256:'+'a'*64}
+            'credential_file':'not-used', **docker}
         self.env=patch.dict('os.environ',{'CLASSROOM_TEST_KEY':'synthetic-test-key'})
         self.env.start();self.addCleanup(self.env.stop)
         self.local=patch.object(c,'LOCAL',self.base/'local');self.local.start();self.addCleanup(self.local.stop)
