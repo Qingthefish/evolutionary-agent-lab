@@ -30,6 +30,14 @@
         <label>任务<select id="task"></select></label>
         <label class="check"><input id="descendants" type="checkbox" checked>包括子任务</label>
       </div>
+      <form class="event-jump" id="event-jump">
+        <label for="event-number">事件原始序号</label>
+        <div>
+          <input id="event-number" type="text" inputmode="numeric" maxlength="16" required>
+          <button type="submit">跳到事件</button>
+        </div>
+        <p id="event-jump-status" class="muted" role="status"></p>
+      </form>
       <p id="count" class="muted" role="status"></p>
       <ol id="events" class="events"></ol>
       <nav class="pager" aria-label="事件分页">

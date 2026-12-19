@@ -31,7 +31,7 @@ header { background: #173d36; color: white; }
 details summary, button { cursor: pointer; }
 button, input, select { font: inherit; }
 input, select, button { min-width: 0; color: inherit; }
-input:not([type="checkbox"]), select, .pager button {
+input:not([type="checkbox"]), select, .pager button, .event-jump button {
   width: 100%; border: 1px solid #9eb3a7; border-radius: .28rem; padding: .34rem .5rem; background: white;
 }
 :focus-visible { outline: 3px solid #287a63; outline-offset: 3px; }
@@ -39,6 +39,12 @@ input:not([type="checkbox"]), select, .pager button {
 .filters { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .65rem; margin: .55rem 0; }
 .filters label { display: grid; align-content: start; gap: .15rem; font-size: .86rem; }
 .filters .check { display: flex; align-items: center; align-self: end; padding: .3rem 0; }
+.event-jump { margin-block: .6rem; }
+.event-jump label { font-size: .86rem; }
+.event-jump div { display: flex; gap: .5rem; }
+.event-jump input { width: min(14rem, 68%); }
+.event-jump button { width: auto; }
+.event-jump p:not(:empty) { margin-top: .35rem; }
 .events { list-style: none; margin: .55rem 0; padding: 0; border-top: 1px solid var(--line); }
 .events button { width: 100%; border: 0; border-bottom: 1px solid var(--line); background: transparent;
   text-align: left; padding: .55rem .7rem; display: grid; grid-template-columns: minmax(3rem, auto) 1fr; gap: .6rem; }
@@ -51,6 +57,7 @@ input:not([type="checkbox"]), select, .pager button {
 .pager button:disabled { opacity: .6; cursor: default; }
 .detail { background: var(--sheet); border: 1px solid var(--line); padding: 1rem; overflow-wrap: anywhere; }
 .detail > p { margin-block: .45rem; }
+.detail a { color: var(--accent); }
 dl { display: grid; grid-template-columns: minmax(5rem, auto) 1fr; gap: .35rem .7rem; font-size: .87rem; }
 dt { color: var(--subtle); } dd { margin: 0; overflow-wrap: anywhere; }
 code { font-family: ui-monospace, monospace; font-size: .82rem; }

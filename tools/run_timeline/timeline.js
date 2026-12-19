@@ -108,6 +108,34 @@ function select(sequence) {
   showEvent(eventBySequence.get(sequence));
 }
 
+function jumpToEvent(value) {
+  const sequence = /^[1-9][0-9]{0,15}$/.test(value) ? Number(value) : NaN;
+  const status = byId('event-jump-status');
+  if (!Number.isSafeInteger(sequence) || !eventBySequence.has(sequence)) {
+    status.textContent = '本次导出没有这个原始事件序号。';
+    return;
+  }
+  let position = state.matches.findIndex(event => event.sequence === sequence);
+  if (position === -1) {
+    for (const id of ['search', 'category', 'task']) byId(id).value = '';
+    state.matches = data.events;
+    position = data.events.findIndex(event => event.sequence === sequence);
+    status.textContent = '已清除过滤条件并定位到 #' + sequence + '。';
+  } else {
+    status.textContent = '已定位到 #' + sequence + '。';
+  }
+  state.selected = sequence;
+  state.page = Math.floor(position / PAGE_SIZE);
+  showPage();
+  byId('event-number').value = String(sequence);
+  state.buttons.get(sequence).focus();
+}
+
+function openEventLink() {
+  const match = /^#event-(.+)$/.exec(window.location.hash);
+  if (match) jumpToEvent(match[1]);
+}
+
 function showPage() {
   const start = state.page * PAGE_SIZE;
   const rows = state.matches.slice(start, start + PAGE_SIZE);
@@ -183,7 +211,9 @@ function showEvent(event) {
   const rows = [['序号', '#' + event.sequence], ['时间', dateLabel(event.timestamp)],
     ['类型', categories.get(event.category)], ['操作者', event.actor]];
   if (event.snapshot_status) rows.push(['关联回执在导出时的状态', event.snapshot_status]);
-  detail.append(element('p', event.kind), descriptionList(rows));
+  const link = element('a', '此事件的定位链接');
+  link.href = '#event-' + event.sequence;
+  detail.append(element('p', event.kind), descriptionList(rows), link);
   if (Object.keys(event.details).length) {
     detail.append(element('h3', '事件字段'), descriptionList(Object.entries(event.details)));
   }
@@ -202,4 +232,10 @@ byId('search').addEventListener('input', applyFilters);
 for (const id of ['category', 'task', 'descendants']) byId(id).addEventListener('change', applyFilters);
 byId('previous').addEventListener('click', () => { state.page -= 1; showPage(); });
 byId('next').addEventListener('click', () => { state.page += 1; showPage(); });
+byId('event-jump').addEventListener('submit', event => {
+  event.preventDefault();
+  jumpToEvent(byId('event-number').value.trim());
+});
+window.addEventListener('hashchange', openEventLink);
 applyFilters();
+openEventLink();
