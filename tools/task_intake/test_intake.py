@@ -110,8 +110,33 @@ class IntakeTests(unittest.TestCase):
         self.assertFalse(result['matched'])
         self.assertEqual(result['different_fields'], ['source_files'])
         self.assertEqual(result['source_changes'], {'added': 0, 'removed': 0, 'changed': 1})
+        self.assertNotIn('source_differences', result)
         self.assertNotIn('Private goal', mismatches.getvalue())
         self.assertNotIn('Original data', mismatches.getvalue())
+
+    def test_verify_details_identify_changed_and_removed_slots_without_content(self):
+        goal = self.write('goal.md', b'Goal')
+        attachment = self.write('data.txt', b'Original content')
+        removed = self.write('removed.txt', b'Other content')
+        reference = self.root / 'intake.json'
+        inputs = ['--format', 'text', str(goal)]
+        main(['inspect', *inputs, '--attach', str(attachment), '--attach', str(removed),
+              '--output', str(reference)])
+        attachment.write_bytes(b'New content')
+        with redirect_stdout(StringIO()) as stdout:
+            self.assertEqual(main(['verify', *inputs, '--attach', str(attachment),
+                                   '--against', str(reference), '--details']), 2)
+        report = json.loads(stdout.getvalue())
+        self.assertEqual(report['source_changes'], {'added': 0, 'removed': 1, 'changed': 1})
+        self.assertEqual(report['source_differences'], {
+            'added': [],
+            'removed': [{'slot': 'attachment:02', 'name': 'removed.txt'}],
+            'changed': [{'slot': 'attachment:01', 'before_name': 'data.txt',
+                         'after_name': 'data.txt', 'fields': ['bytes', 'sha256']}],
+        })
+        self.assertNotIn('New content', stdout.getvalue())
+        self.assertNotIn(manifest(load(goal, 'text', [attachment]))['source_files']
+                         ['attachment:01']['sha256'], stdout.getvalue())
 
     def test_verify_distinguishes_repacked_archive_from_changed_content(self):
         folder = self.role_fixture()

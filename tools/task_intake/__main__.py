@@ -22,6 +22,7 @@ def main(argv=None):
     check = commands.add_parser('verify', help='Check inputs against a saved JSON inspection', allow_abbrev=False)
     add_sources(check)
     check.add_argument('--against', required=True, type=Path, help='Previously saved JSON inspection')
+    check.add_argument('--details', action='store_true', help='Include changed source slots and filenames')
     check.add_argument('--output', type=Path, help='New JSON output')
     args = parser.parse_args(argv)
     relative = args.command == 'compare'
@@ -33,7 +34,7 @@ def main(argv=None):
         if args.command == 'verify':
             expected = read_manifest(args.against)
             current, = read_sources(args)
-            data = verify(expected, manifest(current))
+            data = verify(expected, manifest(current), details=args.details)
             emit(encoded(data), args.output)
             return 0 if data['matched'] else 2
         inputs = tuple(manifest(package) for package in read_sources(args, relative))

@@ -51,19 +51,42 @@ def read_manifest(path):
     return data
 
 
-def verify(expected, current):
+def source_differences(before, after):
+    added = sorted(after.keys() - before.keys())
+    removed = sorted(before.keys() - after.keys())
+    changed = [
+        key for key in sorted(before.keys() & after.keys())
+        if before[key] != after[key]
+    ]
+    return {
+        'added': [{'slot': key, 'name': after[key]['name']} for key in added],
+        'removed': [{'slot': key, 'name': before[key]['name']} for key in removed],
+        'changed': [
+            {
+                'slot': key,
+                'before_name': before[key]['name'],
+                'after_name': after[key]['name'],
+                'fields': [field for field in ('name', 'bytes', 'sha256')
+                           if before[key][field] != after[key][field]],
+            }
+            for key in changed
+        ],
+    }
+
+
+def verify(expected, current, *, details=False):
     require(expected['format'] == current['format'], 'The selected format differs from the inspection manifest')
     before = expected['source_files']
     after = current['source_files']
     mismatches = [field for field in IDENTITY_FIELDS if expected[field] != current[field]]
-    return {
+    differences = source_differences(before, after)
+    result = {
         'schema': 'agent-lab-intake-verification-v1',
         'format': current['format'],
         'matched': not mismatches,
         'different_fields': mismatches,
-        'source_changes': {
-            'added': len(after.keys() - before.keys()),
-            'removed': len(before.keys() - after.keys()),
-            'changed': sum(before[key] != after[key] for key in before.keys() & after.keys()),
-        },
+        'source_changes': {kind: len(entries) for kind, entries in differences.items()},
     }
+    if details:
+        result['source_differences'] = differences
+    return result

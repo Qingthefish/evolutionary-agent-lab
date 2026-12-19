@@ -16,6 +16,8 @@ python3 -m tools.task_intake verify --format mid-test Mid_Test.zip --against man
 
 交接时先保存 `inspect` 的 JSON 报告。接收方用 `verify` 对照当前输入。返回码 0 表示同时匹配内容、源文件和归档记录。返回码 2 且输出 JSON 表示发现差异。ZIP 重新打包后，即使解析出的内容一致，归档 SHA-256 仍会单独标出变化。请使用自己信任的原始检查报告。
 
+核验发现差异时，可以加上 `--details` 查看具体的源文件位置、文件名和变化字段。普通任务的附件位置按传入顺序编号，因此调换附件也会显示位置变化。详情会包含文件名，正文和哈希值仍不会写入核验结果。
+
 ```sh
 python3 -m unittest tools.task_intake.test_intake
 ```
