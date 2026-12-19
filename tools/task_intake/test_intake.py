@@ -2,6 +2,7 @@
 
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -88,3 +89,52 @@ class IntakeTests(unittest.TestCase):
         text = output.read_text()
         self.assertIn(r'a\[1\]\.md', text)
         self.assertNotIn('Private goal', text)
+
+    def test_verify_matches_json_report_and_detects_replaced_input(self):
+        goal = self.write('goal.md', b'Private goal')
+        attachment = self.write('data.txt', b'Original data')
+        output = self.root / 'intake.json'
+        inputs = ['--format', 'text', str(goal), '--attach', str(attachment)]
+        self.assertEqual(main(['inspect', *inputs, '--output', str(output)]), 0)
+        command = ['verify', *inputs, '--against', str(output)]
+        with redirect_stdout(StringIO()) as matches:
+            self.assertEqual(main(command), 0)
+        self.assertTrue(json.loads(matches.getvalue())['matched'])
+
+        renamed = attachment.with_name('replacement.txt')
+        attachment.rename(renamed)
+        inputs[-1] = str(renamed)
+        with redirect_stdout(StringIO()) as mismatches:
+            self.assertEqual(main(['verify', *inputs, '--against', str(output)]), 2)
+        result = json.loads(mismatches.getvalue())
+        self.assertFalse(result['matched'])
+        self.assertEqual(result['different_fields'], ['source_files'])
+        self.assertEqual(result['source_changes'], {'added': 0, 'removed': 0, 'changed': 1})
+        self.assertNotIn('Private goal', mismatches.getvalue())
+        self.assertNotIn('Original data', mismatches.getvalue())
+
+    def test_verify_distinguishes_repacked_archive_from_changed_content(self):
+        folder = self.role_fixture()
+        original = self.root / 'original.zip'
+        repacked = self.root / 'repacked.zip'
+        for path, wrapper in [(original, 'old'), (repacked, 'new')]:
+            with ZipFile(path, 'w') as archive:
+                for source in folder.iterdir():
+                    archive.write(source, f'{wrapper}/{source.name}')
+        reference = self.root / 'intake.json'
+        main(['inspect', '--format', 'role', str(original), '--output', str(reference)])
+        with redirect_stdout(StringIO()) as report:
+            self.assertEqual(main(['verify', '--format', 'role', str(repacked),
+                                   '--against', str(reference)]), 2)
+        self.assertEqual(json.loads(report.getvalue())['different_fields'], ['archive_sha256'])
+
+    def test_verify_rejects_an_invalid_reference_without_overwriting_output(self):
+        goal = self.write('goal.md', b'Goal')
+        reference = self.write('reference.json', b'{"schema":"one","schema":"two"}')
+        protected = self.write('protected.json', b'keep')
+        with redirect_stderr(StringIO()) as diagnostics, self.assertRaises(SystemExit) as failure:
+            main(['verify', '--format', 'text', str(goal), '--against', str(reference),
+                  '--output', str(protected)])
+        self.assertEqual(failure.exception.code, 1)
+        self.assertIn('duplicate JSON key', diagnostics.getvalue())
+        self.assertEqual(protected.read_bytes(), b'keep')
