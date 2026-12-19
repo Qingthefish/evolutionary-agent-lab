@@ -43,7 +43,7 @@ jobs:
       - name: Create a clean standard-library environment
         run: python -m venv .venv
       - name: Reproduce offline setup and run the full core suite
-        run: .venv/bin/python scripts/check_setup.py --output runs/ci-core
+        run: .venv/bin/python scripts/check_setup.py --timeout 480 --output runs/ci-core
       - name: Publish command and test counts, including skip reasons
         if: always()
         run: |
