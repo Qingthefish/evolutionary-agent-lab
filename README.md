@@ -19,6 +19,20 @@ matches the November classroom package. The other nine are optional.
 For each new dataset question, use **Classroom task** with a single numbered
 folder's three files. Submission and grading remain unconfirmed.
 
+## V4 delivery recovery
+
+Mid-test and Classroom task share the same review controls. Export the current
+state before intervening. When a child pauses with attempts reserved for the
+lead, you can stop the last open child and select specific files for review.
+The child remains unsuccessful. The lead must accept the files and disclose
+the gap. When all attempts are spent, an operator can authorize up to 32
+additional attempts once for delivery work. Other limits still apply.
+See the [operator guide](docs/platform-operation.md) for the available actions.
+
+The optional [offline tools](tools/) inspect saved exports and input packages
+separately from the running agents. Run the browser refresh regression with
+`node tests/refresh_race.cjs` from the repository root.
+
 ## Open the local app
 
 On the configured Mac, open [打开网页平台.command](打开网页平台.command).
