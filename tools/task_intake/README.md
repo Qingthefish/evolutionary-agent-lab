@@ -18,6 +18,26 @@ python3 -m tools.task_intake verify --format mid-test Mid_Test.zip --against man
 
 核验发现差异时，可以加上 `--details` 查看具体的源文件位置、文件名和变化字段。普通任务的附件位置按传入顺序编号，因此调换附件也会显示位置变化。详情会包含文件名，正文和哈希值仍不会写入核验结果。
 
+## 批量核验
+
+把本次交接的输入和先前保存的检查清单放到计划所在目录或其子目录。准备一份 JSON 计划，每个条目用独立的 `id` 标识。以下两个条目会使用各自的输入格式和检查清单。
+
+```json
+{
+  "schema": "agent-lab-intake-batch-plan-v1",
+  "cases": [
+    {"id": "mid-test", "format": "mid-test", "source": "Mid_Test.zip", "against": "mid-test.json"},
+    {"id": "draft", "format": "text", "source": "draft.md", "against": "draft.json", "attachments": ["data.txt"]}
+  ]
+}
+```
+
 ```sh
-python3 -m unittest tools.task_intake.test_intake
+python3 -m tools.task_intake verify-batch handoff.json --output verification.json
+```
+
+每批最多 32 项。报告按计划顺序保留匹配、差异或无法核验的结果。某个输入缺失或清单无法读取时，其他条目仍会继续检查。全部匹配时返回 0，结果含差异或无法核验时返回 2，计划无效或无法写出报告时返回 1。需要定位具体文件时可加 `--details`。
+
+```sh
+python3 -m unittest tools.task_intake.test_intake tools.task_intake.test_batch
 ```

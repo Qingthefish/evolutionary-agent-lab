@@ -18,7 +18,7 @@ def is_digest(value):
 
 def unique_fields(pairs):
     result = dict(pairs)
-    require(len(result) == len(pairs), 'The inspection manifest contains a duplicate JSON key')
+    require(len(result) == len(pairs), 'The JSON document contains a duplicate JSON key')
     return result
 
 

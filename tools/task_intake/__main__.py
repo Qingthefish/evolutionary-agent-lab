@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 
+from .batch import verify_batch
 from .cli import add_sources, emit, encoded, read_sources
 from .render import render
 from .report import compare, manifest
@@ -24,6 +25,11 @@ def main(argv=None):
     check.add_argument('--against', required=True, type=Path, help='Previously saved JSON inspection')
     check.add_argument('--details', action='store_true', help='Include changed source slots and filenames')
     check.add_argument('--output', type=Path, help='New JSON output')
+    batch = commands.add_parser('verify-batch', help='Verify multiple handoff inputs from a JSON plan',
+                                allow_abbrev=False)
+    batch.add_argument('plan', type=Path, help='Batch plan with paths relative to its folder')
+    batch.add_argument('--details', action='store_true', help='Include changed source slots and filenames')
+    batch.add_argument('--output', type=Path, help='New JSON output')
     args = parser.parse_args(argv)
     relative = args.command == 'compare'
     supported = {'.json', '.md'} if args.command == 'inspect' else {'.json'}
@@ -31,6 +37,10 @@ def main(argv=None):
     if suffix not in supported:
         parser.error('Choose an output file ending in ' + ', '.join(sorted(supported)))
     try:
+        if args.command == 'verify-batch':
+            data = verify_batch(args.plan, details=args.details)
+            emit(encoded(data), args.output)
+            return 0 if data['matched'] else 2
         if args.command == 'verify':
             expected = read_manifest(args.against)
             current, = read_sources(args)
