@@ -208,7 +208,13 @@ function choose(format) {
   page('intake');
   if(mode==='text') $('goal').focus();
 }
-function sessionName(s) {return s.mode==='mid_test'?'Mid-test':s.title;}
+function sessionName(s) {
+  if(s.mode==='mid_test') return 'Mid-test';
+  const title=s.title||'';
+  // Session metadata stores only the first 80 code points.
+  if(Array.from(title).length!==80 || /[.!?。！？]$/u.test(title)) return title;
+  return (title.replace(/\s+\S*$/u,'').trimEnd()||title)+'…';
+}
 function renderSessions() {
   const term=$('scene-filter').value.trim().toLowerCase();
   const filtered=savedSessions.filter(s=>sessionName(s).toLowerCase().includes(term));
