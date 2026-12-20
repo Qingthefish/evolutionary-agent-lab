@@ -24,7 +24,7 @@ task. You can still inspect and export sessions saved under other models.
 | Choose | Supply |
 | --- | --- |
 | Mid-test | Original six-task ZIP. Pick one scenario. Post task 2 after task 1 ends. |
-| Classroom task | `README.md`, `01_role_initialization.md` and `02_task.md` together, or one ZIP containing them. |
+| Final-test (Classroom task) | `README.md`, `01_role_initialization.md` and `02_task.md` together, or one ZIP containing them. |
 | Custom task | Write a goal or attach UTF-8 MD/TXT. A blank goal uses the first file. |
 
 Choose **Save task**, then **Start run**. The panel beside the task tree

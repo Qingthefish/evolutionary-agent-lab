@@ -57,11 +57,16 @@ async function test(){
  }
  await wait(()=>!$('start').hidden,'homepage');
  assert.equal(D.querySelectorAll('[data-mode]').length,3);
+ assert.equal(q('[data-mode]').dataset.mode,'role_files');
+ assert.match(q('[data-mode]').textContent,/Final-test/);
  assert.equal(w.location.hash,'');assert.equal(posts.length,0);
- q('[data-mode=mid_test]').click();assert.equal($('uploads').accept,'.zip');click('back');
+ q('[data-mode=mid_test]').click();assert.equal($('uploads').accept,'.zip');assert($('package-tip').hidden);click('back');
  q('[data-mode=role_files]').click();assert($('goal-label').hidden);
  const file=n=>({name:n,arrayBuffer:async()=>fs.readFileSync(folder+'/'+n),size:100});
  Object.defineProperty($('uploads'),'files',{value:fs.readdirSync(folder).map(file),configurable:true});
+ assert(!$('package-tip').hidden);
+ $('uploads').dispatchEvent(new w.Event('change'));
+ assert.equal($('file-list').children.length,3);
  $('intake-form').dispatchEvent(new w.Event('submit',{cancelable:true}));
  await step('Ready to start');assert($('tasks').textContent.includes('lead editor'));
  console.log('OK classroom file import');
