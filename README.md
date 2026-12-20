@@ -16,12 +16,51 @@ For an independent check of a handoff package, see the
 The December 18 clarification requires the final slides, source and the
 assigned question result. [Group 17's question 10](docs/final-report.md#40-assigned-question-10-18-december)
 matches the November classroom package. The other nine are optional.
-For each new dataset question, use **Classroom task** with a single numbered
+For each new dataset question, use **Final-test** with a single numbered
 folder's three files. Submission and grading remain unconfirmed.
+
+## First run on a new computer
+
+**Review without setup.** In the extracted submission, open
+`03_Assigned_10/output/briefing.md`, `fee-table.md` and `social-post.md`.
+Extract the accompanying `run.zip` to inspect the session evidence.
+Saved sessions lists local working directories only.
+
+**Run locally.** Extract the source and open a terminal inside
+`evolutionary-agent-lab`. Use macOS or Linux with Python 3.12+, Git and
+a running local Docker engine with the [pinned image](docs/sandbox.md).
+The browser uses the Python standard library. Before saving a classroom task,
+check the Docker CLI and socket even if the task only asks for text.
+
+```sh
+python3 --version
+docker context inspect --format '{{.Endpoints.docker.Host}}'
+mkdir -p runs/web-local
+cp -n config/platform-settings.example.json runs/web-local/settings.json
+```
+
+Set `docker_host` in the copied JSON to the absolute local `unix:///` address
+printed above. Verify it points to your intended local engine. Use Bash or
+Zsh and enter your course key at the hidden prompt. Keep secrets out of the
+submission. The key is required for live inference.
+
+```sh
+printf 'Course API key (hidden): '
+read -rs HKGAI_FINAL_API_KEY
+export HKGAI_FINAL_API_KEY
+python3 -m agent_lab.web.server --root runs/web-local --open-browser
+```
+
+Choose **Final-test** and select all three Markdown files together from
+`03_Assigned_10/input`. For other questions use one folder under
+`04_Optional` at a time. **Save task** creates a session. **Start run**
+begins inference. Use **Next step** for review, then **Export ZIP**.
+Stop the server with Ctrl+C and run `unset HKGAI_FINAL_API_KEY`.
+If the app opens in read-only mode, check the settings path and restart.
 
 ## V4 delivery recovery
 
-Mid-test and Classroom task share the same review controls. Export the current
+Mid-test and Final-test share the same review controls. Export the current
 state before intervening. When a child pauses with attempts reserved for the
 lead, you can stop the last open child and select specific files for review.
 The child remains unsuccessful. The lead must accept the files and disclose
@@ -37,7 +76,7 @@ separately from the running agents. Run the browser refresh regression with
 
 On the configured Mac, open [打开网页平台.command](打开网页平台.command).
 On a clean computer, start with the [browser setup](docs/platform-operation.md#本地网页入口).
-Choose **Mid-test** for the original six-task ZIP, **Classroom task** for
+Choose **Mid-test** for the original six-task ZIP, **Final-test** for
 the three role and task files or their ZIP, or **Custom task** for a goal
 and optional Markdown or plain text. **Save task** imports without making a
 model request. Choose a scenario if needed and select **Start run**.

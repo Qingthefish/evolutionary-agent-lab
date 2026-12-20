@@ -2,7 +2,7 @@
 
 const formats = {
   mid_test: ['Mid-test', 'Original ZIP', 'Choose the original mid-test archive. You will select one scenario at a time.'],
-  role_files: ['Classroom task', 'Role and task files', 'Select README.md, 01_role_initialization.md and 02_task.md together, or one ZIP containing them.'],
+  role_files: ['Final-test · Classroom task', 'Question files', 'Select README.md, 01_role_initialization.md and 02_task.md together, or one ZIP containing them.'],
   text: ['Custom task', 'Attachments (optional)', 'Use UTF-8 Markdown or plain text. If the goal is blank, the first file becomes the goal.']
 };
 const labels = {
@@ -197,6 +197,8 @@ function choose(format) {
   reset(); mode=format;
   const [name,label,help]=formats[format];
   $('format').textContent=name;
+  $('package-tip').hidden=mode!=='role_files';
+  $('file-list').replaceChildren();
   $('goal-label').hidden=mode!=='text';
   $('files-label').textContent=label;
   $('uploads').multiple=mode!=='mid_test';
@@ -206,7 +208,13 @@ function choose(format) {
   page('intake');
   if(mode==='text') $('goal').focus();
 }
-function sessionName(s) {return s.mode==='mid_test'?'Mid-test':s.title;}
+function sessionName(s) {
+  if(s.mode==='mid_test') return 'Mid-test';
+  const title=s.title||'';
+  // Session metadata stores only the first 80 code points.
+  if(Array.from(title).length!==80 || /[.!?。！？]$/u.test(title)) return title;
+  return (title.replace(/\s+\S*$/u,'').trimEnd()||title)+'…';
+}
 function renderSessions() {
   const term=$('scene-filter').value.trim().toLowerCase();
   const filtered=savedSessions.filter(s=>sessionName(s).toLowerCase().includes(term));
@@ -223,6 +231,7 @@ async function list() {
   const data=await api('/api/sessions');
   readOnly=data.read_only===true;
   $('inspection').hidden=!readOnly;
+  $('setup').hidden=!readOnly;
   savedSessions=data.sessions.sort((a,b)=>b.created-a.created);
   renderSessions();
   return savedSessions;
@@ -699,6 +708,10 @@ for(const b of document.querySelectorAll('[data-tab]')) b.onclick=()=>tab(b.data
 $('home').onclick=$('back').onclick=()=>{reset();page('start');};
 $('scene-filter').oninput=renderSessions;
 $('history').onclick=()=>guard(async()=>{reset();await list();page('saved');});
+$('uploads').onchange=()=>{
+  const files=Array.from($('uploads').files);
+  $('file-list').replaceChildren(...files.map(f=>el('span',f.name)));
+};
 $('refresh').onclick=()=>guard(refresh);
 $('chat-select').onchange=renderFeed;
 $('raw').ontoggle=()=>{if($('raw').open) renderEvents();};
