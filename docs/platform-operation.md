@@ -16,6 +16,11 @@ Open `打开网页平台.command` on the configured Mac. A new launch opens the
 format chooser. A refresh within a run restores the selected session and
 scenario. **Saved sessions** opens existing work.
 
+For the December 18 model update, set `model` in `runs/web-local/settings.json`
+to `t2_deepseek-v4-1-flash-1017_fp8_1m`. Keep the existing course key and
+endpoint. Stop the previous server at a checkpoint, relaunch and start a new
+task. You can still inspect and export sessions saved under other models.
+
 | Choose | Supply |
 | --- | --- |
 | Mid-test | Original six-task ZIP. Pick one scenario. Post task 2 after task 1 ends. |
@@ -42,7 +47,9 @@ Mac 安装好 Python 3.12+ 后，可双击项目根目录的“打开网页平�
 网页地址是 http://127.0.0.1:8766，现场保存在独立的 runs/web-local/，原课堂现场不变。
 
 [12 月 17 日课程公告](https://canvas.ust.hk/courses/73253/announcements/663770)更新了 HKGAI 地址。网页入口只读
-`runs/web-local/settings.json`，不会从旧演示目录复制凭证。已有新版配置的电脑可以直接双击。
+`runs/web-local/settings.json`，不会从旧演示目录复制凭证。12 月 18 日 16:08 的公告
+只更换型号。已有配置请把 `model` 改成 `t2_deepseek-v4-1-flash-1017_fp8_1m`，
+在检查点停止旧服务，重新双击入口并新建任务。下面的 `cp -n` 不会覆盖旧配置。
 新电脑请先在项目根目录用 Python 3.12+ 准备设置。下面的复制命令保留已有设置。
 检查 `docker_host` 对应本机的 Unix socket，运行代码题前按 [Docker 说明](sandbox.md) 准备固定镜像。
 用同一终端隐藏输入课程新密钥并启动网页。结束后关闭终端即可。
@@ -100,6 +107,14 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 课程质量模式下，HTTP 400 或结束标记无效且携带工具调用的回复会暂停，本轮不会执行工具。
 先导出并检查，确有必要时在操作区填写原因，点 **Allow one new attempt**。
 随后点 **Continue run**才会发起新请求。不要用循环重发或额外请求预热。
+子任务等待接口异常处理时，同组调度也会暂停。该等待区间只扣除一次，
+不会消耗同一任务树内其他角色的执行时限。普通问答和验收仍计时，导出保留实际起止时间。
+如果工具参数的 JSON 不完整且整批均被拒绝，质量模式会向模型说明整批未执行，
+提示拆小操作。原始提议和每条拒绝记录仍可复核。
+
+核对网页来源时请打开下载的文件。`excerpt` 只显示前 2,000 个字符。
+`excerpt_truncated` 表示已保存的正文比预览更长，`truncated` 表示保存正文时触及长度上限。
+
 中期原题出现 **Review progress** 时，先检查对应角色最近的操作和文件。在同一面板写下调整建议，
 点 **Save guidance** 保存。只有点 **Continue run** 才会继续消耗原来的额度。
 每次 Python 执行都使用新容器。需要连续读写同一份数据时，可要求 agent 在一个测试脚本中完成整组操作，
@@ -135,7 +150,7 @@ HTTP 429 本身不能证明余额不足。未报告的服务用量保留为未�
 2. 按 [sandbox.md](sandbox.md) 配好本机 Docker 和固定镜像。把上面本地配置中的
    `docker_host` 改成这台机器的实际 Unix socket；示例中的路径适用于常见 Linux
    配置，macOS/Colima 的路径不同。保留镜像 digest，不改成浮动 `latest`。
-   示例型号是最新公告指定的 `t2_hkgai-v3_fp8_1m_e7`。旧现场请单独保存，
+   示例型号是最新公告指定的 `t2_deepseek-v4-1-flash-1017_fp8_1m`。旧现场请单独保存，
    不要直接改其绑定的型号或角色。新的设置另开新现场。
 
 3. 在本机终端隐藏输入自己的课程密钥，再启动平台。输入不会显示在终端，也不需要
@@ -204,6 +219,23 @@ python scripts/classroom.py --settings runs/local-platform/settings.json export 
 ```
 
 纯导出也可在设置文件缺失时执行，保留相同 `export --directory` 参数即可。
+
+### 核对网页下载的结果 ZIP
+
+从项目根目录运行，命令会直接读取 ZIP 与其中的清单：
+
+```bash
+python scripts/audit_result_zip.py /path/to/agent-lab-result.zip
+```
+
+普通题和三文件角色题按 `files.json` 核对产物，检查复制内容是否与登记 SHA-256 相符，
+并对照 `summary.json` 的复制和省略数。原六题专用导出还按 `manifest.json` 核对
+记录文件和场景标识。核对通过时输出 `verified: true`，同时保留 `unavailable` 与
+`recorded_deletions` 两个计数。交付前仍需按总览核对待回答的问题、待审阅状态和产物内容。
+
+命令使用 0 次模型请求，退出码 `0` 表示检查通过，`1` 表示记录不一致或无法读取。
+归档检查不解压文件。单份 JSON 控制记录上限为 64 MiB。遇到错误时保留原 ZIP，先核对
+是否下载了正确的现场，再用平台重新导出。
 
 ## 按老师要求试用与留档
 
@@ -364,6 +396,40 @@ Mac 的 `打开平台.command` 优先使用 README 建立的 `.venv`，同时兼
 
 这个命令只对根任务有效，而且只有在树里确实有任务停在额度或进度暂停时才能用。它不会把任务记成成功，也不改变额度。
 
+## Classroom task 的验收与收尾
+
+同一任务树中，已有子任务提交时，即使其他成员仍在执行，也可在右侧选择待审核项，填写意见后接受或退回。
+审核不会启动第二个执行循环。退回的任务可以在当前运行中再次执行。运行期间不能切换上级到仅交付模式。
+
+先对照原始要求检查交付物和可追溯证据。第一优先级是明确要求、数据安全和会阻止正常使用的问题；
+其次用一组边界用例覆盖真实风险。只在有具体缺口时扩大测试。记录可选改进，不因建议本身重开开发。
+同一脚本可以覆盖多个独立用例。只看控制台时用 `outputs=[]`，声明输出时脚本必须实际写入该文件。
+
+子任务的接受意见会传给直接上级。最后一个子任务审核时，若证据已足够，可以选
+**Accept and request delivery only**。这会阻止上级继续派工和运行 Python，仍需上级整合、提交、
+人工核验。退回上级提案修改可解除收尾限制。普通 **Accept** 不禁止继续工作。
+
+质量模式下，整树上限至少为 64 次时，每个任务在一个复核周期内用到 48 次请求、8 次沙箱调用或
+2 次沙箱工具失败后提示收尾。达到 64 次请求、12 次沙箱调用或 3 次失败，在下一请求前暂停。
+同一批工具执行完才检查失败次数。**Review progress** 需要写明剩余要求或交接方式。
+课堂和中期测试的子任务可选 **Finalize / handoff only**，再按 **Continue run**。只允许查阅、撰写 Markdown
+或纯文本报告、向直接上级提供文件、提问、说明阻塞和提交。禁止运行沙箱、派工和其他外部操作。
+每次授权最多再用 8 次模型尝试，原有额度可能先用完。达到收尾上限时再次暂停。
+若缺少必要验证，先说明缺口，在进度复核时由操作者写明理由并选 **Authorize normal work** 恢复普通权限。
+继续只开启下一个复核周期，累计计数不清零。子任务不能动用留给根任务的最后
+`min(16, floor(整树请求上限 / 8))` 次请求。时间、Token 和工具总额依然独立生效。
+
+先 **Export ZIP** 保存原始状态。课堂和中期测试任务用尽整树请求额度并暂停时，可在 **Review attempt limit**
+填写理由，每棵任务树仅可追加一次，最多 32 次（总上限 2048）。恢复期间只能使用已有证据，
+可接收文件、整理交付物、按原工具权限运行已记录的组装或验证脚本并提交审核。禁止新派工和在线研究。
+时间、工具和 Token 限制仍然有效。子任务仍需复核。仅剩一个暂停的直接子任务且还有
+请求额度时，**Stop child and return to lead** 会把该子任务记为失败，限制上级进入交付阶段。
+可勾选有写入凭据且 SHA-256 匹配的当前文件，默认不交接。停止和授权一起记录，版本不符时整批拒绝。
+上级收到的是未经审核的部分快照，须显式接受失败来源才能读到内容。原文件、原状态记录和版本历史保留。
+上级必须披露失败，验收需明确逐项豁免。也可选 **End unfinished task** 终止整树并保留失败记录。
+上述操作都不自动重发模型请求。导出会区分未完成、完成、存在明确人工干预的完成；
+普通答疑与审核仍保存在历史中，未标注辅助不代表无人参与。
+
 ## 反复新建测试脚本时的进度检查
 
 在质量模式下，系统检查最近 64 条消息。如果任务连续新建并执行 5 个不同的 Python 脚本，
@@ -439,6 +505,18 @@ tokens → Fine-grained tokens** 创建单独的短期凭证：资源拥有者�
 python scripts/package_release.py build --revision HEAD --output runs/source-candidate
 python scripts/package_release.py verify --bundle runs/source-candidate
 ```
+
+接收人可以用本地可信 checkout 和提前确认的完整提交 SHA 做独立比对。先获取该提交，
+然后执行：
+
+```bash
+python scripts/package_release.py verify --bundle /path/to/received-candidate \
+  --repo /path/to/trusted-checkout --revision EXPECTED_COMMIT_SHA
+```
+
+`verified_against_git` 表示包的 Git tree、文件路径、大小、哈希和可执行标记都与重建的
+归档一致。`archive_bytes_match` 表示 ZIP 容器字节也一致。ZIP 元数据可以不同，文件级
+比较仍可通过。命令读取本机 Git 对象和收到的包，输出核对结果到终端。
 
 包内只有 `source.zip`、`manifest.json`、`SHA256SUMS.txt` 和
 `README-FIRST.txt`。清单记录确切 commit、tree 和每份文件的 SHA-256。

@@ -59,6 +59,7 @@ _EXPORT_FILES = """
 import json, os, stat, sys
 result = {}
 for name in json.loads(sys.argv[1]):
+    limit = int(sys.argv[2]) if len(sys.argv)>2 and name.lower().endswith('.html') else 65536
     directory = os.open('/work', os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         parts = name.split('/')
@@ -69,15 +70,15 @@ for name in json.loads(sys.argv[1]):
         descriptor = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         try:
             info = os.fstat(descriptor)
-            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > 65536:
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > limit:
                 raise ValueError('Export requires a bounded regular single-link file')
             data = bytearray()
-            while len(data) <= 65536:
-                chunk = os.read(descriptor, min(8192, 65537 - len(data)))
+            while len(data) <= limit:
+                chunk = os.read(descriptor, min(8192, limit + 1 - len(data)))
                 if not chunk:
                     break
                 data.extend(chunk)
-            if len(data) > 65536:
+            if len(data) > limit:
                 raise ValueError('Export exceeds byte limit')
             result[name] = bytes(data).decode('utf-8')
         finally:
@@ -356,6 +357,13 @@ class DockerPythonExecutor:
                 return
             self.workflow._event(task, actor, 'sandbox_artifact_imported', detail)
 
+    def _export_limit(self, task, path):
+        if path.lower().endswith('.html') and self.workflow.db.execute(
+            "SELECT 1 FROM events WHERE task=? AND kind='execution_limits_extended' "
+            "AND json_extract(detail,'$.delivery_recovery')=1", (task,)).fetchone():
+            return 131072
+        return 65536
+
     def recover_exports(self, run_id, actor):
         """Trusted recovery only: import durable text snapshots without code replay."""
         row = self.workflow.db.execute("SELECT * FROM sandbox_runs WHERE id=?", (run_id,)).fetchone()
@@ -368,7 +376,7 @@ class DockerPythonExecutor:
                      and result.get("cleanup_confirmed") is True
                      and result["execution"]["exit_code"] == 0 and result["execution"]["interrupted"] is None
                      and set(exported) == set(result["export_sha256"])
-                     and all(isinstance(text, str) and len(text.encode()) <= 65536
+                     and all(isinstance(text, str) and len(text.encode()) <= self._export_limit(row["task"], path)
                              and hashlib.sha256(text.encode()).hexdigest() == result["export_sha256"][path]
                              for path, text in exported.items()))
         except (ValueError, TypeError, KeyError, UnicodeError):
@@ -512,7 +520,7 @@ class DockerPythonExecutor:
             if execution.returncode == 0 and not execution.interrupted and outputs and active():
                 result["phase"] = "artifact_export"
                 export = self._invoke(["container", "exec", "--user", "65533:65533", name,
-                                       "/usr/local/bin/python3", "-I", "-c", _EXPORT, json.dumps(outputs)],
+                                       "/usr/local/bin/python3", "-I", "-c", _EXPORT, json.dumps(outputs), str(self._export_limit(task, ".html"))],
                                       seconds=min(5, remaining()), output_bytes=2 * 1024 * 1024,
                                       keep_running=active)
                 if export.returncode != 0 or export.interrupted:
@@ -524,7 +532,8 @@ class DockerPythonExecutor:
                     raise SandboxError("Docker export failed or exceeded its limit; inspect the retained execution result")
                 exported = strict_json(export.stdout)
                 if (not isinstance(exported, dict) or set(exported) != set(outputs)
-                        or any(not isinstance(text, str) or len(text.encode("utf-8")) > 65536 for text in exported.values())):
+                        or any(not isinstance(text, str) or len(text.encode("utf-8")) > self._export_limit(task, path)
+                               for path, text in exported.items())):
                     raise SandboxError("Invalid exported artifact data")
                 result["export_sha256"] = {path: hashlib.sha256(text.encode()).hexdigest() for path, text in exported.items()}
         except (SandboxError, ValueError, OSError, KeyError, TypeError) as error:

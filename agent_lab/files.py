@@ -382,15 +382,58 @@ class FileTools:
             data = self._read(parent, name)
             self._expected(data, expected_sha256)
             identifier = uuid4().hex
-            self._create(self.handoffs_fd, identifier, data)
-            self.workflow.db.execute("INSERT INTO artifacts VALUES(?,?,?,?,?,?,0)", (
-                identifier, task, target_task, target["assignee"], _sha(data), len(data),
-            ))
-            self.workflow.db.execute("INSERT INTO artifact_labels VALUES(?,?)", (identifier, path))
+            self._store_offer(identifier,source,target,path,data)
             self.workflow._event(task, actor, "artifact_offered", {
                 "artifact_id": identifier, "target_task": target_task, "sha256": _sha(data),
             })
             return {"artifact_id": identifier, "sha256": _sha(data), "bytes": len(data)}
+
+    def _store_offer(self, identifier, source, target, path, data, created=None):
+        self._create(self.handoffs_fd, identifier, data)
+        if created is not None:
+            created.append(identifier)
+        self.workflow.db.execute("INSERT INTO artifacts VALUES(?,?,?,?,?,?,0)", (
+            identifier, source['id'], target['id'], target['assignee'], _sha(data), len(data)))
+        self.workflow.db.execute("INSERT INTO artifact_labels VALUES(?,?)", (identifier, path))
+
+    def stop_with_recovery(self, task, human, reason, selected):
+        """Offer only checked versions in the same transaction as the failed handback."""
+        from .inspection import ArtifactInspector
+        if not isinstance(selected,list) or any(
+                not isinstance(item,dict) or set(item)!={'path','sha256'} or
+                not all(isinstance(v,str) for v in item.values()) for item in selected):
+            raise FileToolError('Select exact saved paths and hashes')
+        if len({item['path'] for item in selected})!=len(selected):
+            raise FileToolError('Duplicate recovery path')
+        created=[]
+        def recover(source,parent):
+            if source['chat']!=parent['chat'] or parent['state']!='running':
+                raise FileToolError('Only the active direct parent may receive recovered files')
+            inspector=ArtifactInspector(self.workflow,self)
+            versions=inspector.history(task,human)
+            for item in selected:
+                path=item['path']
+                writes=[r for r in versions.get(path,[]) if r['operation']!='file_read']
+                if (not writes or writes[-1]['operation']=='file_deleted'
+                        or writes[-1]['sha256']!=item['sha256']):
+                    raise FileToolError('The selected version has no matching current receipt')
+                data=inspector._read(task,path)
+                if data is None or _sha(data)!=item['sha256']:
+                    raise FileToolError('The selected file changed before recovery')
+                identifier=uuid4().hex
+                self._store_offer(identifier,source,parent,path,data,created)
+                self.workflow._event(task,human,'partial_artifact_recovered',{
+                    **item,'artifact_id':identifier,'source_task':task,'target_task':parent['id'],
+                    'authorized_by':human,'status':'partial_unreviewed','bytes':len(data)})
+            return created
+        try:
+            self.workflow.finish_task(task,self.workflow._task(task,human)['assignee'],error=reason,
+                                      delivery_operator=human,recover_selected=recover)
+        except BaseException:
+            for identifier in created:
+                os.unlink(identifier,dir_fd=self.handoffs_fd)
+            raise
+        return created
 
     def accept_artifact(self, task, actor, artifact_id, path=None, *, replace_sha256=None, allow_failed_source=False):
         """Accept an offered snapshot as a new file, or, with `replace_sha256`, over the exact current version.

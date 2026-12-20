@@ -1,6 +1,7 @@
 """Course-issued HKGAI endpoint with the existing strict chat/tool protocol.
 
-Address/model authority: course announcement 663770, 2026-12-17.
+Address per course announcement 663770, 2026-12-17. The local settings
+select the model ID per the course update on 2026-12-18.
 Only the issued service is used; no Studio endpoint or provider fallback.
 """
 

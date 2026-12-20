@@ -483,6 +483,7 @@ def main(argv=None):
     global LOCAL
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--settings',type=Path,help='Local settings; defaults to settings.json under the session root')
+    p.add_argument('--offline',action='store_true',help='With doctor, skip the provider connection check')
     p.add_argument('--session-root',type=Path,help='Separate directory for new sessions and the last-session pointer')
     p.add_argument('action',choices=['menu','doctor','text','roles','role-files','open','export'])
     p.add_argument('--goal-file',type=Path);p.add_argument('--input',type=Path,action='append',default=[])
@@ -497,6 +498,7 @@ def main(argv=None):
     finally:LOCAL=previous_local
 
 def dispatch(a,p):
+    if a.offline and a.action!='doctor':p.error('--offline 仅用于 doctor')
     if a.action=='export':
         if not a.directory:p.error('需要 --directory，避免打开错误现场')
         if read(a.directory/'session.json')['kind']!='roles':
@@ -507,7 +509,7 @@ def dispatch(a,p):
         default_path=PROJECT/'runs/web-local/settings.json'
     config=settings(a.settings or default_path)
     if a.action=='menu':menu(config)
-    elif a.action=='doctor':print(json.dumps(doctor(config,network=True),ensure_ascii=False,indent=2))
+    elif a.action=='doctor':print(json.dumps(doctor(config,network=not a.offline),ensure_ascii=False,indent=2))
     elif a.action=='text':
         if not a.goal_file:p.error('text 需要 --goal-file')
         print(import_text(config,a.goal_file,a.input,directory=a.directory))

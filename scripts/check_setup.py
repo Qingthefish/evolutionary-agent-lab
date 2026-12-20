@@ -8,6 +8,7 @@ web or Docker command is selected. Logs and failed attempts are preserved.
 """
 
 import argparse
+from collections import Counter
 from datetime import datetime, timezone
 import hashlib
 import importlib.util
@@ -20,6 +21,9 @@ import signal
 import subprocess
 import sys
 import time
+
+
+EXPECTED_SETUP_COMMANDS = 16
 
 
 def first_json(text):
@@ -55,6 +59,49 @@ def suite_counts(text):
     counts["skip_details"] = [{"test": test, "reason": reason} for test, reason in
         re.findall(r"^(.*?) \.\.\. skipped (.+)$", text, re.MULTILINE)]
     return counts
+
+
+def inspect_report(path):
+    """Summarize saved setup evidence without rerunning any commands."""
+    with Path(path).open('rb') as source:
+        raw = source.read(4 * 1024 * 1024 + 1)
+    require(len(raw) <= 4 * 1024 * 1024, 'Saved setup report exceeds 4 MiB')
+    report = json.loads(raw)
+    require(isinstance(report, dict) and report.get('evidence_class') == 'independent_offline_setup_reproduction',
+            'Expected a saved offline setup report')
+    cases = report.get('cases')
+    require(isinstance(cases, list), 'Missing setup command records')
+    counts, seen, issues = Counter(), set(), []
+    suite = None
+    for case in cases:
+        require(isinstance(case, dict), 'Invalid setup command record')
+        name, state = case.get('name'), case.get('status')
+        require(isinstance(name, str) and name and name not in seen, 'Missing or duplicate setup command name')
+        require(state in ('passed', 'failed', 'blocked'), 'Unexpected setup command status')
+        seen.add(name)
+        counts[state] += 1
+        if state != 'passed':
+            issues.append({'name': name, 'status': state})
+        if name == 'unittest' and 'observed' in case:
+            observed = case['observed']
+            fields = ('passed', 'skipped', 'failures', 'errors', 'expected_failures', 'unexpected_successes')
+            require(isinstance(observed, dict) and all(type(observed.get(key)) is int and observed[key] >= 0
+                    for key in (*fields, 'discovered')), 'Invalid unittest counts')
+            require(observed['discovered'] == sum(observed[key] for key in fields), 'Unittest counts disagree')
+            suite = {key: observed[key] for key in ('discovered', *fields)}
+    finished = 'ended_at' in report
+    statuses = ('passed', 'failed', 'blocked')
+    if finished:
+        require(all(type(report.get(key)) is int and report[key] == counts[key] for key in statuses),
+                'Saved command totals disagree with command records')
+        success = counts['passed'] == len(cases) == EXPECTED_SETUP_COMMANDS
+        require(report.get('success') is success, 'Saved success flag disagrees with command records')
+        status = 'passed' if success else 'failed'
+    else:
+        status = 'incomplete'
+    return {'status': status, 'commands': {key: counts[key] for key in statuses},
+            'engineering_tests': suite, 'nonpassing_commands': issues,
+            'report_sha256': hashlib.sha256(raw).hexdigest(), 'model_calls': 0}
 
 
 class Reproduction:
@@ -235,7 +282,7 @@ class Reproduction:
                             passed=sum(c["status"] == "passed" for c in self.cases),
                             failed=sum(c["status"] == "failed" for c in self.cases),
                             blocked=sum(c["status"] == "blocked" for c in self.cases))
-        self.summary["success"] = self.summary["passed"] == 16
+        self.summary["success"] = self.summary["passed"] == EXPECTED_SETUP_COMMANDS
         self.save()
         print(json.dumps(self.summary, indent=2))
         return 0 if self.summary["success"] else 1
@@ -244,9 +291,18 @@ class Reproduction:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--repo", type=Path, default=Path(__file__).resolve().parents[1], help="Repository checkout to reproduce")
-    parser.add_argument("--output", type=Path, required=True, help="New evidence directory, relative to --repo or absolute; never reused")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output", type=Path, help="New evidence directory, relative to --repo or absolute; never reused")
+    mode.add_argument("--inspect-report", type=Path, help="Read an existing setup summary.json without running checks")
     parser.add_argument("--timeout", type=int, default=300, help="Per-command timeout in seconds (1-600; default 300)")
     args = parser.parse_args()
+    if args.inspect_report:
+        try:
+            report = inspect_report(args.inspect_report)
+        except (OSError, ValueError) as error:
+            parser.exit(2, f'Setup report check failed: {error}\n')
+        print(json.dumps(report, indent=2))
+        return {'passed': 0, 'failed': 1, 'incomplete': 2}[report['status']]
     if sys.version_info < (3, 12):
         parser.error("Use Python 3.12 or newer")
     if not 1 <= args.timeout <= 600:

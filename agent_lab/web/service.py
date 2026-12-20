@@ -66,10 +66,18 @@ def task_attention(detail):
             'terminal':detail['task']['state'] in c.TERMINAL}
 
 
-def paused_tree(view):
-    """Bind an irreversible mid-test stop to the displayed active root and all its files."""
+def budget_remaining(w,root):
+    row=w.db.execute('SELECT limits,attempts FROM tree_budgets WHERE root=?',(root,)).fetchone()
+    return json.loads(row['limits'])['model_attempts']>row['attempts']
+
+
+def paused_tree(view, classroom=False):
+    """Bind a stop or resume to an idle tree and the displayed file receipts."""
     active = next((r for r in view.get('ordered', []) if r['state'] not in c.TERMINAL
                    and r['state'] != 'not_posted'), None)
+    if classroom:
+        roots=[d['task']['id'] for d in view['tasks'] if not d['task']['parent'] and d['task']['state'] not in c.TERMINAL]
+        active={'root':roots[0]} if len(roots)==1 and not view['attention'] else None
     if not active or view.get('uncertain'):
         return None
     tasks = {d['task']['id']: d for d in view['tasks']}
@@ -83,10 +91,37 @@ def paused_tree(view):
     if not states & {'progress_paused','budget_paused'} or states & {'calling','processing','provider_uncertain'}:
         return None
     paused={'task':active['root'],'confirmation':fingerprint({t:tasks[t]['confirmation'] for t in tree})}
+    if view.get('remaining',{}).get(active['root']):
+        paused['handoff']=[t for t in tree if tasks[t]['task']['parent']==active['root']
+            and (tasks[t].get('runner') or {}).get('status') in ('progress_paused','budget_paused')
+            and tasks[t]['task']['state']=='running' and not any(
+                other not in (active['root'],t) and tasks[other]['task']['state'] not in c.TERMINAL for other in tree)]
     if 'budget_paused' not in states:
         paused['resumable'] = sorted(t for t in tree if tasks[t]['task']['state'] not in c.TERMINAL
                                      and (tasks[t].get('runner') or {}).get('status') == 'progress_paused')
     return paused
+
+
+def extra_attempts(view, initial):
+    """One explicit extension for the first paused classroom tree. Never a provider retry."""
+    if view['uncertain'] or view['attention']:
+        return None
+    tasks={d['task']['id']:d for d in view['tasks']}
+    for d in tasks.values():
+        runner=d.get('runner') or {}
+        if (d['task']['state'] in c.TERMINAL or runner.get('status')!='budget_paused'
+                or 'attempt' not in (runner.get('stop_reason') or '').lower()):
+            continue
+        root=d['task']
+        while root['parent']:
+            root=tasks[root['parent']]['task']
+        rid=root['id']
+        if root['state'] in c.TERMINAL or any(e['kind']=='execution_limits_extended' for e in tasks[rid]['events']):
+            continue
+        if initial>=2048 or view.get('remaining',{}).get(rid):continue
+        return {'task':rid,'before':initial,'after':min(initial+32,2048),
+                'confirmation':fingerprint([initial,[t['confirmation'] for t in view['tasks']]])}
+    return None
 
 
 def snapshot(state, human):
@@ -112,7 +147,9 @@ def snapshot(state, human):
             for request in requests:
                 request['confirmation']=fingerprint({k:request.get(k) for k in
                     ('id','task','kind','action','digest','status','answered','approved','consumed','revision','task_revision')})
-            return {'tasks':details,'requests':requests,'metrics':q.metrics(human),
+            remaining={r['root']:budget_remaining(w,r['root']) for r in db.execute('SELECT root FROM tree_budgets')} if db.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='tree_budgets'").fetchone() else {}
+            return {'tasks':details,'requests':requests,'metrics':q.metrics(human),'remaining':remaining,
                     'attention':[notice for d in details if (notice:=task_attention(d)) is not None],
                     'uncertain':q.uncertain(human),
                     'conversations':[{'conversation':chat,'feed':q.conversation_feed(chat['id'],human)}
@@ -133,6 +170,7 @@ class BrowserService:
         self.config=config;self.read_only=config is None
         self.attempts=attempts;self.seconds=seconds;self.operator_note=operator_note
         self.jobs={};self.lock=threading.RLock()
+        self.reviewing=set()
 
     def runtime(self):
         self.require_execution()
@@ -147,6 +185,9 @@ class BrowserService:
 
     def require_execution(self):
         if self.read_only:raise WorkflowError('Read-only mode. Configure the course model and reopen the launcher.')
+
+    def model_changed(self, meta):
+        return not self.read_only and meta.get('model') != self.config.get('model')
 
     def scene(self, identifier):
         if not isinstance(identifier,str) or not re.fullmatch('[a-f0-9]{32}',identifier):
@@ -240,20 +281,40 @@ class BrowserService:
         if job.get('case')!=case:
             job={'running':True,'action':'other'} if job.get('running') else {}
         value=snapshot(location/'state',human)
+        if meta['mode']=='role_files':
+            value['extra_attempts']=extra_attempts(value,meta['attempts'])
+        if meta['mode'] in ('role_files','text'):
+            value['paused_tree']=paused_tree(value,True)
+            if meta['mode']=='text' and value['paused_tree']:
+                value['paused_tree'].pop('handoff',None)
         if cases:
             with self.canonical(location,False) as (session,_,_):value['ordered']=session.status()['tasks']
             value['paused_tree']=paused_tree(value)
-        return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,**value}
+            value['extra_attempts']=extra_attempts(value,meta['attempts'])
+        return {'id':identifier,'meta':meta,'cases':cases,'job':job,'read_only':self.read_only,
+                'model_changed':self.model_changed(meta),**value}
 
     @contextmanager
-    def center(self, directory, meta):
+    def center(self, directory, meta, task=None):
         live=self.runtime()
+        attempts=meta['attempts']
         if meta['mode']=='role_files':
+            if task:
+                # Only this root and its children inherit an approved increase.
+                with closing(sqlite3.connect((directory/'state/workflow.sqlite3').as_uri()+'?mode=ro',uri=True)) as db:
+                    row=db.execute("""WITH RECURSIVE chain(id,parent) AS (
+                        SELECT id,parent FROM tasks WHERE id=? UNION
+                        SELECT t.id,t.parent FROM tasks t JOIN chain c ON t.id=c.parent)
+                        SELECT detail FROM events WHERE kind='execution_limits_extended'
+                        AND task IN (SELECT id FROM chain WHERE parent IS NULL)
+                        ORDER BY sequence DESC LIMIT 1""",(task,)).fetchone()
+                    if row:
+                        attempts=json.loads(row[0])['new_limits']['model_attempts']
             roles=c.read(directory/'role-manifest.json')['roles']
             live=replace(live,role_prompts=tuple((r['id'],r['prompt']) for r in roles),enable_web=False,enable_memory=False)
         # Reopening must retain the original operating allowance.
-        live=replace(live,role_limits=replace(live.role_limits,model_attempts=meta['attempts'],duration_seconds=meta['seconds']),
-                     tree_limits=replace(live.tree_limits,model_attempts=meta['attempts'],duration_seconds=meta['seconds']))
+        live=replace(live,role_limits=replace(live.role_limits,model_attempts=attempts,duration_seconds=meta['seconds']),
+                     tree_limits=replace(live.tree_limits,model_attempts=attempts,duration_seconds=meta['seconds']))
         center=ControlCenter(directory/'state',human='operator',live=live)
         try:yield center
         finally:center.close()
@@ -276,6 +337,13 @@ class BrowserService:
                     execution_profile='quality',socket_timeout=180,stream_responses=True,
                     docker_host=self.config['docker_host'] if python else None,
                     image=self.config['python_image'] if python else None)
+                # A delivery grant applies only to its own root, never to the other stage.
+                grant=w.db.execute("SELECT detail FROM events WHERE task=? AND kind='execution_limits_extended' "
+                                   "AND json_extract(detail,'$.delivery_recovery')=1",(active['root'],)).fetchone()
+                if grant:
+                    limit=json.loads(grant[0])['new_limits']['model_attempts']
+                    live=replace(live,role_limits=replace(live.role_limits,model_attempts=limit),
+                                 tree_limits=replace(live.tree_limits,model_attempts=limit))
                 services=runtime_services(w,files,live)
                 scheduler=make_scheduler(session,active['root'],files,live,services,show_execution_budget=True,
                     delivery_guidance=self.config.get('delivery_guidance',False),
@@ -297,12 +365,38 @@ class BrowserService:
         if data.get('action')!='export':self.require_execution()
         directory,meta,human=self.location(identifier,data.get('case'))
         action=data.get('action');task=data.get('task');request=data.get('request')
-        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished','resume-progress'}:
+        if action not in {'advance','review','answer','approve','deny','release','resend','message','chat','task','next','export','close-unfinished','resume-progress','extend-attempts','end-child'}:
             raise WorkflowError('Unknown business action')
         with self.lock:
-            if self.jobs.get(identifier,{}).get('running'):raise WorkflowError('This session is still running; wait for its checkpoint')
-            # Every write occupies one slot; duplicate clicks do not queue an extra execution.
-            self.jobs[identifier]={'running':True,'action':action,'case':data.get('case'),'started':time.time()}
+            if identifier in self.reviewing:
+                raise WorkflowError('A review is being saved. Refresh before trying again.')
+            job=self.jobs.get(identifier,{})
+            during_run=job.get('running',False)
+            if during_run:
+                if (action!='review' or job['action']!='advance' or meta['mode'] not in ('role_files','text')
+                        or data.get('case')!=job.get('case') or data.get('delivery_only')):
+                    raise WorkflowError('This session is still running; wait for its checkpoint')
+                self.reviewing.add(identifier)
+            else:
+                self.jobs[identifier]={'running':True,'action':action,'task':task,'case':data.get('case'),'started':time.time()}
+        if during_run:
+            # Only settle an existing independent proposal. No second scheduler step, claim or provider call.
+            try:
+                view=snapshot(directory/'state',human)
+                tasks={d['task']['id']:d for d in view['tasks']}
+                candidate=tasks.get(task)
+                if (not candidate or not candidate['task']['parent'] or candidate['task']['state']!='running'
+                        or (candidate.get('runner') or {}).get('status')!='awaiting_verification'):
+                    raise WorkflowError('Only a pending child proposal can be reviewed during execution')
+                root=task
+                while tasks[root]['task']['parent']:
+                    root=tasks[root]['task']['parent']
+                if root!=job['task']:
+                    raise WorkflowError('Review must belong to the active tree')
+                self._perform(directory,meta,human,data)
+                return {'review_saved':True}
+            finally:
+                with self.lock:self.reviewing.discard(identifier)
         def perform():
             try:
                 result=self._perform(directory,meta,human,data)
@@ -313,7 +407,10 @@ class BrowserService:
         return {'queued':True}
 
     def _perform(self, directory, meta, human, data):
-        if data.get('action')!='export':self.require_execution()
+        if data.get('action')!='export':
+            self.require_execution()
+            if self.model_changed(meta):
+                raise WorkflowError('This session uses a different model. Export it or start a new session.')
         action=data['action'];task=data.get('task');request=data.get('request')
         text=data.get('text','')
         if not isinstance(text,str) or len(text)>4096:raise WorkflowError('Responses must be at most 4096 characters')
@@ -331,19 +428,22 @@ class BrowserService:
                 row=next((r for r in view['requests'] if r['id']==request),None)
             if row is None or data.get('confirmation')!=row['confirmation']:
                 raise WorkflowError('The displayed submission or exact action changed; refresh and inspect it again')
-        if action in {'close-unfinished','resume-progress'}:
-            if meta['mode']!='mid_test' or not text.strip():
-                raise WorkflowError('A paused mid-test goal and a written decision are required')
+        if action in {'close-unfinished','resume-progress','end-child'}:
+            if meta['mode'] not in ('mid_test','role_files','text') or not text.strip():
+                raise WorkflowError('A paused goal and a written decision are required')
             current=snapshot(directory/'state',human)
-            with self.canonical(directory,False) as (session,_,_):
-                current['ordered']=session.status()['tasks']
-            paused=paused_tree(current)
+            if meta['mode']=='mid_test':
+                with self.canonical(directory,False) as (session,_,_):
+                    current['ordered']=session.status()['tasks']
+            paused=paused_tree(current,meta['mode']!='mid_test')
             if not paused or paused['confirmation']!=data.get('confirmation'):
                 raise WorkflowError('No matching paused task tree. Refresh and inspect the current files.')
             if action=='resume-progress' and task not in paused.get('resumable',[]):
                 raise WorkflowError('Only a task paused for progress review can receive guidance')
             if action=='close-unfinished' and task!=paused['task']:
                 raise WorkflowError('Only the paused root can be closed')
+            if action=='end-child' and (meta['mode'] not in ('role_files','mid_test') or task not in paused.get('handoff',[])):
+                raise WorkflowError('Only a paused classroom child can be handed back')
         if action=='export':
             target=directory/('web-export-'+c.stamp())
             if meta['mode']=='mid_test':
@@ -360,7 +460,7 @@ class BrowserService:
                     if p.is_file() and not p.is_symlink():z.write(p,p.relative_to(target).as_posix())
             archive.chmod(0o600)
             return {'download':export_id,'summary':(target/'SUMMARY.md').read_text()}
-        if meta['mode']=='mid_test':
+        if meta['mode']=='mid_test' and action not in {'extend-attempts','end-child','resume-progress'}:
             from ..evaluation.official_live import run_to_boundary, review_proposal, reconcile
             with self.canonical(directory,True) as (session,files,scheduler):
                 if action=='next':
@@ -379,7 +479,7 @@ class BrowserService:
                     raise WorkflowError('Unknown task')
                 if action=='advance':return run_to_boundary(scheduler)
                 if action=='review':return review_proposal(scheduler,task,'accept' if data.get('accept') is True else 'reject',text,
-                                                           waive_failed_subtasks=waivers(data))
+                                                           waive_failed_subtasks=waivers(data),delivery_only=data.get('delivery_only') is True)
                 if action=='answer':return session.workflow.respond(request,human,answer=text)
                 if action in {'approve','deny'}:return session.workflow.respond(request,human,approve=action=='approve')
                 if action=='release':
@@ -388,9 +488,62 @@ class BrowserService:
                 if action in {'resend','close-unfinished','resume-progress'}:return reconcile(scheduler,task,action,text,human=human)
                 if action=='message':return session.workflow.post_message(data['chat'],human,text)
                 raise WorkflowError('Original scenario roles and task order cannot be replaced')
-        with self.center(directory,meta) as center:
+        if action=='extend-attempts':
+            from ..execution_control import configuration_sha256, extend_execution
+            from .. import budget
+            if meta['mode'] not in ('role_files','mid_test') or not text.strip():
+                raise WorkflowError('Provide a delivery recovery reason')
+            offer=extra_attempts(snapshot(directory/'state',human),meta['attempts'])
+            if not offer or any(data.get(k)!=v for k,v in offer.items()):
+                raise WorkflowError('The paused task or limit changed. Check the saved work again.')
+            def extend(scheduler,limits):
+                if not scheduler or scheduler.root!=task:
+                    raise WorkflowError('Only the active root can receive a delivery grant')
+                w=scheduler.workflow
+                usage=budget.status(w,task)
+                if (usage['limits']['model_attempts']!=offer['before'] or
+                        usage['attempts']!=offer['before']):
+                    raise WorkflowError('The attempt limit does not match this pause')
+                limit=offer['after']
+                return extend_execution(w,task,human,expected_sha256=configuration_sha256(w,task),
+                    tree_limits=replace(limits,model_attempts=limit),
+                    roles={k:replace(r,limits=replace(r.limits,model_attempts=limit)) for k,r in scheduler.roles.items()},
+                    reason=text,review_children=True,delivery_recovery=True)
+            if meta['mode']=='mid_test':
+                with self.canonical(directory,True) as (_,_,scheduler):
+                    if not scheduler:raise WorkflowError('No active stage')
+                    return extend(scheduler,budget.TreeLimits(**budget.status(scheduler.workflow,task)['limits']))
+            with self.center(directory,meta,task) as center:
+                return center.call(lambda b:extend(b.scheduler(task),b.live.tree_limits))
+        if action in {'close-unfinished','resume-progress','end-child'}:
+            from ..evaluation.official_live import reconcile
+            def resolve(scheduler,files):
+                if not scheduler or scheduler.root!=paused['task']:
+                    raise WorkflowError('No matching active task tree')
+                if action=='resume-progress' and data.get('finalize_only') is True:
+                    if meta['mode'] not in ('mid_test','role_files') or not scheduler.workflow.task(task,human)['parent']:
+                        raise WorkflowError('Select a paused classroom child')
+                    if scheduler.workflow.db.execute('SELECT owner FROM scheduler_runs WHERE root=?',(paused['task'],)).fetchone()[0]:
+                        raise WorkflowError('Wait for the active controller')
+                    return scheduler.runner(task).resume_progress(text,finalize_only=True)
+                if action!='end-child':
+                    return reconcile(scheduler,task,action,text,human=human)
+                w=scheduler.workflow
+                runner=scheduler.runner(task)
+                if (not scheduler.child_retries or runner.status()['runner_state'] not in ('progress_paused','budget_paused')
+                        or w.db.execute('SELECT owner FROM scheduler_runs WHERE root=?',(paused['task'],)).fetchone()[0]
+                        or not budget_remaining(w,paused['task'])):
+                    raise WorkflowError('No parent allowance available. Review the limit or export unfinished work.')
+                recovered=files.stop_with_recovery(task,human,text,data.get('recover',[]))
+                return {'child':'failed','model_requests':0,'parent_accepted':False,'recovered':recovered}
+            if meta['mode']=='mid_test':
+                with self.canonical(directory,True) as (_,files,scheduler):return resolve(scheduler,files)
+            with self.center(directory,meta,task) as center:
+                return center.call(lambda b:resolve(b.scheduler(paused['task']),b.files))
+        with self.center(directory,meta,task) as center:
             if action=='advance':return center.advance(task)
             if action=='review':return center.review(task,accept=data.get('accept') is True,feedback=text,
+                                                     delivery_only=meta['mode']=='role_files' and data.get('delivery_only') is True,
                                                      waive_failed_subtasks=waivers(data),how='use Waive listed failures and accept')
             if action=='answer':return center.answer(request,text)
             if action in {'approve','deny'}:return center.decide(request,action=='approve')

@@ -428,7 +428,8 @@ class ControlCenter:
             return scheduler.run()
         return self._action(f"Advanced scheduler for {task[:8]}", run)
 
-    def review(self, task, *, accept, feedback, waive_failed_subtasks=(), how="type 'accept waive' to waive them"):
+    def review(self, task, *, accept, feedback, waive_failed_subtasks=(), how="type 'accept waive' to waive them",
+               delivery_only=False):
         """Trusted human review of a proposal awaiting independent verification.
 
         2026-12-10: an acceptance may waive failed subtasks only by naming exactly those disclosed with the
@@ -455,7 +456,18 @@ class ControlCenter:
                 assignee = task_record["assignee"]
                 reviewed_checks = accepted_review_check(b.workflow, task, b.human, runner, feedback,
                                                         waive_failed_subtasks, how, record_empty=False)
-                b.workflow.finish_task(task, assignee, verifier=reviewed_checks)
+                def verify():
+                    checks = reviewed_checks()
+                    if delivery_only:
+                        parent = task_record['parent']
+                        if not parent or not feedback.strip() or b.workflow.db.execute(
+                                "SELECT 1 FROM tasks WHERE parent=? AND id<>? AND state NOT IN "
+                                "('succeeded','failed','cancelled')", (parent,task)).fetchone():
+                            raise WorkflowError('Review the last open child and provide a handoff reason')
+                        b.workflow._event(parent,b.human,'operator_delivery_only',
+                                          {'child':task,'reason':feedback,'parent_accepted':False})
+                    return checks
+                b.workflow.finish_task(task, assignee, verifier=verify)
                 if b.services is not None and b.services.memory is not None:
                     b.services.memory.observe_terminal(task, assignee)
             else:

@@ -71,6 +71,49 @@ class PauseDeadline(unittest.TestCase):
         self.assertEqual(transport.calls, 1)
         self.assertEqual(self.workflow.task(self.root, "user")["state"], "failed")
 
+    def test_child_provider_wait_blocks_all_roles_and_old_pause_closes_on_advance(self):
+        transport = Scripted(dropped(), write_reply(), stop_reply())
+        scheduler = self.scheduler(transport)
+        scheduler.pause_on_limits = True
+        w = self.workflow
+        chat = w.task(self.root, 'user')['chat']
+        w.start_task(self.root, 'lead')
+        child = w.create_task(chat, 'lead', 'lead', 'Research', parent=self.root)
+        sibling = w.create_task(chat, 'lead', 'lead', 'Verify', parent=self.root)
+        other = w.create_task(chat, 'user', 'lead', 'Unrelated')
+        scheduler.step()
+        self.assertEqual(transport.calls, 1)
+        self.now[0] += 7 * HOURS
+        for task in (self.root, child, sibling):
+            self.assertEqual(budget.task_elapsed(w, task, self.now[0]), 0)
+        self.assertEqual(budget.task_elapsed(w, other, self.now[0]), 7 * HOURS)
+        reconcile(scheduler, child, 'resend', 'Confirmed recovery', human='user')
+        scheduler._budget_stop('Assigned task duration exhausted; partial artifacts retained')
+        self.assertEqual(transport.calls, 1)
+        scheduler.step()
+        self.assertEqual(transport.calls, 2)
+        self.assertIsNone(scheduler._open_budget_pause())
+        self.now[0] += 30
+        self.assertEqual(budget.task_elapsed(w, self.root, self.now[0]), 30)
+        self.assertEqual(budget.tree_elapsed(w, budget._scope(w,self.root), self.now[0]), 30)
+
+    def test_provider_wait_before_assignment_and_sibling_progress_do_not_extend_a_role(self):
+        w = self.workflow
+        self.scheduler(Scripted())
+        w.start_task(self.root, 'lead')
+        chat = w.task(self.root, 'user')['chat']
+        child = w.create_task(chat,'lead','lead','First',parent=self.root)
+        with w._transaction():
+            w._event(child,'lead','provider_decision_required',{})
+        self.now[0] += 30
+        other = w.create_task(chat,'lead','lead','Second',parent=self.root)
+        self.now[0] += 10
+        with w._transaction():
+            w._event(child,'lead','provider_resend_released',{})
+            w._event(child,'lead','execution_paused',{})
+        self.now[0] += 20
+        self.assertEqual(budget.task_elapsed(w, other, self.now[0]), 20)
+
     def test_pause_seconds_count_open_and_overlapping_pauses_once(self):
         child = self.workflow.create_task(self.workflow.task(self.root, "user")["chat"], "user", "lead", "Other")
         for task, kind, at in ((self.root, "provider_decision_required", 100.0),

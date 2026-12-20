@@ -198,6 +198,71 @@ class QualityExecution(unittest.TestCase):
         self.assertEqual(scheduler.run()['needs'][0]['kind'], 'independent_verification')
         self.assertEqual(len(self.requests), 15)
 
+    def test_invalid_batch_omitted_from_next_request_only_and_never_replayed(self):
+        bad = json.loads(reply('create_text', {}, identifier='broken'))
+        proposal = bad['choices'][0]['message']
+        proposal['content'] = 'discarded proposal'
+        proposal['tool_calls'][0]['function']['arguments'] = '{"path":"half'
+        other = json.loads(reply('create_text', {'path':'never.md','content':'no'}, identifier='first'))
+        proposal['tool_calls'].insert(0, other['choices'][0]['message']['tool_calls'][0])
+        self.replies = [json.dumps(bad).encode(), self.replies[0], reply()]
+        scheduler = self.build(attempts=4)
+        self.assertEqual(scheduler.run()['needs'][0]['kind'], 'independent_verification')
+        self.assertEqual(len(self.requests), 3)
+        for payload in self.requests[1:]:
+            history = json.loads(payload)['messages']
+            self.assertNotIn('discarded proposal', str(history))
+            self.assertNotIn('never.md', str(history))
+            notices = [json.loads(m['content']) for m in history if m['role']=='user'
+                       and 'gateway_batch_refusal' in m['content']]
+            self.assertEqual([n['calls_rejected'] for n in notices], [2])
+        stored = json.loads(self.w.db.execute('SELECT transcript FROM runner_sessions WHERE task=?',
+                                             (self.root,)).fetchone()[0])
+        self.assertIn(proposal, stored)
+        self.assertEqual(sum('No call in this batch ran' in (x.get('content') or '') for x in stored), 2)
+        with self.assertRaises(WorkflowError):
+            self.files.read_text(self.root, 'writer', 'never.md')
+        self.assertEqual(self.files.read_text(self.root,'writer','result.md')['content'], 'first')
+
+    def test_partial_outcomes_and_other_errors_are_never_folded(self):
+        from agent_lab.runner import _quality_history
+        batch = {'role':'assistant','content':None,'tool_calls':[{'id':'1'},{'id':'2'}]}
+        err = json.dumps({'ok':False,'error':'create_text: Arguments are not unambiguous finite JSON. '
+                                             'No call in this batch ran'})
+        one = {'role':'tool','content':err,'tool_call_id':'1'}
+        two = {**one,'tool_call_id':'2'}
+        wrong = json.dumps({'ok':False,'error':'Missing or unknown tool arguments'})
+        for rows in ([one], [two,one], [one,{**two,'content':'{"ok":true}'}],
+                     [{**one,'content':wrong},{**two,'content':wrong}]):
+            history = [batch,*rows]
+            self.assertEqual(_quality_history(history), history)
+
+    def test_long_file_batch_becomes_receipts_without_losing_human_decision(self):
+        from agent_lab.runner import _quality_history
+        batch=json.loads(reply('create_text',{'path':'a','content':'long'*900}))['choices'][0]['message']
+        outcome={'role':'tool','tool_call_id':'call','content':json.dumps({
+            'ok':True,'result':{'path':'a','sha256':'9'*64}})}
+        decision={'role':'user','content':'Limit work to required behavior'}
+        history=[decision,batch,outcome]+[decision]*32
+        view=_quality_history(history)
+        self.assertEqual(view.count(decision),33)
+        self.assertIn('9'*64,view[1]['content'])
+        self.assertNotIn('long'*900,str(view))
+        self.assertIn('long'*900,str(history))
+        history[2]={**outcome,'tool_call_id':'wrong'}
+        self.assertEqual(_quality_history(history),history)
+
+    def test_failed_sandbox_checkpoint_needs_guidance_and_keeps_counters(self):
+        scheduler=self.build(attempts=256)
+        scheduler.step()
+        for i in range(3):
+            self.w._event(self.root,'writer','tool_result',{'name':'run_python','status':'failed','call_id':str(i)})
+        self.assertEqual(scheduler.run()['needs'][0]['kind'],'progress_review')
+        self.assertEqual(len(self.requests),1)
+        scheduler.runner(self.root).resume_progress('Inspect the missing output contract')
+        self.assertEqual(scheduler.run()['needs'][0]['kind'],'independent_verification')
+        self.assertEqual(len(self.requests),3)
+
     def test_old_reads_projected_without_mutating_history_or_recent_results(self):
         from agent_lab.runner import _quality_history
         message = {'role':'tool', 'content':json.dumps({'ok':True, 'result':{
@@ -207,6 +272,22 @@ class QualityExecution(unittest.TestCase):
         self.assertIn('read_text', view[0]['content'])
         self.assertEqual(view[-24:], original[-24:])
         self.assertGreater(len(original[0]['content']), 10000)
+
+    def test_old_identical_search_hits_keep_newest_copy_and_changed_snippets(self):
+        from agent_lab.runner import _quality_history
+        hit = {'url':'https://example.org/news','title':'Example','snippet':'One'}
+        changed = {**hit, 'snippet':'Two'}
+        def search(key, hits):
+            return {'role':'tool','content':json.dumps({'ok':True,'result':{
+                'source_id':key,'search_url':'https://example.org/?q='+key,'results':hits}})}
+        history = [search('a', [hit, changed])] + [{'role':'user','content':'Test'}]*30 + [search('b',[hit])]
+        view = _quality_history(history)
+        first = json.loads(view[0]['content'])['result']
+        self.assertEqual(first['results'], [changed])
+        self.assertEqual(first['source_id'], 'a')
+        self.assertEqual(first['duplicate_ranks_shown_in_later_searches'], [1])
+        self.assertEqual(view[-24:], history[-24:])
+        self.assertEqual(json.loads(history[0]['content'])['result']['results'], [hit, changed])
 
     def test_failed_sandbox_signatures_ignore_run_metadata_but_keep_diagnostics(self):
         from agent_lab.runner import _progress_signature

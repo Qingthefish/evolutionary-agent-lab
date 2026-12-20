@@ -292,7 +292,8 @@ class Workflow:
             self._event(task["id"], actor, "approval_consumed", {"request": identifier, "digest": digest})
         return json.loads(request["action"])
 
-    def finish_task(self, identifier, actor, *, checks=None, error=None, verifier=None):
+    def finish_task(self, identifier, actor, *, checks=None, error=None, verifier=None, delivery_operator=None,
+                    recover_selected=None):
         """Record trusted-caller checks, not a model's self-reported success.
 
         A trusted verifier may compute checks inside the state transaction.
@@ -310,6 +311,25 @@ class Workflow:
             raise WorkflowError("A failure requires an explanation")
         with self._transaction():
             row = self._task(identifier, actor, assigned=True)
+            if delivery_operator is not None:
+                if success or not row['parent'] or row['state']!='running' or self._row('actors',delivery_operator)['kind']!='human':
+                    raise WorkflowError('Only an operator can hand back an unfinished child')
+                parent = self._task(row['parent'],delivery_operator)
+                binding = self.db.execute('SELECT owner,config FROM scheduler_runs WHERE root=?',(parent['id'],)).fetchone()
+                if (not binding or binding['owner'] is not None or json.loads(binding['config'])['human']!=delivery_operator
+                        or parent['state']!='running' or not self.db.execute(
+                            "SELECT 1 FROM runner_sessions WHERE task=? AND status IN ('budget_paused','progress_paused')",
+                            (identifier,)).fetchone()):
+                    raise WorkflowError('Only an idle paused child may be handed back')
+                if self.db.execute("SELECT 1 FROM tasks WHERE parent=? AND state NOT IN "
+                                   "('succeeded','failed','cancelled')",(identifier,)).fetchone():
+                    raise WorkflowError('Resolve open descendants before handoff')
+                recovered = recover_selected(row,parent) if recover_selected else []
+                self._event(identifier,delivery_operator,'operator_stopped_child',
+                            {'parent':parent['id'],'reason':error,'recovered':recovered,'verified':False})
+                self._event(parent['id'],delivery_operator,'operator_delivery_only',
+                            {'child':identifier,'reason':error,'parent_accepted':False})
+                self.db.execute("UPDATE runner_sessions SET status='stopped',stop_reason=? WHERE task=?",(error,identifier))
             if row["state"] != "running" and (success or row["state"] not in {"waiting_input", "waiting_approval"}):
                 raise WorkflowError("Success requires a running task; failure requires an active task")
             if verifier is not None:

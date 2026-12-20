@@ -158,6 +158,21 @@ class InspectionTests(unittest.TestCase):
             self.assertGreaterEqual(active.socket.fileno(),0)
         finally:active.server_close()
 
+    def test_launcher_refuses_stale_or_unlabelled_live_server_after_model_change(self):
+        access=self.service.root/'.browser-access.json'
+        entry=self.server.origin+'/#key='+self.server.access
+        with patch('scripts.classroom.settings',return_value={'model':'new'}),patch('webbrowser.open') as opened:
+            for extra in ({},{'model':'old'}):
+                access.write_text(json.dumps({'url':entry,'read_only':False,**extra}))
+                error=io.StringIO()
+                with redirect_stderr(error),self.assertRaises(SystemExit):
+                    web_server.main(['--root',str(self.service.root),'--port',str(self.server.server_port),'--open-browser'])
+                self.assertIn('different or unknown model',error.getvalue())
+                opened.assert_not_called()
+            access.write_text(json.dumps({'url':entry,'read_only':False,'model':'new'}))
+            web_server.main(['--root',str(self.service.root),'--port',str(self.server.server_port),'--open-browser'])
+            opened.assert_called_once_with(entry)
+
     def test_broken_reopen_record_has_a_clear_error_without_a_traceback(self):
         (self.service.root/'.browser-access.json').write_text('not JSON')
         error=io.StringIO()

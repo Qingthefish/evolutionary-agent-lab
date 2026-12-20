@@ -22,7 +22,7 @@ Source: instructor announcement supplied by the user, “Final Project Specifica
 | R16 | Architecture document | Routing, memory/evolution, and sandbox design |
 | R17 | Performance report and presentation | Completion/time metrics, failure analysis, memory evolution; presentation in week 13 |
 
-## December 17 course updates
+## December 17 and 18 course updates
 
 The [TA submission notice](https://canvas.ust.hk/courses/73253/announcements/663768) extends the deadline to
 **Sunday, December 20, 2026 at 23:59 Beijing time**. Use Canvas and name the ZIP
@@ -32,28 +32,26 @@ access to download the files. The earlier date visible in Grades is a reason
 to upload early. The notice does not specify who operates any final test or
 whether each member must upload a separate copy.
 
-Use the [December 16 credential](https://canvas.ust.hk/courses/73253/announcements/663616)
-only with the [corrected December 17 base URL and model](https://canvas.ust.hk/courses/73253/announcements/663770).
-The course client sends requests to `https://test-new-api.hkchat.app/v1`
-using `t2_hkgai-v3_fp8_1m_e7`. Keep secrets outside the submission.
+The TA's **API Model ID Update** on December 18 at 16:08 changed the model to
+`t2_deepseek-v4-1-flash-1017_fp8_1m`. Use the [December 16 credential](https://canvas.ust.hk/courses/73253/announcements/663616)
+with the [December 17 base URL](https://canvas.ust.hk/courses/73253/announcements/663770)
+`https://test-new-api.hkchat.app/v1`. Keep secrets outside the submission.
 
 ## What is specified about final assessment
 
-The saved instructor specification requires a standardized final dataset,
-automatic task-completion and execution-time reporting, and submission of the
-GitHub codebase/history, architecture document and performance report. This is
-more than a code-only review. It does **not** establish grading weights, an
-exact final task count, the final input schema, who operates the final test, or
-the scoring, repeat-run, memory-reset and human-intervention protocol. Those
-details must come from the final issued materials, rather than our own tests.
+The December 18 release (17:52) contains ten standalone four-role packages.
+At 18:00 the TA clarified that the submission needs the final presentation
+slides, final source code and results for the one assigned question. Extra
+questions are optional and may be considered for a higher grade. Group 17's
+November 25 package matches question 10, Campus Clinic Cost Briefing, in all
+three files. The earlier six-task archive remains a separate experiment.
 
-The supplied mid-test uses assigned roles, requester messages, real human
-dialogue and two sequential tasks in the same group. The preserved November 25
-package instead supplies three Markdown files, four newsroom roles and one
-mock-material task; its README explicitly makes the instructor the human
-requester and lets the team choose its workflow in consultation. These support
-rehearsing role/task intake, genuine questions, delegation and checked outputs.
-They do not establish that the final test repeats either package or format.
+Use **Classroom task** with one numbered folder's three Markdown files or a
+ZIP containing those files. Use a fresh team for each question. Keep the
+complete dialogue and final artifacts. The dataset describes about ten
+minutes as a sizing estimate and gives no fixed scoring weights. Preserve
+the original architecture, performance report and GitHub history evidence
+with the source. [Assigned result](final-report.md#40-assigned-question-10-18-december)
 
 The interface requirement is **minimal and functional**. A browser frontend,
 a redesigned home screen, numeric menu choices, universal file ingestion and
@@ -267,7 +265,7 @@ dated trial records and failures below remain unchanged.
 | R11 — minimal interface | Native controls and the loopback browser support original intake, private/group conversations, answers, exact approvals with separate release, review, inspection and export. A labelled AI browser task completed in 16 calls; original source-role intake preserves prompts. All three review interfaces share the failed-child guard and explicit waiver. | Browser use is an interface choice, not extra credit or genuine human acceptance. The December 9 classroom replay stopped on authentication before any model response. [Operator guide](platform-operation.md) · [Browser evidence](../evaluation/evidence/local-browser-20261208.json) |
 | R12 — allowed backbone | Explicit DeepSeek/HKGAI adapters and actual HKGAI traces retain requested/returned IDs and usage; no provider substitution. | December 10 model-list check still returned HTTP 401 for the existing course credential. The [December 17 handoff](../evaluation/evidence/course-handoff-20261217.json) used the replacement course host and credential. [Closeout record](../evaluation/evidence/closeout-audit-20261210.json) |
 | R13 — completion/time | Both export paths provide readable and machine summaries with separate root/subtask outcomes, expected unposted tasks, final/unfinished duration labels, direct-task human waits, known/unknown usage and file omissions. Independent checks distinguish correct artifacts from completed roots. A waived child remains failed in subtask metrics. | Apply the final issued scoring/timing/intervention protocol. Development totals are not an official course score. [Current report](final-report.md#current-report-overview) |
-| R14 — standardized dataset | Original ordered six-task adapter and three-file classroom intake preserve source prompts/roles/hashes. Assisted 6/6 and distinct stricter 4/6 rounds are recorded. Classroom presentation delivered per owner report; its root remains pending review in the preserved archive. | Final dataset/protocol and official final evaluation/submission are still open. Do not invent task count, memory policy or cutoff time. [S01](team-roadmap.md#s01) |
+| R14 — standardized dataset | Original ordered six-task adapter and three-file classroom intake preserve source prompts/roles/hashes. Assisted 6/6 and distinct stricter 4/6 rounds are recorded. Classroom presentation delivered per owner report; its root remains pending review in the preserved archive. | December 18 dataset released. Assigned question 10 reviewed separately in section 40. Submission and grading remain open. [S01](team-roadmap.md#s01) |
 | R15 — collaborative history/screenshots | Four-account repository history and actual November 20 captures with source/time/hash records. | Verify final per-member contribution statements and final package inclusion; captures do not establish hours or grades. [Contribution evidence](final-report.md#8-contributions-and-ai-assistance) |
 | R16 — architecture document | Routing, isolation, memory, native/browser controls, approval, execution and export boundaries are documented. | Source candidate and tested baseline are explicitly bound; final selected configuration must remain consistent. [Architecture](architecture.md#current-system-at-a-glance) · [S02](team-roadmap.md#s02) |
 | R17 — report/presentation | Report has an end-to-end evidence route, dated positive/negative results and a source-hashed public inventory. Owner reports the November 25 presentation was delivered. | Add issued final-test results and actual member confirmations before final delivery. Canvas submission is due December 20 at 23:59 Beijing time. [Report route](final-report.md#31-submission-closeout-and-full-process-evidence-10-december) |

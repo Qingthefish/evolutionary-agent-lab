@@ -1,0 +1,164 @@
+{
+  "date": "2026-12-18",
+  "source": "Course TA model ID update at 16:08, shared by the project owner.",
+  "purpose": "Assisted development via the web service business actions. Codex simulated requester and technical review. No independent human acceptance, held-out evaluation or course submission.",
+  "endpoint": "https://test-new-api.hkchat.app/v1/chat/completions",
+  "protocol": "OpenAI-compatible streaming, no fallback",
+  "requested_model": "t2_deepseek-v4-1-flash-1017_fp8_1m",
+  "output_limit": 8192,
+  "automatic_retries": 0,
+  "failed_child_waivers": 0,
+  "previous_model_attempts_excluded": 302,
+  "runs": [
+    {
+      "input_mode": "custom",
+      "input_sha256": {
+        "goal.txt": "efe89e71230e563a48b5c3bafd4889c6a963a1c326aef7ad894a97427e994ba5"
+      },
+      "returned_model_labels": [
+        "t2_deepseek-v4-1-flash-1017_fp8_1m"
+      ],
+      "attempts": 3,
+      "reported_tokens": 11903,
+      "unknown_usage": 0,
+      "tasks": [
+        {
+          "role": "coordinator",
+          "state": "succeeded",
+          "attempts": 3,
+          "review": [
+            "accepted"
+          ]
+        }
+      ],
+      "export_sha256": "e4a41a2bcff15923e0911d121ca029d93dd3192c84c3f04ea44aa903f73ee5b0",
+      "initial_attempt_limit": 12,
+      "duration_limit_seconds": 1800,
+      "elapsed_to_acceptance_seconds": 196.361,
+      "verified_copies": 2,
+      "deliverables": {
+        "result.txt": {
+          "sha256": "c0cde77fa8fef97d476c10aad3d2d54fcc2f336140d073651c2dcccf1e379fd6",
+          "size_bytes": 2,
+          "whitespace_count": 1
+        }
+      },
+      "assistance": "Simulated operator chose B on a real clarification. Exact result B and LF checked."
+    },
+    {
+      "input_mode": "classroom",
+      "input_sha256": {
+        "01_role_initialization.md": "03341bff567b85bf50176a28c2120aac2ccd54c40e28e6069703968ce52c6b42",
+        "02_task.md": "d26c25dfd6e077c7e5268c171f3d6f06e55d5c4825a3ff04f5914ed6cf7c576b",
+        "README.md": "73f93206234a95bb1eff79398c44175862e3c135e51d04b2f8a0ec7e3c395379"
+      },
+      "returned_model_labels": [
+        "t2_deepseek-v4-1-flash-1017_fp8_1m"
+      ],
+      "attempts": 117,
+      "reported_tokens": 2841782,
+      "unknown_usage": 0,
+      "tasks": [
+        {
+          "role": "chief_editor",
+          "state": "succeeded",
+          "attempts": 53,
+          "review": [
+            "rejected",
+            "accepted"
+          ]
+        },
+        {
+          "role": "fact_checker",
+          "state": "succeeded",
+          "attempts": 16,
+          "review": [
+            "accepted"
+          ]
+        },
+        {
+          "role": "editor",
+          "state": "succeeded",
+          "attempts": 48,
+          "review": [
+            "rejected",
+            "accepted"
+          ]
+        }
+      ],
+      "export_sha256": "9773912db9990dbdb3f8c28a0ddcb81c12f2068066d2d78b37f9bb860908b664",
+      "initial_attempt_limit": 96,
+      "duration_limit_seconds": 7200,
+      "elapsed_to_acceptance_seconds": 1215.748,
+      "verified_copies": 50,
+      "deliverables": {
+        "final/briefing.md": {
+          "sha256": "0e3b454322fe2d55e4fa2a3a8a00b6298707b6dd327d4b98e6132dc54ea998fb",
+          "size_bytes": 2912,
+          "whitespace_count": 480
+        },
+        "final/fee-table.md": {
+          "sha256": "68c394677eebf95978c8c11245be0f598eb1d85489f6ca2eb84c7dd3f3772790",
+          "size_bytes": 3705,
+          "whitespace_count": 639
+        },
+        "final/social-post.md": {
+          "sha256": "4158e591b3e9ad0bbb6ac965363382c6f285c8411e52f44ab7562524272a6429",
+          "size_bytes": 785,
+          "whitespace_count": 118
+        }
+      },
+      "assistance": "Returned editor and chief editor once each with corrective feedback. Reviewer message after first pause. No task files edited by operator. Accepted after both specialist reviews.",
+      "extensions": [
+        {
+          "before": 96,
+          "after": 112,
+          "at": 96
+        },
+        {
+          "before": 112,
+          "after": 120,
+          "at": 112
+        }
+      ]
+    },
+    {
+      "input_mode": "mid-probe",
+      "input_sha256": {
+        "Mid_Test.zip": "e104fedbb6db46399936c69251ca2843dfa1e5845441f0a17af6e1af88cf25f2"
+      },
+      "returned_model_labels": [
+        "t2_deepseek-v4-1-flash-1017_fp8_1m"
+      ],
+      "attempts": 7,
+      "reported_tokens": 42490,
+      "unknown_usage": 1,
+      "tasks": [
+        {
+          "role": "fund_manager",
+          "state": "running",
+          "attempts": 3,
+          "review": []
+        },
+        {
+          "role": "research",
+          "state": "running",
+          "attempts": 4,
+          "review": []
+        },
+        {
+          "role": "risk",
+          "state": "pending",
+          "attempts": 0,
+          "review": []
+        }
+      ],
+      "export_sha256": "fa0216cbb2f9aa79a3a623e0ce548c2dd858a79253259ce3f20e0bcd6b191ec1",
+      "attempt_limit": 8,
+      "scope": "All three scenarios imported, only fund task 1 advanced, no requester decision or task score.",
+      "first_interruption": "Research attempt 4, HTTP 500 before a completion. No tools executed on that turn. Stopped and exported. Task 2 unposted."
+    }
+  ],
+  "total_attempts": 127,
+  "known_reported_tokens": 2896175
+}

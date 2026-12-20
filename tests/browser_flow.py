@@ -20,6 +20,8 @@ def main():
     try:
         case.setUp()
         case.mid_test_archive()
+        old, meta = case.service.scene(case.fixture('delegation'))
+        (old / 'web.json').write_text(json.dumps(dict(meta, title='Older model fixture', model='previous')))
         for kind, title in [('approval', 'Approval fixture'), ('delegation', 'Question fixture')]:
             location, meta = case.service.scene(case.fixture(kind))
             (location / 'web.json').write_text(json.dumps(dict(meta, title=title)))

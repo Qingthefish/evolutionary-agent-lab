@@ -933,6 +933,43 @@ November 18 Outlook and Canvas announcement checks found the November 15 mid-tes
 
 **Finish submission materials**
 
+- **2026-12-18 S02 V3 handoff review.** Added opt-in partial offers on child
+  stop, independent reviews during sibling execution and bounded handoff-only
+  turns. Local checks passed (1,155 engineering tests, simulated web flow,
+  six read-only historical re-exports with 289 matching file entries).
+  No new live model requests or benchmark results.
+
+- **2026-12-18 S02 Classroom 01 review.** The original root remained unfinished
+  at 256 attempts. Local read-back matched all 126 exported files, including
+  the reviewed build and a distinct unfinished repair. Changes cover history
+  projection, operator handoff, work checkpoints, recovery and outcome labels.
+  192 targeted engineering tests passed. No live rerun or new acceptance.
+
+- **2026-12-18 S02 evening clarification.** The owner supplied a completed
+  question 10 export. Codex checked 29 files and verified all three inputs
+  against the release. All ten numbered packages imported in isolated
+  sessions without model calls. [Owner run](final-report.md#40-assigned-question-10-18-december)
+  is separate from the earlier assisted trial. Canvas submission is pending.
+
+- **2026-12-18 S02 course model change.** Qingthefish with Codex assistance
+  updated the launcher example and protected older sessions from continuing
+  under another model. Verification passed 1,144 local Python tests with
+  no skips and the DOM check with nine scripted responses. The assisted
+  live classroom rehearsal finished after two revisions and two recorded
+  allowance increases. The new securities check stopped on HTTP 500.
+  [Results and limits](final-report.md#39-course-model-change-18-december)
+
+- **2026-12-18 S02 live interruption review.** Qingthefish with Codex
+  assistance on `fix/S02-rejected-tools-and-source-preview`. In the
+  newsroom exercise, a provider decision blocked the scheduler but
+  consumed the lead and sibling deadlines. The updated role clocks exclude
+  that same interval once. A fully refused batch with malformed arguments
+  is represented by a refusal notice on subsequent quality requests.
+  Search previews now distinguish a partial excerpt from a truncated source.
+  The configured local suite passed 1,142 tests without skips. The DOM flow
+  used nine scripted responses. [Section 38](final-report.md#38-safari-and-booking-checks-18-december)
+  records the live interruptions separately from the engineering checks.
+
 - **2026-12-18 S02 progress review.** Qingthefish with Codex assistance on
   `fix/S02-mid-test-progress-review`. The live Safari choice, export check,
   booking review and transcript analysis are recorded in

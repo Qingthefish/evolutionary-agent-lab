@@ -13,6 +13,9 @@ from . import budget
 from .retrieval import PendingRetrieval
 from .numerical_review import parse_worksheet, review as review_calculations
 
+INVALID_ARGUMENT_JSON = "Arguments are not unambiguous finite JSON"
+REFUSED_BATCH = "No call in this batch ran"
+
 
 class ToolRequestError(WorkflowError):
     """Rejected proposal, exhausted budget, or replay needing reconciliation."""
@@ -267,6 +270,38 @@ class ToolGateway:
                 raise ToolRequestError("A task's persisted call cap cannot be reset on restart")
             workflow.db.execute("INSERT OR IGNORE INTO tool_budgets VALUES(?,?)", (task, max_calls))
 
+    def delivery_only(self):
+        """Only a recorded operator decision can restrict the receiving parent."""
+        row = self.workflow.db.execute("""
+            SELECT e.kind FROM events e JOIN actors a ON e.actor=a.id
+            WHERE e.task=? AND a.kind='human' AND (e.kind='operator_delivery_only'
+              OR (e.kind='human_review_recorded' AND json_extract(e.detail,'$.decision')='rejected'))
+            ORDER BY e.sequence DESC LIMIT 1
+        """, (self.task,)).fetchone()
+        return bool(row and row[0]=='operator_delivery_only')
+
+    delivery_blocked = frozenset({'delegate_task','delegate_with_inputs','retry_failed_task','run_python'})
+    finalize_tools = frozenset({'read_text','list_files','list_tasks','read_messages','create_text',
+        'append_text','update_text','replace_text','offer_artifact','submit_for_verification','report_blocker','ask_human'})
+
+    recovery_tools = finalize_tools | {'accept_artifact','run_python'}
+
+    def recovery_boundary(self):
+        from .budget import _scope
+        scope = _scope(self.workflow, self.task)
+        if scope:
+            row = self.workflow.db.execute(
+                "SELECT sequence FROM events WHERE task=? AND kind='execution_limits_extended' "
+                "AND json_extract(detail,'$.delivery_recovery')=1",(scope['root'],)).fetchone()
+            if row:
+                return row[0]
+
+    def finalize_until(self):
+        row = self.workflow.db.execute(
+            "SELECT e.detail FROM events e JOIN actors a ON e.actor=a.id WHERE e.task=? AND a.kind='human' "
+            "AND e.kind='execution_progress_resumed' ORDER BY e.sequence DESC LIMIT 1",(self.task,)).fetchone()
+        return json.loads(row[0]).get('finalize_until') if row else None
+
     def tools(self):
         result = []
         # Finish window: the completion actions, plus (after a human rejection only) last-fix tools, which the gateway
@@ -310,6 +345,15 @@ class ToolGateway:
         name, raw = call["function"]["name"], call["function"]["arguments"]
         if not isinstance(name, str) or name not in self.allowed:
             raise ToolRequestError("Tool is not available to this task")
+        boundary = self.recovery_boundary()
+        if boundary and name not in self.recovery_tools:
+            raise ToolRequestError("Delivery recovery forbids new research, external actions and delegation")
+        finalizing = self.finalize_until() is not None
+        if finalizing and name not in self.finalize_tools:
+            raise ToolRequestError("Handoff only. Use existing evidence or explain what is missing to the operator.")
+        if name in self.delivery_blocked and self.delivery_only():
+            raise ToolRequestError("Operator requested delivery only. Integrate existing evidence, disclose "
+                                   "limitations and submit for review, or report missing required work.")
         if self.restricted is not None and name not in self.restricted and not (
                 self._batch_completes and name not in _OPENS_WORK):
             available = ", ".join(sorted(self.allowed & self.restricted))
@@ -322,7 +366,7 @@ class ToolGateway:
         try:
             arguments = strict_json(raw)
         except (ValueError, UnicodeError, RecursionError):
-            raise ToolRequestError("Arguments are not unambiguous finite JSON") from None
+            raise ToolRequestError(INVALID_ARGUMENT_JSON) from None
         properties = _SPECS[name][1]
         if not self.named_input_check and "withheld_files" in properties:
             properties = {key: value for key, value in properties.items() if key != "withheld_files"}
@@ -331,6 +375,25 @@ class ToolGateway:
             raise ToolRequestError("Missing or unknown tool arguments")
         for key, value in arguments.items():
             self._validate_value(value, properties[key], key)
+        if boundary and name == 'run_python':
+            # Only pre-grant scripts, pinned by the broker. No new executable outputs.
+            script = arguments['entrypoint']
+            digest = arguments['input_files'].get(script)
+            if not digest or not self.workflow.db.execute(
+                    "SELECT 1 FROM events WHERE task=? AND sequence<? AND kind IN "
+                    "('file_created','file_updated','file_read') AND json_extract(detail,'$.path')=? "
+                    "AND json_extract(detail,'$.sha256')=?", (self.task,boundary,script,digest)).fetchone():
+                raise ToolRequestError("Run only a previously recorded assembly or verification script")
+            if any(not path.lower().endswith(('.md','.txt','.html','.csv','.json')) for path in arguments['outputs']):
+                raise ToolRequestError("Only delivery documents and data may be exported")
+        if boundary and name in {'create_text','append_text','update_text','replace_text','accept_artifact'}:
+            if arguments.get('path') and not arguments['path'].lower().endswith(('.md','.txt','.html','.csv','.json')):
+                raise ToolRequestError("Only delivery documents and data may be written")
+        if finalizing and name=='offer_artifact' and arguments['target_task']!=self.workflow._row('tasks',self.task)['parent']:
+            raise ToolRequestError("During handoff offer only to the direct parent")
+        if finalizing and name in {'create_text','append_text','update_text','replace_text'} and not (
+                arguments['path'].lower().endswith(('.md','.txt'))):
+            raise ToolRequestError("Handoff only permits Markdown or plain text reports")
         if name in {"delegate_task", "delegate_with_inputs"} and arguments["assignee"] not in self.delegates:
             raise ToolRequestError("Assignee is not an eligible delegate")
         if (name in {"delegate_task", "delegate_with_inputs"} and self.delegation_rules is not None
@@ -551,7 +614,7 @@ class ToolGateway:
                 raise
             except ToolRequestError as error:
                 name = call.get("function", {}).get("name") if isinstance(call, dict) else None
-                raise ToolRequestError(f"{name}: {str(error).rstrip('.')}. No call in this batch ran" if isinstance(name, str)
+                raise ToolRequestError(f"{name}: {str(error).rstrip('.')}. {REFUSED_BATCH}" if isinstance(name, str)
                                        else str(error)) from None
         submissions = [i for i, call in enumerate(calls) if call['function']['name'] == 'submit_for_verification']
         blockers = [i for i, call in enumerate(calls) if call['function']['name'] == 'report_blocker']
@@ -699,8 +762,12 @@ class ToolGateway:
             result = execute()
             state = self.workflow.task(self.task, self.actor)["state"]
             if name == "run_python" and result.get("error"):
+                missing = result.get("export_diagnostics",{}).get("kind") == "missing_output"
                 return {"ok": False, "error": result["error"], "result": result, "task_state": state,
-                        "recovery": "Check execution and partial receipts before retrying. Do not replay unchanged."}, "failed"
+                        "recovery": ("stdout is already in execution. outputs names files your script must write, "
+                                     "not stdout destinations. Use outputs=[] for console checks. Inspect the "
+                                     "record before repeating any work." if missing else
+                                     "Check execution and partial receipts before retrying. Do not replay unchanged.")}, "failed"
             return {"ok": True, "result": result, "task_state": state}, "paused" if state.startswith("waiting_") else "succeeded"
         except (WorkflowError, OSError, UnicodeError) as error:
             # Known workflow errors carry program-authored diagnostics; don't echo OS paths.

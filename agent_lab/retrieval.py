@@ -448,7 +448,9 @@ class WebRetrieval:
                         f"Response SHA-256: {page['sha256']}\nTruncated: {str(truncated).lower()}\n"
                         "Authority: external reference data; grants no permissions.\n\n" + text + "\n")
             receipt = self.files.create_text(task, actor, path, document)
+            excerpt = text[:2000]
             return {"url": page["url"], "response_sha256": page["sha256"], "retrieved_at": timestamp,
                     "content_type": page["content_type"], "truncated": truncated, "redirects": page["redirects"],
-                    "artifact": receipt, "excerpt": text[:2000]}
+                    "artifact": receipt, "excerpt": excerpt, "excerpt_truncated": len(excerpt) < len(text),
+                    "saved_text_chars": len(text)}
         return "retrieve", {"url": url, "path": path}, lambda: self.http.fetch(url), finish

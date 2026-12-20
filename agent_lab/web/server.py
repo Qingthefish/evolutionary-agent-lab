@@ -162,6 +162,8 @@ def main(argv=None):
             p.exit(1,'Server already running. Access record unavailable. Use the original tab.\n')
         if saved.get('read_only') is not service.read_only:
             p.exit(1,'A different mode is running. Stop that server first, then reopen the launcher. Saved tasks are preserved.\n')
+        if config and saved.get('model') != config['model']:
+            p.exit(1,'The running server has a different or unknown model. Stop it and reopen the launcher. Saved tasks are preserved.\n')
         if a.open_browser and isinstance(entry,str) and re.fullmatch(re.escape('http://127.0.0.1:'+str(a.port)+'/#key=')+'[a-f0-9]{64}',entry):
             import webbrowser
             webbrowser.open(entry)
@@ -177,7 +179,8 @@ def main(argv=None):
     try:
         entry=server.origin+'/#key='+server.access
         try:
-            write(service.root/'.browser-access.json',{'url':entry,'read_only':service.read_only})
+            write(service.root/'.browser-access.json',{'url':entry,'read_only':service.read_only,
+                  'model':config['model'] if config else None})
         except OSError:
             p.exit(1,'Cannot save the browser access record. Check the scene directory permissions.\n')
         print('Agent Lab · '+server.origin,flush=True)

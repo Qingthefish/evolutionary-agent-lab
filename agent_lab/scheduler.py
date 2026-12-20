@@ -26,6 +26,8 @@ from .core import WorkflowError
 from .delegation import NAMED_INPUT_POLICY, input_records, normalize_inputs
 from .model_context import CONTEXT_POLICY, peer_description
 
+ROLE_DEADLINE = "Assigned task duration exhausted; partial artifacts retained"
+
 
 @dataclass(frozen=True)
 class Role:
@@ -256,12 +258,19 @@ class MultiAgentScheduler:
             self.workflow.finish_task(self.root, root["assignee"], error=reason)
         return self.status() | {"state": "terminal", "reason": reason}
 
+    def _open_budget_pause(self):
+        last = self.workflow.db.execute(
+            "SELECT kind, detail FROM events WHERE task=? AND kind IN "
+            "('execution_budget_paused','execution_budget_resumed','execution_limits_extended') "
+            "ORDER BY sequence DESC LIMIT 1", (self.root,)).fetchone()
+        if last and last["kind"] == "execution_budget_paused":
+            return json.loads(last["detail"])["reason"]
+
     def _budget_stop(self, reason):
         if not self.pause_on_limits:
             return self._fail(reason)
         with self.workflow._transaction():
-            if not self.workflow.db.execute("SELECT 1 FROM events WHERE task=? AND kind='execution_budget_paused' "
-                    "AND json_extract(detail,'$.reason')=?", (self.root, reason)).fetchone():
+            if self._open_budget_pause() != reason:
                 self.workflow._event(self.root, self.human, 'execution_budget_paused', {
                     'reason': reason, 'outcome': 'undecided', 'automatic_resume': False})
         return self.status() | {'state': 'blocked', 'needs': [
@@ -317,7 +326,15 @@ class MultiAgentScheduler:
                 return self._fail("Delegated task has no trusted configured role")
             if (budget.task_elapsed(self.workflow, task["id"], self.workflow.clock())
                     >= self.roles[task["assignee"]].limits.duration_seconds):
-                return self._budget_stop("Assigned task duration exhausted; partial artifacts retained")
+                return self._budget_stop(ROLE_DEADLINE)
+        # An explicit advance can now pass the time checks on a saved run
+        # paused by an older build that charged a sibling's provider wait.
+        # Close the old interval before work resumes so the clock keeps ticking.
+        if self.pause_on_limits and self._open_budget_pause() == ROLE_DEADLINE:
+            with self.workflow._transaction():
+                self.workflow._event(self.root, self.human, 'execution_budget_resumed', {
+                    'reason': 'Explicit advance passed the tree and role deadlines after provider wait accounting.',
+                    'limits_changed': False})
         needs = []
         if self.parallel_model_calls > 1:
             return self._advance_parallel(active, sessions, needs)

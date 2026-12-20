@@ -364,7 +364,7 @@ def _advance_overlapping(scheduler, turns):
     return result
 
 
-def review_proposal(scheduler, task_id, decision, feedback, *, waive_failed_subtasks=()):
+def review_proposal(scheduler, task_id, decision, feedback, *, waive_failed_subtasks=(), delivery_only=False):
     if decision not in {"accept", "reject"} or not feedback.strip() or len(feedback) > 4096:
         raise WorkflowError("Provide concrete review evidence or feedback")
     if (not isinstance(waive_failed_subtasks, (list, tuple))
@@ -380,7 +380,18 @@ def review_proposal(scheduler, task_id, decision, feedback, *, waive_failed_subt
     task = workflow.task(task_id, scheduler.human)
     from ..completion import accepted_review_check
     reviewed_checks = accepted_review_check(workflow, task_id, scheduler.human, runner, feedback, waive_failed_subtasks)
-    workflow.finish_task(task_id, task["assignee"], verifier=reviewed_checks)
+    def verify():
+        checks = reviewed_checks()
+        if delivery_only:
+            parent = task['parent']
+            if not parent or workflow.db.execute(
+                    "SELECT 1 FROM tasks WHERE parent=? AND id<>? AND state NOT IN "
+                    "('succeeded','failed','cancelled')",(parent,task_id)).fetchone():
+                raise WorkflowError('Only the last open child may request delivery')
+            workflow._event(parent,scheduler.human,'operator_delivery_only',
+                            {'child':task_id,'reason':feedback,'parent_accepted':False})
+        return checks
+    workflow.finish_task(task_id, task["assignee"], verifier=verify)
 
 
 # Which recorded state each operator action may resolve. None of them sends a

@@ -1,8 +1,10 @@
 # Evolutionary Multi-Agent Collaboration System — Development and Performance Report
 
 MAIE5221 / ARIN5202. **Submission candidate, updated 2026-12-18 (Asia/Hong_Kong).**
-The instructor announcement governs the final assessment. The final task set,
-assessment rules and submission receipt remain open in our records.
+[Assigned question 10](#40-assigned-question-10-18-december) is the evaluation result
+for submission under the December 18 clarification. Earlier experiments and
+the historical December 10 checklist predate that notice. Submission and
+grading remain unconfirmed.
 [Course requirements](requirements.md)
 
 Read the overview below first. [Section 31](#31-submission-closeout-and-full-process-evidence-10-december)
@@ -14,6 +16,8 @@ covers the replacement course endpoint.
 trial from the subsequent interface checks.
 [Section 38](#38-safari-and-booking-checks-18-december) adds a live Safari check
 and an example of a defect caught during review of the published booking task.
+[Section 39](#39-course-model-change-18-december) covers the new model,
+the completed classroom rehearsal and the interrupted securities run.
 Sections 11 onward preserve dated development records; their earlier status and
 test counts are historical snapshots. The [December 10 audit](../evaluation/evidence/closeout-audit-20261210.json)
 binds the public evidence inventory at the documentation-only PR #117 snapshot.
@@ -2362,3 +2366,97 @@ quality profile explains how to carry state between runs and pauses for review
 after repeated identical failures. Saving guidance preserves the request count
 and requires a separate decision to continue. The replay cannot predict how a
 live agent would respond to an earlier warning.
+
+**Newsroom and recovery checks.** The simulated requester selected a campus
+symposium. The chief editor changed topics after missing the event in a saved
+university news listing. The 2,000-character preview ended before the relevant
+paragraph. Review pointed the reporter to the saved source. The gateway
+subsequently refused a three-call batch with malformed JSON, and the next
+request returned HTTP 400. The response did not establish why.
+
+We preserved the original records and tested three changes. The retrieval
+result now distinguishes the preview from the saved document. Older searches
+can omit identical entries repeated in later results. A local replay preserved
+all 54 distinct hits for the chief editor and 65 for the reporter. The next
+quality request summarizes a wholly refused malformed batch without sending
+the invalid arguments again.
+
+The provider decision blocked all three roles, but the original deadline
+calculation charged two of them for that wait. After adjusting the clocks,
+the next explicit advance continued at attempt 100 with the same limit of 256.
+That request and software attempt 197 each returned HTTP 200 with an
+incomplete stream after about 120 seconds. No tool ran on either turn.
+Both checkpoints were retained with unknown usage for the interrupted turns.
+The successful scheduling check does not establish delivery of either task.
+
+## 39. Course model change (18 December)
+
+At 16:08 the TA changed the model ID to `t2_deepseek-v4-1-flash-1017_fp8_1m`.
+The course endpoint and credential stayed the same. We imported fresh tasks
+through the local application's web service and checked the returned model
+label on completed requests. Codex acted as requester and technical reviewer.
+The [run record](../evaluation/evidence/course-model-20261218.json) includes
+input hashes, limits, review decisions, usage and export hashes. These runs
+remain separate from the earlier Safari session and the six-task experiments.
+
+| Task | Attempts | Known reported tokens | Result |
+| --- | ---: | ---: | --- |
+| Custom choice | 3 | 11,903 | Answered B, checked the two output bytes and read the ZIP back |
+| Original classroom clinic briefing | 117 | 2,841,782 | Accepted one root and two subtasks after corrections |
+| Published securities task 1 | 7 | 42,490 | Stopped at HTTP 500 with one turn of unknown usage |
+
+**Classroom review.** Four roles were available. The chief editor used a
+fact-checker and an editor. The fact-checker flagged an incorrect comparison
+between HKD 250 and HKD 60. The reviewer returned the editor's copy because
+it overstated what the mock sources said about exchange students' insurance.
+The reviewer later returned the chief editor's copy for shorter headings and
+disclaimers and a clearer description of unknown coverage. Agents made the edits.
+The final briefing and post contained 480 and 118 whitespace-separated tokens
+including headings. The table preserved the conflict between the 2023 FAQ
+and the later fee list. All 50 exported files matched their recorded hashes.
+
+We saved checkpoints at 96 and 112 attempts. After inspecting each one, the
+operator explicitly increased the shared limit to 112 and then 120. The
+original counts remained in place. Review included a separate guidance
+message. Elapsed time from assignment to acceptance was 1,215.75 seconds
+including operator delays. The result measures assisted completion.
+
+**Service boundary.** The published archive imported in all three scenarios.
+Only the first securities task advanced in this check. The fund manager
+delegated research and risk work. The fourth research request returned HTTP
+500 before a completion. We exported the checkpoint without resending.
+The earlier model also stopped on the first securities request after about
+120 seconds. These observations establish neither the cause of those
+interruptions nor a quality ranking between models. Independent human use
+and the final course evaluation remain unverified.
+
+## 40. Assigned question 10 (18 December)
+
+The TA released ten questions at 17:52 and clarified at 18:00 that the assigned
+question suffices. Group 17's November 25 task, role file and README match the
+three files for Campus Clinic Cost Briefing byte for byte. The owner operated
+the local app and supplied the export. Codex checked the export afterwards.
+This is a separate session from section 39. The task was already familiar.
+
+The chief editor worked with a reporter and a fact-checker. The platform
+recorded acceptance of one root and both subtasks in 877.220 seconds elapsed,
+with 72 attempts and 1,193,727 reported tokens on the December 18 model.
+The review decisions are recorded in the export. No clarification request
+was recorded. The system assumed the stated audience of new students.
+The dataset estimates about ten minutes. This run took about 14 minutes 37
+seconds including review. The completion status records operator decisions,
+without assigning an instructor score.
+
+The chief editor's final briefing preserves the inconsistency between the
+older FAQ and the later fee list, and leaves part-time coverage uncertain.
+The output includes a separate table and a short post. Counting whitespace
+units containing a letter or number gives 454 words for the briefing body
+with section headings and 112 for the post with its warning. We excluded
+the title, editorial note, source footer and word-count annotation as
+applicable. The agent's slightly different counts also fall within the
+requested ranges. We preserved its original wording.
+
+The accompanying result archive includes the dialogue and 29 files verified
+against their recorded SHA-256 digests. Its SHA-256 is
+`64f1c72c51617eaf2cd4579ca337a9a06cfa3637205ff0fa2ac4e5c5ae323a7a`.
+Use the chief editor's final copies rather than intermediate drafts.
